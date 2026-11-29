@@ -78,11 +78,15 @@ jobs:
           if [ -z "$URL" ]; then echo "::error::No workers.dev URL in the deploy output, so the deploy cannot be verified."; exit 1; fi
           echo "Deployed to $URL"
           for i in 1 2 3 4 5 6; do
-            if curl -fsS "$URL/api/health" | grep -q "\"env\":\"$TARGET\""; then echo "health OK"; break; fi
+            HEALTH=$(curl -fsS "$URL/api/health" || true)
+            if grep -q "\"env\":\"$TARGET\"" <<<"$HEALTH"; then echo "health OK"; break; fi
             [ "$i" = 6 ] && { echo "::error::Health check failed at $URL/api/health"; exit 1; }
             sleep 10
           done
-          curl -fsS "$URL/" | grep -q 'src="/js/main.js"' || { echo "::error::The app page did not load at $URL"; exit 1; }
-          curl -fsS "$URL/brand/brand.json" | grep -q '"name"' || { echo "::error::brand/brand.json is missing at $URL"; exit 1; }
+          # read the whole response first: `curl | grep -q` can fail under pipefail when grep exits early
+          PAGE=$(curl -fsS "$URL/") || { echo "::error::The app page did not load at $URL"; exit 1; }
+          grep -q 'src="/js/main.js"' <<<"$PAGE" || { echo "::error::Unexpected app page at $URL"; exit 1; }
+          BRAND=$(curl -fsS "$URL/brand/brand.json") || { echo "::error::brand/brand.json is missing at $URL"; exit 1; }
+          grep -q '"name"' <<<"$BRAND" || { echo "::error::brand/brand.json has no name"; exit 1; }
           echo "page OK"
           echo "### Deployed $TARGET: $URL" >> "$GITHUB_STEP_SUMMARY"
