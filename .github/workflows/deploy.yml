@@ -30,6 +30,7 @@ jobs:
     environment: ${{ github.event.inputs.target || 'staging' }}
     defaults:
       run:
+        shell: bash          # bash -eo pipefail: a failing command inside a pipe fails the step
         working-directory: app
     env:
       TARGET: ${{ github.event.inputs.target || 'staging' }}
@@ -47,6 +48,16 @@ jobs:
             echo "::error::Add the repository secret CLOUDFLARE_API_TOKEN (Settings -> Secrets and variables -> Actions)."
             exit 1
           fi
+          if [[ "$CLOUDFLARE_API_TOKEN" =~ ^[0-9a-f]{32}$ ]] || [[ "$CLOUDFLARE_API_TOKEN" =~ ^[0-9a-f]{37}$ ]]; then
+            echo "::error::CLOUDFLARE_API_TOKEN looks like an Account ID or a Global API Key, not an API token. Create one at dash.cloudflare.com/profile/api-tokens."
+            exit 1
+          fi
+          RESULT=$(curl -s https://api.cloudflare.com/client/v4/user/tokens/verify -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          if ! echo "$RESULT" | grep -q '"status":"active"'; then
+            echo "::error::Cloudflare rejected CLOUDFLARE_API_TOKEN (not a valid, active API token). Create a new token and replace the secret."
+            exit 1
+          fi
+          echo "Cloudflare token is valid and active."
       - run: npm ci
       - run: npm run build:vendor
       - name: Validate (dry run)
@@ -56,7 +67,7 @@ jobs:
       - name: Smoke test
         run: |
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
-          if [ -z "$URL" ]; then echo "::warning::No workers.dev URL in the deploy output (custom domain only?)"; exit 0; fi
+          if [ -z "$URL" ]; then echo "::error::No workers.dev URL in the deploy output, so the deploy cannot be verified."; exit 1; fi
           echo "Deployed to $URL"
           for i in 1 2 3 4 5 6; do
             if curl -fsS "$URL/api/health" | grep -q "\"env\":\"$TARGET\""; then echo "health OK"; break; fi
