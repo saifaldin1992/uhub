@@ -53,4 +53,16 @@ jobs:
       - name: Validate (dry run)
         run: npx wrangler deploy --env "$TARGET" --dry-run
       - name: Deploy
-        run: npx wrangler deploy --env "$TARGET"
+        run: npx wrangler deploy --env "$TARGET" 2>&1 | tee deploy.log
+      - name: Smoke test
+        run: |
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          if [ -z "$URL" ]; then echo "::warning::No workers.dev URL in the deploy output (custom domain only?)"; exit 0; fi
+          echo "Deployed to $URL"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "$URL/api/health" | grep -q "\"env\":\"$TARGET\""; then echo "health OK"; break; fi
+            [ "$i" = 6 ] && { echo "::error::Health check failed at $URL/api/health"; exit 1; }
+            sleep 10
+          done
+          curl -fsS "$URL/" | grep -q '<title>uhub</title>' && echo "page OK"
+          echo "### Deployed $TARGET: $URL" >> "$GITHUB_STEP_SUMMARY"
