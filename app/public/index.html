@@ -2,22 +2,35 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>uhub</title>
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-<header>
-  <b id="brand">uhub</b>
-  <span id="envTag" class="pill"></span>
-  <button class="ghost hidden" id="logoutBtn">خروج</button>
+<body class="no-shell">
+<header class="navbar" id="navbar">
+  <button class="icon-btn shell-only" id="menuBtn" aria-label="القائمة" aria-controls="sidebar" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div class="nav-title">
+    <b class="brand" id="brand">uhub</b>
+    <span class="page-title" id="pageTitle"></span>
+  </div>
+  <span id="envTag" class="env-tag"></span>
+  <button class="icon-btn shell-only" id="bellBtn" aria-label="الإشعارات" aria-controls="bellPanel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+    <span class="badge hidden" id="bellBadge"></span>
+  </button>
 </header>
-<main id="main">
-  <p class="muted">جارٍ التحميل…</p>
-</main>
-<nav class="tabs hidden" id="tabs"></nav>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="sidebar" id="sidebar" aria-label="القائمة الرئيسية"></aside>
+<section class="popover" id="bellPanel" role="dialog" aria-label="الإشعارات" hidden></section>
+
+<main id="main"><p class="muted">جارٍ التحميل…</p></main>
+
 <script src="/config.js"></script>
 <script type="module" src="/app.js"></script>
 </body>

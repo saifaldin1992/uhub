@@ -2,6 +2,7 @@
 // Usage: node tests/e2e-owner.js <accounts.json> <screenshot-dir>
 // accounts.json: {"owner":"...","owner_uid":"...","student":"..."} STAGING test passwords. Never commit that file.
 const { chromium } = require('playwright');
+const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
 const BASE = 'http://127.0.0.1:8787';
@@ -23,7 +24,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await loaded(page);
     return { ctx, page, errs };
   }
-  const tab = async (page, label) => { await page.click(`#tabs button:has-text("${label}")`); await loaded(page); };
+  const tab = nav.go;
   const text = async (page) => (await page.textContent('main')).replace(/\s+/g, ' ');
 
   // owner: overview
@@ -32,7 +33,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const t = await text(page);
     check('owner lands on the dashboard', t.includes('إجمالي الطلاب') && t.includes('المؤسسات'));
     check('owner sees aggregate counts, no names of people', !t.includes('أحمد علي') && !t.includes('د. سامر'));
-    const tabs = await page.textContent('#tabs');
+    const tabs = await nav.menuText(page);
     check('owner has owner tabs and no institution-internal tabs', tabs.includes('لوحة المالك') && tabs.includes('سجل المنصة') && !tabs.includes('الأشخاص') && !tabs.includes('مقرراتي'));
     await page.screenshot({ path: OUT + '/e2e-owner-dashboard.png', fullPage: true });
 
@@ -91,8 +92,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('new admin is forced to change the password', !!(await page.$('#pwForm')));
     const newPw = 'Admin-' + Math.random().toString(36).slice(2, 12) + 'X9';
     await page.fill('#pw1', newPw); await page.fill('#pw2', newPw); await page.click('#pwForm button[type=submit]');
-    await page.waitForSelector('#tabs button', { timeout: 20000 }).catch(() => {});
-    const tabs = (await page.textContent('#tabs').catch(() => '')) || '';
+    await page.waitForSelector('#sidebar .nav-item', { timeout: 20000 }).catch(() => {});
+    const tabs = (await nav.menuText(page).catch(() => '')) || '';
     check('new admin reaches the admin screens after changing the password', tabs.includes('الأشخاص'), tabs.replace(/\s+/g, ' '));
     check('new admin has no owner tabs', !tabs.includes('لوحة المالك'));
     await ctx.close();
@@ -166,7 +167,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   // ---- plans, subscriptions, notices ----
   const NOTICE = `إشعار اختبار ${RUN}`;
   { const { ctx, page, errs } = await login(PW.owner_uid, PW.owner);
-    await tab(page, 'الخطط');
+    await tab(page, 'خطط الاشتراك');
     const pcode = `t${RUN}`.slice(0, 20).toLowerCase();
     await page.fill('[data-plcode="new"]', pcode); await page.fill('[data-plname="new"]', 'خطة اختبار');
     await page.fill('[data-plstu="new"]', '5'); await page.fill('[data-pltea="new"]', '2'); await page.fill('[data-plprice="new"]', '1000');

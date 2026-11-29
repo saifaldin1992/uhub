@@ -3,6 +3,7 @@
 // accounts.json holds {"student":"...","teacher":"...","admin":"..."} passwords of STAGING test accounts.
 // Never commit that file.
 const { chromium } = require('playwright');
+const nav = require('./nav');
 const PW = require(process.argv[2]);
 const OUT = process.argv[3];
 const BASE = 'http://127.0.0.1:8787';
@@ -29,7 +30,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
     }
     return { ctx, page, errs };
   }
-  const tab = async (page, label) => { await page.click(`#tabs button:has-text("${label}")`); await page.waitForFunction(() => !document.querySelector('main').textContent.includes('جارٍ التحميل'), null, { timeout: 15000 }); };
+  const tab = nav.go;
   const text = async (page) => (await page.textContent('main')).replace(/\s+/g, ' ');
 
   { const { ctx, page } = await session(null);
@@ -45,7 +46,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
     await tab(page, 'العلامات'); check('student sees a published grade', (await page.$$('main table tr')).length >= 2);
     await tab(page, 'الجدول'); check('student sees 2 class meetings', (await page.$$('main table tr')).length === 3);
     await tab(page, 'الامتحانات'); check('student sees exam', (await text(page)).includes('2026-12-10'));
-    const tabs = await page.textContent('#tabs');
+    const tabs = await nav.menuText(page);
     check('student has no admin or teacher tabs', !tabs.includes('الأشخاص') && !tabs.includes('مقرراتي'));
     await tab(page, 'الرئيسية');
     await page.screenshot({ path: OUT + '/e2e-student.png' });

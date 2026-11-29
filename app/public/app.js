@@ -31,7 +31,7 @@ let tab = 'home';
 
 /* ---------- auth ---------- */
 function renderLogin(msg = '') {
-  $('tabs').classList.add('hidden'); $('logoutBtn').classList.add('hidden');
+  setShell(false); document.title = 'uhub';
   main.innerHTML = `<div class="card narrow">
     <h3 style="text-align:center;font-size:20px">تسجيل الدخول</h3>
     <form id="loginForm">
@@ -61,7 +61,7 @@ async function logout() { await sb.auth.signOut(); me = null; tab = 'home'; rend
 
 /* ---------- public: an institution applies to open an account ---------- */
 function renderRequestForm() {
-  $('tabs').classList.add('hidden');
+  setShell(false);
   const govOpts = Object.entries(GOV_NAMES).map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
   const typeOpts = Object.entries(TYPE_NAMES).map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
   main.innerHTML = `<div class="card narrow" style="max-width:520px">
@@ -138,30 +138,139 @@ async function loadMe() {
   ]);
   me = { uid, person, student, teacher, roles: roles || [], restriction };
   if (isOwner() && !student && !teacher && tab === 'home') tab = 'owner';
-  $('logoutBtn').classList.remove('hidden');
+  openGroup = null;
   render();
 }
 
 const adminOf = () => me.roles.filter((r) => r.role === 'university_admin' && r.scope_type === 'university').map((r) => r.scope_code.trim());
 const isOwner = () => me.roles.some((r) => r.role === 'platform_owner');
 
-function tabsFor() {
-  const t = [['home', 'الرئيسية']];
-  if (me.student) t.push(['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']);
-  if (me.teacher) t.push(['schedule', 'الجدول'], ['courses', 'مقرراتي']);
-  if (adminOf().length) t.push(['people', 'الأشخاص'], ['appeals', 'الاعتراضات']);
-  if (isOwner()) t.push(['owner', 'لوحة المالك'], ['requests', 'طلبات الانضمام'], ['institutions', 'المؤسسات'], ['subscriptions', 'الاشتراكات'], ['plans', 'الخطط'], ['notices', 'إشعارات المنصة'], ['platformlog', 'سجل المنصة']);
-  t.push(['profile', 'الملف'], ['password', 'كلمة المرور']);
-  return t.filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i);
+/* ---------- app shell: navigation bar, side menu (accordion), notifications ---------- */
+const ICONS = {
+  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+  gauge: 'M3 14a9 9 0 1 1 18 0M12 14l4-4',
+  building: 'M4 21V6l8-3 8 3v15M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01',
+  book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
+  people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  megaphone: 'M3 10v4l12 5V5zM15 9a3 3 0 0 1 0 6M6 15l1 5h3l-1-4',
+  list: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+};
+const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
+function menuFor() {
+  const m = [];
+  if (isOwner()) {
+    m.push({ view: 'owner', label: 'لوحة المالك', icon: 'gauge', color: '#007aff' });
+    m.push({ id: 'inst', label: 'المؤسسات', icon: 'building', color: '#34c759',
+      children: [['institutions', 'كل المؤسسات'], ['requests', 'طلبات الانضمام'], ['subscriptions', 'الاشتراكات']] });
+    m.push({ id: 'billing', label: 'الخطط والأسعار', icon: 'card', color: '#ff9500', children: [['plans', 'خطط الاشتراك']] });
+    m.push({ id: 'comm', label: 'التواصل', icon: 'megaphone', color: '#ff2d55', children: [['notices', 'إشعارات المنصة']] });
+    m.push({ id: 'logs', label: 'السجلات', icon: 'list', color: '#8e8e93', children: [['platformlog', 'سجل المنصة']] });
+  } else {
+    m.push({ view: 'home', label: 'الرئيسية', icon: 'home', color: '#007aff' });
+  }
+  if (me.student) m.push({ id: 'study', label: 'الدراسة', icon: 'book', color: '#34c759', children: [['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']] });
+  if (me.teacher) m.push({ id: 'teach', label: 'التدريس', icon: 'book', color: '#34c759', children: [['schedule', 'الجدول'], ['courses', 'مقرراتي']] });
+  if (adminOf().length) m.push({ id: 'admin', label: 'إدارة المؤسسة', icon: 'people', color: '#5856d6', children: [['people', 'الأشخاص'], ['appeals', 'الاعتراضات']] });
+  m.push({ id: 'account', label: 'الحساب', icon: 'person', color: '#8e8e93', children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور']] });
+  return m;
+}
+const allViews = () => menuFor().flatMap((g) => (g.children ? g.children.map(([v, l]) => ({ view: v, label: l, group: g.id })) : [{ view: g.view, label: g.label }]));
+
+let openGroup = null;
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+function setShell(on) {
+  document.body.classList.toggle('no-shell', !on);
+  if (!on) { closeDrawer(); closeBell(); $('pageTitle').textContent = ''; }
+}
+function openDrawer() { document.body.classList.add('drawer-open'); $('menuBtn').setAttribute('aria-expanded', 'true'); }
+function closeDrawer() { document.body.classList.remove('drawer-open'); $('menuBtn').setAttribute('aria-expanded', 'false'); }
+function toggleMenu() {
+  if (isDesktop()) {
+    const collapsed = document.body.classList.toggle('sidebar-collapsed');
+    $('menuBtn').setAttribute('aria-expanded', String(!collapsed));
+  } else if (document.body.classList.contains('drawer-open')) closeDrawer(); else openDrawer();
+}
+function setView(v) { tab = v; if (!isDesktop()) closeDrawer(); render(); window.scrollTo(0, 0); }
+
+function renderSidebar() {
+  const groups = menuFor();
+  const initials = me.person.full_name.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join(' ');
+  const role = isOwner() ? 'مالك المنصة' : adminOf().length ? 'مسؤول المؤسسة' : me.teacher ? 'مدرّس' : me.student ? 'طالب' : 'مستخدم';
+  $('sidebar').innerHTML = `
+    <button class="account" data-view="profile" aria-label="الملف الشخصي">
+      <span class="avatar" aria-hidden="true">${esc(initials)}</span>
+      <span class="who"><div class="name">${esc(me.person.full_name)}</div><div class="meta">${role} · <span class="id">${esc(me.uid.slice(-6))}</span></div></span>
+    </button>
+    <ul class="nav-group">${groups.map((g) => g.children ? `
+      <li><button class="nav-item ${g.children.some(([v]) => v === tab) ? 'on' : ''}" data-group="${g.id}" aria-expanded="${openGroup === g.id}" aria-controls="sub-${g.id}">
+          <span class="ico" style="background:${g.color}">${icon(g.icon)}</span><span class="lbl">${g.label}</span>${CHEVRON}</button>
+        <div class="submenu ${openGroup === g.id ? 'open' : ''}" id="sub-${g.id}"><div>
+          ${g.children.map(([v, l]) => `<button class="nav-sub ${v === tab ? 'on' : ''}" data-view="${v}" data-parent="${g.id}" ${openGroup === g.id ? '' : 'tabindex="-1"'}>${l}</button>`).join('')}
+        </div></div></li>` : `
+      <li><button class="nav-item ${g.view === tab ? 'on' : ''}" data-view="${g.view}">
+          <span class="ico" style="background:${g.color}">${icon(g.icon)}</span><span class="lbl">${g.label}</span></button></li>`).join('')}
+    </ul>
+    <div class="nav-sep"></div>
+    <button class="nav-item nav-logout" id="navLogout"><span class="ico" style="background:#ff3b30">${icon('logout')}</span><span class="lbl">تسجيل الخروج</span></button>`;
+  $('sidebar').querySelectorAll('[data-group]').forEach((b) => (b.onclick = () => {
+    openGroup = openGroup === b.dataset.group ? null : b.dataset.group;   // one submenu open at a time
+    renderSidebar();
+    $('sidebar').querySelector(`[data-group="${b.dataset.group}"]`)?.focus();
+  }));
+  $('sidebar').querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+  $('navLogout').onclick = logout;
+}
+
+/* notifications: platform notices (+ pending join requests for the owner) */
+const seenKey = () => `uh_seen_${me.uid}`;
+const getSeen = () => { try { return localStorage.getItem(seenKey()) || ''; } catch { return ''; } };
+const setSeen = (v) => { try { localStorage.setItem(seenKey(), v); } catch { /* storage unavailable */ } };
+let notifCache = [];
+async function loadNotifications() {
+  const items = [];
+  if (isOwner()) {
+    const { count } = await sb.from('institution_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    if (count) items.push({ title: `${count} طلب انضمام بانتظار قرارك`, body: 'افتح المؤسسات ← طلبات الانضمام.', at: new Date().toISOString(), action: 'requests', sticky: true });
+  }
+  const { data } = await sb.from('platform_notices').select('id,title,body,created_at').order('created_at', { ascending: false }).limit(10);
+  for (const n of data || []) items.push({ title: n.title, body: n.body, at: n.created_at });
+  notifCache = items;
+  const seen = getSeen();
+  const unread = items.filter((i) => i.sticky || i.at > seen).length;
+  $('bellBadge').textContent = unread > 9 ? '9+' : String(unread);
+  $('bellBadge').classList.toggle('hidden', unread === 0);
+}
+function closeBell() { $('bellPanel').hidden = true; $('bellBtn').setAttribute('aria-expanded', 'false'); }
+function toggleBell() {
+  if (!$('bellPanel').hidden) return closeBell();
+  const seen = getSeen();
+  $('bellPanel').innerHTML = `<h4>الإشعارات</h4>${notifCache.length ? notifCache.map((n, i) => `
+    <div class="pop-item ${n.sticky || n.at > seen ? 'unread' : ''}" ${n.action ? `data-go="${n.action}" style="cursor:pointer"` : ''} data-i="${i}">
+      <b>${esc(n.title)}</b><p>${esc(n.body)}</p><span class="when">${esc(new Date(n.at).toLocaleDateString('ar-IQ'))}</span></div>`).join('')
+    : '<div class="pop-empty">لا توجد إشعارات</div>'}`;
+  $('bellPanel').hidden = false; $('bellBtn').setAttribute('aria-expanded', 'true');
+  $('bellPanel').querySelectorAll('[data-go]').forEach((el) => (el.onclick = () => { closeBell(); setView(el.dataset.go); }));
+  const newest = notifCache.filter((n) => !n.sticky).map((n) => n.at).sort().pop();
+  if (newest && newest > seen) setSeen(newest);
+  $('bellBadge').classList.toggle('hidden', !notifCache.some((n) => n.sticky));
+  $('bellBadge').textContent = String(notifCache.filter((n) => n.sticky).length);
 }
 
 async function render() {
-  const tabs = tabsFor();
-  if (!tabs.some((t) => t[0] === tab)) tab = 'home';
-  const nav = $('tabs');
-  nav.classList.remove('hidden');
-  nav.innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
-  nav.querySelectorAll('button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
+  const views = allViews();
+  if (!views.some((v) => v.view === tab)) tab = views[0].view;
+  const current = views.find((v) => v.view === tab);
+  if (current.group) openGroup = openGroup ?? current.group;
+  setShell(true);
+  renderSidebar();
+  $('pageTitle').textContent = current.label;
+  document.title = `${current.label} · uhub`;
+  loadNotifications();
   main.innerHTML = '<p class="muted">جارٍ التحميل…</p>';
   try { main.innerHTML = await VIEWS[tab](); BIND[tab]?.(); }
   catch (e) { main.innerHTML = errText(e); }
@@ -596,15 +705,18 @@ function bindPassword(forced, uid) {
     if (forced) await loadMe();
   };
 }
+const logoutLink = '<div style="text-align:center"><button class="ghost" id="plainLogout">تسجيل الخروج</button></div>';
 function renderPassword(forced, uid) {
-  $('tabs').classList.add('hidden'); $('logoutBtn').classList.remove('hidden');
-  main.innerHTML = passwordForm(forced); bindPassword(forced, uid);
+  setShell(false);
+  main.innerHTML = passwordForm(forced) + logoutLink; bindPassword(forced, uid);
+  $('plainLogout').onclick = logout;
 }
 function renderBlocked(r) {
-  $('tabs').classList.add('hidden'); $('logoutBtn').classList.remove('hidden');
+  setShell(false);
   main.innerHTML = `<div class="card narrow notice"><h3>${esc(r.message)}</h3>
     <label for="ap">نص الاعتراض</label><textarea id="ap" rows="4" maxlength="2000"></textarea>
-    <div style="margin-top:10px"><button id="apSend">إرسال الاعتراض</button></div><p id="apMsg" class="small"></p></div>`;
+    <div style="margin-top:10px"><button id="apSend">إرسال الاعتراض</button></div><p id="apMsg" class="small"></p></div>${logoutLink}`;
+  $('plainLogout').onclick = logout;
   $('apSend').onclick = async () => {
     const { error } = await sb.rpc('submit_appeal', { p_message: $('ap').value.trim() });
     $('apMsg').innerHTML = error ? errText({ message: 'لم يُرسل الاعتراض. يجب أن يكون بين 10 و2000 حرف.' }) : '<span class="ok">تم إرسال الاعتراض إلى إدارة مؤسستك.</span>';
@@ -612,7 +724,11 @@ function renderBlocked(r) {
 }
 
 /* ---------- boot ---------- */
-$('logoutBtn').onclick = logout;
+$('menuBtn').onclick = toggleMenu;
+$('backdrop').onclick = closeDrawer;
+$('bellBtn').onclick = (e) => { e.stopPropagation(); toggleBell(); };
+document.addEventListener('click', (e) => { if (!$('bellPanel').hidden && !$('bellPanel').contains(e.target)) closeBell(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); closeBell(); } });
 $('envTag').textContent = cfg.env === 'production' ? '' : (cfg.env || 'local');
 if (cfg.env === 'production') $('envTag').classList.add('hidden');
 if (!cfg.supabaseUrl) { main.innerHTML = '<p class="bad">إعدادات الاتصال غير موجودة.</p>'; }
