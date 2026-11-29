@@ -1,0 +1,18 @@
+# Releases to PRODUCTION when the `production` branch moves.
+# Promote a commit that is already live and tested on staging:
+#   git push origin <tested-commit-sha>:production
+name: Release to production
+
+on:
+  push:
+    branches: [production]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: production
+    secrets: inherit

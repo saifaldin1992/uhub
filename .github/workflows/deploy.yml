@@ -1,7 +1,7 @@
 # Deploys the uhub web app to Cloudflare Workers.
 #  - every push to main that touches app/ deploys to STAGING
-#  - PRODUCTION is deployed by pushing a release tag (git tag release-YYYY.MM.DD-N && git push origin <tag>)
-#    or by hand: Actions -> Deploy -> Run workflow -> target: production
+#  - PRODUCTION is deployed by updating the `production` branch to a commit already tested on staging
+#    (see .github/workflows/release-production.yml), or by hand: Actions -> Deploy -> Run workflow -> production
 # Required repository secret: CLOUDFLARE_API_TOKEN (the account ID is in app/wrangler.toml)
 # Recommended: Settings -> Environments -> production -> Required reviewers, so a production deploy needs approval.
 name: Deploy
@@ -10,7 +10,11 @@ on:
   push:
     branches: [main]
     paths: ['app/**', '.github/workflows/deploy.yml']
-    tags: ['release-*']          # path filters do not apply to tags
+  workflow_call:                 # used by release-production.yml
+    inputs:
+      target:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       target:
@@ -20,7 +24,7 @@ on:
         default: staging
 
 concurrency:
-  group: deploy-${{ github.event.inputs.target || (startsWith(github.ref, 'refs/tags/release-') && 'production') || 'staging' }}
+  group: deploy-${{ inputs.target || 'staging' }}
   cancel-in-progress: false
 
 permissions:
@@ -29,13 +33,13 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.target || (startsWith(github.ref, 'refs/tags/release-') && 'production') || 'staging' }}
+    environment: ${{ inputs.target || 'staging' }}
     defaults:
       run:
         shell: bash          # bash -eo pipefail: a failing command inside a pipe fails the step
         working-directory: app
     env:
-      TARGET: ${{ github.event.inputs.target || (startsWith(github.ref, 'refs/tags/release-') && 'production') || 'staging' }}
+      TARGET: ${{ inputs.target || 'staging' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v5
