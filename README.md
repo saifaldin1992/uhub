@@ -20,3 +20,15 @@
 
 ## الأسرار
 لا تُكتب أي أسرار أو كلمات مرور في المستودع. متغيرات البيئة فقط: `DATABASE_URL` و`SUPABASE_SERVICE_KEY` و`IMPORT_DEFAULT_PASSWORD`.
+
+## تطبيق الويب (`app/`)
+- يعمل على Cloudflare Workers: ملفات ثابتة في `app/public/` وعامل صغير في `app/src/worker.js` يقدّم الإعدادات ورؤوس الأمان.
+- يتصل بـ Supabase مباشرة بجلسة المستخدم، وكل قراءة وكتابة تمر عبر سياسات RLS في قاعدة البيانات.
+- مفتاح Supabase الموجود في `wrangler.toml` مفتاح عام (publishable) مصمَّم ليكون في الواجهة. مفتاح الخدمة لا يوضع في المستودع أبداً.
+- التشغيل المحلي: `cd app && npm ci && npm run dev`.
+- الاختبار الشامل: `node tests/e2e.js <accounts.json> <dir>` مع خادم محلي يعمل.
+
+## النشر
+- كل تحديث على `main` يمس `app/` يُنشر تلقائياً إلى **التجربة** (`uhub-staging`).
+- **الإنتاج** يُنشر يدوياً فقط: Actions ← Deploy ← Run workflow ← target: production.
+- يحتاج سرّين في المستودع: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.

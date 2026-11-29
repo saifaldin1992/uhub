@@ -1,0 +1,42 @@
+// uhub worker: serves the static app, a runtime config file, a health check, and security headers.
+const SECURITY_HEADERS = (env) => ({
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
+  'content-security-policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https:",
+    `connect-src 'self' ${env.SUPABASE_URL} ${env.SUPABASE_URL.replace('https://', 'wss://')}`,
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; '),
+});
+
+function withHeaders(res, env) {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS(env))) out.headers.set(k, v);
+  return out;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/config.js') {
+      const body = `window.UHUB_CONFIG = ${JSON.stringify({
+        env: env.UHUB_ENV, supabaseUrl: env.SUPABASE_URL, supabaseKey: env.SUPABASE_PUBLISHABLE_KEY,
+      })};`;
+      return withHeaders(new Response(body, {
+        headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' },
+      }), env);
+    }
+    if (url.pathname === '/api/health') {
+      return withHeaders(Response.json({ ok: true, env: env.UHUB_ENV }), env);
+    }
+    return withHeaders(await env.ASSETS.fetch(request), env);
+  },
+};

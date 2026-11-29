@@ -4,3 +4,4 @@ out/
 .env.*
 *.log
 initial-passwords.csv
+.wrangler/

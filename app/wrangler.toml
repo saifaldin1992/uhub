@@ -1,0 +1,25 @@
+# uhub web app on Cloudflare Workers (static assets + small worker).
+# Deploy:  npx wrangler deploy --env staging      |  npx wrangler deploy --env production
+# The Supabase URL and publishable key are PUBLIC by design; data is protected by RLS in the database.
+name = "uhub"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[env.staging]
+name = "uhub-staging"
+[env.staging.vars]
+UHUB_ENV = "staging"
+SUPABASE_URL = "https://aszkcsuxfdhxrmsrvawn.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0QEQWi2_8MMGOC1b0onQsw_CXWoH6m0"
+
+[env.production]
+name = "uhub-production"
+[env.production.vars]
+UHUB_ENV = "production"
+SUPABASE_URL = "https://pgjfjxscjfzmpqwtshkj.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_JO3aDq5yH-kJYiHcX6l6Aw_AcrmUCJt"

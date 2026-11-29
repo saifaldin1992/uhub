@@ -1,0 +1,56 @@
+# Deploys the uhub web app to Cloudflare Workers.
+#  - every push to main that touches app/ deploys to STAGING
+#  - PRODUCTION is deployed only by hand: Actions -> Deploy -> Run workflow -> target: production
+# Required repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Recommended: Settings -> Environments -> production -> Required reviewers, so a production deploy needs approval.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: deploy-${{ github.event.inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.target || 'staging' }}
+    defaults:
+      run:
+        working-directory: app
+    env:
+      TARGET: ${{ github.event.inputs.target || 'staging' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run build:vendor
+      - name: Validate (dry run)
+        run: npx wrangler deploy --env "$TARGET" --dry-run
+      - name: Deploy
+        run: npx wrangler deploy --env "$TARGET"

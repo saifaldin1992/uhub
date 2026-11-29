@@ -1,0 +1,339 @@
+// uhub web app. All data access goes through Supabase with the signed-in user's session,
+// so every read and write is checked by the database's row level security policies.
+import { createClient } from '/vendor/supabase.js';
+
+const cfg = window.UHUB_CONFIG || {};
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true } });
+const EMAIL_DOMAIN = 'accounts.uhub.example';
+const $ = (id) => document.getElementById(id);
+const main = $('main');
+
+/* ---------- helpers ---------- */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function luhn(p) { let s = 0, d = true; for (let i = p.length - 1; i >= 0; i--) { let x = +p[i]; if (d) { x *= 2; if (x > 9) x -= 9; } s += x; d = !d; } return String((10 - s % 10) % 10); }
+const validUid = (u) => /^\d{16}$/.test(u) && luhn(u.slice(0, 15)) === u[15];
+const fmtId = (s) => s?.[0] === '9'
+  ? s.replace(/^(\d)(\d{4})(\d{2})(\d{3})(\d{2})(\d{3})(\d)$/, '$1 $2 $3 $4 $5 $6 $7')
+  : (s || '').replace(/^(\d{4})(\d{2})(\d{3})(\d{2})(\d{4})(\d)$/, '$1 $2 $3 $4 $5 $6');
+const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const CAP_NAMES = { view_grades: 'عرض العلامات', edit_profile: 'تعديل البيانات', report: 'الإبلاغ', grades: 'إدخال العلامات', attendance: 'تسجيل الغياب', assignments: 'الواجبات', announcements: 'الإعلانات', exams: 'الامتحانات' };
+const LEVELS = { normal: 'عادي', limited: 'مقيّد', blocked: 'محظور' };
+const errText = (e) => `<p class="bad small">${esc(e?.message || 'حدث خطأ')}</p>`;
+const table = (heads, rows) => `<div class="table-wrap"><table><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.join('') || `<tr><td colspan="${heads.length}" class="muted">لا يوجد</td></tr>`}</table></div>`;
+
+let me = null;      // { uid, person, student, teacher, roles, restriction }
+let tab = 'home';
+
+/* ---------- auth ---------- */
+function renderLogin(msg = '') {
+  $('tabs').classList.add('hidden'); $('logoutBtn').classList.add('hidden');
+  main.innerHTML = `<div class="card narrow">
+    <h3 style="text-align:center;font-size:20px">تسجيل الدخول</h3>
+    <form id="loginForm">
+      <label for="uid">الرقم الموحد</label>
+      <input id="uid" inputmode="numeric" autocomplete="username" required>
+      <label for="pw">كلمة المرور</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button style="width:100%" type="submit">دخول</button></div>
+    </form>
+    <p id="loginMsg" class="bad small">${esc(msg)}</p></div>`;
+  $('loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const uid = $('uid').value.replace(/\s+/g, ''), pw = $('pw').value;
+    if (!validUid(uid)) { $('loginMsg').textContent = 'الرقم الموحد غير صالح (16 خانة مع خانة تحقق صحيحة).'; return; }
+    e.submitter.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: `${uid}@${EMAIL_DOMAIN}`, password: pw });
+    e.submitter.disabled = false;
+    if (error) { $('loginMsg').textContent = 'بيانات الدخول غير صحيحة.'; return; }
+    await loadMe();
+  };
+}
+
+async function logout() { await sb.auth.signOut(); me = null; tab = 'home'; renderLogin(); }
+
+/* ---------- who am I ---------- */
+async function loadMe() {
+  main.innerHTML = '<p class="muted">جارٍ التحميل…</p>';
+  const { data: restr } = await sb.rpc('my_restriction');
+  const restriction = restr?.[0] || null;
+  if (restriction?.level === 'blocked') return renderBlocked(restriction);
+
+  const { data: status, error } = await sb.rpc('my_account_status');
+  if (error || !status?.length) {
+    main.innerHTML = `<div class="card narrow"><h3>الحساب غير مرتبط</h3><p class="muted">هذا الحساب غير مرتبط بسجل في المنصة، أو أن مؤسستك معطّلة حالياً. راجع إدارة مؤسستك.</p><button id="out">خروج</button></div>`;
+    $('out').onclick = logout; return;
+  }
+  const uid = status[0].uid.trim();
+  if (status[0].must_change_password) return renderPassword(true, uid);
+
+  const { data: person } = await sb.from('persons').select('*').eq('uid', uid).single();
+  const [{ data: student }, { data: teacher }, { data: roles }] = await Promise.all([
+    sb.from('students').select('*').eq('person_id', person.id).maybeSingle(),
+    sb.from('teachers').select('*').eq('person_id', person.id).maybeSingle(),
+    sb.from('role_assignments').select('role,scope_type,scope_code').eq('person_id', person.id).is('revoked_at', null),
+  ]);
+  me = { uid, person, student, teacher, roles: roles || [], restriction };
+  $('logoutBtn').classList.remove('hidden');
+  render();
+}
+
+const adminOf = () => me.roles.filter((r) => r.role === 'university_admin' && r.scope_type === 'university').map((r) => r.scope_code.trim());
+const isOwner = () => me.roles.some((r) => r.role === 'platform_owner');
+
+function tabsFor() {
+  const t = [['home', 'الرئيسية']];
+  if (me.student) t.push(['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']);
+  if (me.teacher) t.push(['schedule', 'الجدول'], ['courses', 'مقرراتي']);
+  if (adminOf().length) t.push(['people', 'الأشخاص'], ['appeals', 'الاعتراضات']);
+  if (isOwner()) t.push(['institutions', 'المؤسسات']);
+  t.push(['profile', 'الملف'], ['password', 'كلمة المرور']);
+  return t.filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i);
+}
+
+async function render() {
+  const tabs = tabsFor();
+  if (!tabs.some((t) => t[0] === tab)) tab = 'home';
+  const nav = $('tabs');
+  nav.classList.remove('hidden');
+  nav.innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
+  nav.querySelectorAll('button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
+  main.innerHTML = '<p class="muted">جارٍ التحميل…</p>';
+  try { main.innerHTML = await VIEWS[tab](); BIND[tab]?.(); }
+  catch (e) { main.innerHTML = errText(e); }
+}
+
+/* ---------- shared data ---------- */
+async function myCourseIds() {
+  if (me.teacher) {
+    const { data } = await sb.from('courses').select('id').eq('teacher_id', me.person.id);
+    return (data || []).map((c) => c.id);
+  }
+  const { data } = await sb.from('enrollments').select('course_id').eq('student_id', me.person.id);
+  return [...new Set((data || []).map((e) => e.course_id))];
+}
+async function coursesById(ids) {
+  if (!ids.length) return new Map();
+  const { data } = await sb.from('courses').select('id,code,name,credits').in('id', ids);
+  return new Map((data || []).map((c) => [c.id, c]));
+}
+
+/* ---------- views ---------- */
+const VIEWS = {
+  async home() {
+    const r = me.restriction;
+    const banner = r?.level === 'limited'
+      ? `<div class="card notice"><b>${esc(r.message)}</b><p class="small">الخدمات المقيّدة: ${(r.denied || []).map((c) => CAP_NAMES[c] || c).join('، ')}</p></div>` : '';
+    const role = me.student ? 'طالب' : me.teacher ? 'مدرّس' : adminOf().length ? 'مسؤول جامعة' : isOwner() ? 'مالك المنصة' : 'مستخدم';
+    return `${banner}<div class="card"><div class="row"><div><h3>${esc(me.person.full_name)}</h3><span class="muted small">${role}</span></div>
+      <span class="pill id">${fmtId(me.uid)}</span></div></div>
+      <div class="card"><p class="muted">اختر من القائمة السفلية.</p></div>`;
+  },
+
+  async schedule() {
+    const ids = await myCourseIds();
+    const courses = await coursesById(ids);
+    const { data } = ids.length ? await sb.from('class_meetings').select('*').in('course_id', ids).order('day_of_week').order('start_time') : { data: [] };
+    return `<div class="card"><h3>الجدول الأسبوعي</h3>${table(['اليوم', 'الوقت', 'المقرر', 'القاعة'],
+      (data || []).map((m) => `<tr><td>${DAYS[m.day_of_week]}</td><td class="id">${m.start_time.slice(0, 5)}–${m.end_time.slice(0, 5)}</td><td>${esc(courses.get(m.course_id)?.name)}</td><td>${esc(m.room)}</td></tr>`))}</div>`;
+  },
+
+  async exams() {
+    const ids = await myCourseIds();
+    const courses = await coursesById(ids);
+    const { data } = ids.length ? await sb.from('exams').select('*').in('course_id', ids).order('exam_date') : { data: [] };
+    return `<div class="card"><h3>جدول الامتحانات</h3>${table(['المقرر', 'التاريخ', 'الوقت', 'القاعة'],
+      (data || []).map((x) => `<tr><td>${esc(courses.get(x.course_id)?.name)}</td><td class="id">${x.exam_date}</td><td class="id">${x.start_time.slice(0, 5)}</td><td>${esc(x.room)}</td></tr>`))}</div>`;
+  },
+
+  async grades() {
+    const { data, error } = await sb.from('grades').select('*').eq('student_id', me.person.id);
+    if (error) return errText(error);
+    const courses = await coursesById([...new Set((data || []).map((g) => g.course_id))]);
+    return `<div class="card"><h3>العلامات المنشورة</h3>${table(['المقرر', 'الفصل', 'العلامة'],
+      (data || []).map((g) => `<tr><td>${esc(courses.get(g.course_id)?.name)}</td><td class="id">${esc(g.semester)}</td><td>${g.score ?? '—'}</td></tr>`))}</div>`;
+  },
+
+  async courses() {
+    const { data: courses } = await sb.from('courses').select('*').eq('teacher_id', me.person.id);
+    if (!courses?.length) return '<div class="card muted">لا توجد مقررات مسندة إليك.</div>';
+    const ids = courses.map((c) => c.id);
+    const [{ data: enr }, { data: grades }] = await Promise.all([
+      sb.from('enrollments').select('*').in('course_id', ids),
+      sb.from('grades').select('*').in('course_id', ids),
+    ]);
+    const sids = [...new Set((enr || []).map((e) => e.student_id))];
+    const { data: people } = sids.length ? await sb.from('persons').select('id,uid,full_name').in('id', sids) : { data: [] };
+    const pmap = new Map((people || []).map((p) => [p.id, p]));
+    const gkey = (g) => `${g.student_id}|${g.course_id}|${g.semester}`;
+    const gmap = new Map((grades || []).map((g) => [gkey(g), g]));
+    return courses.map((c) => `<div class="card"><h3>${esc(c.name)} <span class="muted small id">${esc(c.code)}</span></h3>
+      ${table(['الطالب', 'الفصل', 'العلامة', 'منشورة', '', 'الحضور اليوم'], (enr || []).filter((e) => e.course_id === c.id).map((e) => {
+        const g = gmap.get(gkey(e)); const p = pmap.get(e.student_id);
+        const k = `${e.student_id}|${e.course_id}|${e.semester}`;
+        return `<tr><td>${esc(p?.full_name)}<br><span class="small muted id">${fmtId(p?.uid)}</span></td><td class="id">${esc(e.semester)}</td>
+          <td><input type="number" min="0" max="100" style="width:90px" data-score="${k}" value="${g?.score ?? ''}"></td>
+          <td><input type="checkbox" style="width:auto" data-pub="${k}" ${g?.published ? 'checked' : ''}></td>
+          <td><button data-save="${k}">حفظ</button></td>
+          <td><button class="ghost" data-att="${k}|present">حاضر</button> <button class="ghost" data-att="${k}|absent">غائب</button></td></tr>`;
+      }))}<p class="small" data-msg="${c.id}"></p></div>`).join('');
+  },
+
+  async people() {
+    const inst = adminOf()[0];
+    const [{ data: st }, { data: te }] = await Promise.all([
+      sb.from('students').select('person_id,faculty_code,status').eq('institution_code', inst),
+      sb.from('teachers').select('person_id,faculty_code,permissions').eq('institution_code', inst),
+    ]);
+    const ids = [...(st || []), ...(te || [])].map((x) => x.person_id);
+    const { data: people } = ids.length ? await sb.from('persons').select('id,uid,full_name,restriction,must_change_password').in('id', ids) : { data: [] };
+    const pm = new Map((people || []).map((p) => [p.id, p]));
+    const row = (x, kind) => {
+      const p = pm.get(x.person_id); if (!p) return '';
+      return `<tr><td>${esc(p.full_name)}<br><span class="small muted id">${fmtId(p.uid)}</span></td><td>${kind}</td>
+        <td>${LEVELS[p.restriction] || p.restriction}${p.must_change_password ? '<br><span class="small muted">بانتظار تغيير كلمة المرور</span>' : ''}</td>
+        <td><select data-level="${p.id}">${Object.entries(LEVELS).map(([k, l]) => `<option value="${k}" ${k === p.restriction ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <input data-reason="${p.id}" placeholder="السبب (إلزامي)" style="margin-top:6px">
+          <button style="margin-top:6px" data-restrict="${p.id}">تطبيق</button></td>
+        <td><button class="ghost" data-reset="${p.id}">إلزام بتغيير كلمة المرور</button></td></tr>`;
+    };
+    return `<div class="card"><h3>أشخاص المؤسسة <span class="id muted">${esc(inst)}</span></h3>
+      ${table(['الاسم', 'النوع', 'الحالة', 'التقييد', 'كلمة المرور'], [...(st || []).map((x) => row(x, 'طالب')), ...(te || []).map((x) => row(x, 'مدرّس'))])}
+      <p id="peopleMsg" class="small"></p></div>`;
+  },
+
+  async appeals() {
+    const { data, error } = await sb.from('restriction_appeals').select('*').order('created_at', { ascending: false });
+    if (error) return errText(error);
+    const ids = [...new Set((data || []).map((a) => a.person_id))];
+    const { data: people } = ids.length ? await sb.from('persons').select('id,uid,full_name').in('id', ids) : { data: [] };
+    const pm = new Map((people || []).map((p) => [p.id, p]));
+    return `<div class="card"><h3>الاعتراضات</h3>${table(['الشخص', 'النص', 'الحالة', ''], (data || []).map((a) => `<tr>
+      <td>${esc(pm.get(a.person_id)?.full_name)}<br><span class="small muted id">${fmtId(pm.get(a.person_id)?.uid)}</span></td>
+      <td>${esc(a.message)}</td><td>${{ pending: 'قيد المراجعة', accepted: 'مقبول', rejected: 'مرفوض' }[a.status]}</td>
+      <td>${a.status === 'pending' ? `<button data-decide="${a.id}|1">قبول</button> <button class="ghost" data-decide="${a.id}|0">رفض</button>` : ''}</td></tr>`))}
+      <p id="appealMsg" class="small"></p></div>`;
+  },
+
+  async institutions() {
+    const { data, error } = await sb.from('institutions').select('code,name,gov,type,status').order('code');
+    if (error) return errText(error);
+    return `<div class="card"><h3>المؤسسات</h3>${table(['الرمز', 'الاسم', 'النوع', 'الحالة', 'تغيير الحالة'], (data || []).map((i) => `<tr>
+      <td class="id">${esc(i.code)}</td><td>${esc(i.name)}</td><td>${esc(i.type)}</td><td>${esc(i.status)}</td>
+      <td><select data-st="${i.code}">${['active', 'restricted', 'suspended'].map((s) => `<option ${s === i.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <input data-streason="${i.code}" placeholder="السبب (إلزامي)" style="margin-top:6px">
+        <button style="margin-top:6px" data-stsave="${i.code}">تطبيق</button></td></tr>`))}
+      <p id="instMsg" class="small"></p></div>`;
+  },
+
+  async profile() {
+    const p = me.person, s = me.student, t = me.teacher;
+    const rows = [['الرقم الموحد', `<span class="id">${fmtId(p.uid)}</span>`], ['الاسم', esc(p.full_name)],
+      s && ['المؤسسة', esc(s.institution_code)], s && ['الكلية / المرحلة', esc(s.faculty_code)], s && ['سنة التسجيل', s.enrollment_year],
+      s?.grade && ['الصف', s.grade], t && ['المؤسسة', esc(t.institution_code)], t && ['الصلاحيات', (t.permissions || []).map((c) => CAP_NAMES[c] || c).join('، ')]].filter(Boolean);
+    return `<div class="card"><h3>الملف الشخصي</h3>${table(['', ''], rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`))}</div>
+      <div class="card"><h3>بيانات التواصل</h3>
+        <label for="em">البريد الإلكتروني</label><input id="em" value="${esc(p.email)}">
+        <label for="ph">رقم الهاتف</label><input id="ph" value="${esc(p.phone)}">
+        <div style="margin-top:10px"><button id="saveContact">حفظ</button></div><p id="contactMsg" class="small"></p></div>`;
+  },
+
+  async password() { return passwordForm(false); },
+};
+
+/* ---------- event binding per view ---------- */
+const BIND = {
+  profile() {
+    $('saveContact').onclick = async () => {
+      const { data, error } = await sb.from('persons').update({ email: $('em').value.trim() || null, phone: $('ph').value.trim() || null }).eq('id', me.person.id).select();
+      $('contactMsg').innerHTML = error ? errText(error) : data?.length ? '<span class="ok">تم الحفظ</span>' : '<span class="bad">لا تملك صلاحية تعديل بياناتك حالياً.</span>';
+    };
+  },
+  password() { bindPassword(false, me.uid); },
+  courses() {
+    const msg = (cid, html) => { const el = main.querySelector(`[data-msg="${cid}"]`); if (el) el.innerHTML = html; };
+    main.querySelectorAll('[data-save]').forEach((b) => (b.onclick = async () => {
+      const k = b.dataset.save; const [student_id, course_id, semester] = k.split('|');
+      const v = main.querySelector(`[data-score="${k}"]`).value;
+      const published = main.querySelector(`[data-pub="${k}"]`).checked;
+      const { error } = await sb.from('grades').upsert({ student_id, course_id, semester, score: v === '' ? null : Number(v), published });
+      msg(course_id, error ? errText({ message: 'لم يُحفظ: لا تملك صلاحية إدخال العلامات أو القيمة غير صحيحة.' }) : '<span class="ok">تم حفظ العلامة</span>');
+    }));
+    main.querySelectorAll('[data-att]').forEach((b) => (b.onclick = async () => {
+      const [student_id, course_id, , status] = b.dataset.att.split('|');
+      const { error } = await sb.from('attendance').insert({ student_id, course_id, on_date: new Date().toISOString().slice(0, 10), status, recorded_by: me.person.id });
+      msg(course_id, error ? errText({ message: 'لم يُسجَّل: لا تملك صلاحية تسجيل الغياب.' }) : `<span class="ok">تم تسجيل: ${status === 'present' ? 'حاضر' : 'غائب'}</span>`);
+    }));
+  },
+  people() {
+    main.querySelectorAll('[data-restrict]').forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.restrict;
+      const level = main.querySelector(`[data-level="${id}"]`).value, reason = main.querySelector(`[data-reason="${id}"]`).value;
+      const { error } = await sb.rpc('set_person_restriction', { p_person: id, p_level: level, p_reason: reason });
+      if (error) $('peopleMsg').innerHTML = errText(error); else render();
+    }));
+    main.querySelectorAll('[data-reset]').forEach((b) => (b.onclick = async () => {
+      const { error } = await sb.rpc('flag_password_reset', { p_target: b.dataset.reset });
+      $('peopleMsg').innerHTML = error ? errText(error) : '<span class="ok">سيُطلب منه تغيير كلمة المرور عند الدخول التالي.</span>';
+    }));
+  },
+  appeals() {
+    main.querySelectorAll('[data-decide]').forEach((b) => (b.onclick = async () => {
+      const [id, acc] = b.dataset.decide.split('|');
+      const { error } = await sb.rpc('decide_appeal', { p_appeal: id, p_accept: acc === '1' });
+      if (error) $('appealMsg').innerHTML = errText(error); else render();
+    }));
+  },
+  institutions() {
+    main.querySelectorAll('[data-stsave]').forEach((b) => (b.onclick = async () => {
+      const code = b.dataset.stsave;
+      const { error } = await sb.rpc('set_institution_status', { p_code: code, p_status: main.querySelector(`[data-st="${code}"]`).value, p_reason: main.querySelector(`[data-streason="${code}"]`).value });
+      if (error) $('instMsg').innerHTML = errText(error); else render();
+    }));
+  },
+};
+
+/* ---------- password and restriction screens ---------- */
+function passwordForm(forced) {
+  return `<div class="card ${forced ? 'narrow' : ''}"><h3>${forced ? 'يجب تغيير كلمة المرور قبل المتابعة' : 'تغيير كلمة المرور'}</h3>
+    <form id="pwForm"><label for="pw1">كلمة المرور الجديدة (10 أحرف على الأقل)</label><input id="pw1" type="password" autocomplete="new-password" required minlength="10">
+    <label for="pw2">تأكيد كلمة المرور</label><input id="pw2" type="password" autocomplete="new-password" required minlength="10">
+    <div style="margin-top:12px"><button type="submit">حفظ</button></div></form><p id="pwMsg" class="small"></p></div>`;
+}
+function bindPassword(forced, uid) {
+  $('pwForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const a = $('pw1').value, b = $('pw2').value;
+    if (a.length < 10) return ($('pwMsg').innerHTML = '<span class="bad">كلمة المرور قصيرة.</span>');
+    if (a !== b) return ($('pwMsg').innerHTML = '<span class="bad">كلمتا المرور غير متطابقتين.</span>');
+    if (a.includes(uid)) return ($('pwMsg').innerHTML = '<span class="bad">لا تستخدم رقمك الموحد في كلمة المرور.</span>');
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) return ($('pwMsg').innerHTML = errText(error));
+    await sb.rpc('complete_password_change');
+    $('pwMsg').innerHTML = '<span class="ok">تم تغيير كلمة المرور.</span>';
+    if (forced) await loadMe();
+  };
+}
+function renderPassword(forced, uid) {
+  $('tabs').classList.add('hidden'); $('logoutBtn').classList.remove('hidden');
+  main.innerHTML = passwordForm(forced); bindPassword(forced, uid);
+}
+function renderBlocked(r) {
+  $('tabs').classList.add('hidden'); $('logoutBtn').classList.remove('hidden');
+  main.innerHTML = `<div class="card narrow notice"><h3>${esc(r.message)}</h3>
+    <label for="ap">نص الاعتراض</label><textarea id="ap" rows="4" maxlength="2000"></textarea>
+    <div style="margin-top:10px"><button id="apSend">إرسال الاعتراض</button></div><p id="apMsg" class="small"></p></div>`;
+  $('apSend').onclick = async () => {
+    const { error } = await sb.rpc('submit_appeal', { p_message: $('ap').value.trim() });
+    $('apMsg').innerHTML = error ? errText({ message: 'لم يُرسل الاعتراض. يجب أن يكون بين 10 و2000 حرف.' }) : '<span class="ok">تم إرسال الاعتراض إلى إدارة مؤسستك.</span>';
+  };
+}
+
+/* ---------- boot ---------- */
+$('logoutBtn').onclick = logout;
+$('envTag').textContent = cfg.env === 'production' ? '' : (cfg.env || 'local');
+if (cfg.env === 'production') $('envTag').classList.add('hidden');
+if (!cfg.supabaseUrl) { main.innerHTML = '<p class="bad">إعدادات الاتصال غير موجودة.</p>'; }
+else {
+  const { data } = await sb.auth.getSession();
+  if (data.session) await loadMe(); else renderLogin();
+}
