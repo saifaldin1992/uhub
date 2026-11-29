@@ -40,7 +40,10 @@ function renderLogin(msg = '') {
       <input id="pw" type="password" autocomplete="current-password" required>
       <div style="margin-top:14px"><button style="width:100%" type="submit">دخول</button></div>
     </form>
-    <p id="loginMsg" class="bad small">${esc(msg)}</p></div>`;
+    <p id="loginMsg" class="bad small">${esc(msg)}</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <button class="ghost" style="width:100%" id="toRequest">طلب فتح حساب لمؤسسة تعليمية</button></div>`;
+  $('toRequest').onclick = renderRequestForm;
   $('loginForm').onsubmit = async (e) => {
     e.preventDefault();
     const uid = $('uid').value.replace(/\s+/g, ''), pw = $('pw').value;
@@ -54,6 +57,62 @@ function renderLogin(msg = '') {
 }
 
 async function logout() { await sb.auth.signOut(); me = null; tab = 'home'; renderLogin(); }
+
+/* ---------- public: an institution applies to open an account ---------- */
+function renderRequestForm() {
+  $('tabs').classList.add('hidden');
+  const govOpts = Object.entries(GOV_NAMES).map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+  const typeOpts = Object.entries(TYPE_NAMES).map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+  main.innerHTML = `<div class="card narrow" style="max-width:520px">
+    <h3 style="font-size:19px">طلب فتح حساب لمؤسسة تعليمية</h3>
+    <p class="muted small">يراجع مالك المنصة الطلب، ويتواصل معكم عند الموافقة لتسليم حساب مسؤول المؤسسة.</p>
+    <form id="reqForm">
+      <label for="rqName">اسم المؤسسة</label><input id="rqName" required minlength="3" maxlength="200">
+      <label for="rqType">النوع</label><select id="rqType">${typeOpts}</select>
+      <label for="rqGov">المحافظة</label><select id="rqGov">${govOpts}</select>
+      <label for="rqContact">اسم الشخص المسؤول عن الطلب</label><input id="rqContact" required minlength="3" maxlength="120">
+      <label for="rqEmail">البريد الإلكتروني</label><input id="rqEmail" type="email" required maxlength="200" dir="ltr">
+      <label for="rqPhone">رقم الهاتف</label><input id="rqPhone" inputmode="tel" required pattern="[0-9+ ]{7,20}" dir="ltr">
+      <label for="rqMsg">ملاحظات (اختياري)</label><textarea id="rqMsg" rows="3" maxlength="2000"></textarea>
+      <input id="rqWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <div class="row" style="margin-top:14px"><button type="submit">إرسال الطلب</button><button type="button" class="ghost" id="rqBack">رجوع</button></div>
+    </form><p id="rqResult" class="small"></p></div>`;
+  $('rqBack').onclick = () => renderLogin();
+  $('reqForm').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('rqWebsite').value) { $('rqResult').innerHTML = '<span class="ok">تم استلام طلبكم.</span>'; return; } // bot trap
+    e.submitter.disabled = true;
+    const { error } = await sb.from('institution_requests').insert({
+      institution_name: $('rqName').value.trim(), type: $('rqType').value, gov: $('rqGov').value,
+      contact_name: $('rqContact').value.trim(), contact_email: $('rqEmail').value.trim(),
+      contact_phone: $('rqPhone').value.trim(), message: $('rqMsg').value.trim() || null,
+    });
+    e.submitter.disabled = false;
+    if (error) { $('rqResult').innerHTML = errText({ message: /too many/.test(error.message) ? 'أُرسلت طلبات كثيرة من هذا البريد اليوم، حاولوا غداً.' : 'تعذّر إرسال الطلب. تأكدوا من صحة البيانات.' }); return; }
+    $('reqForm').remove();
+    $('rqResult').innerHTML = '<div class="notice card"><b>تم استلام طلبكم.</b><p class="small">سيراجعه مالك المنصة ويتواصل معكم عبر البريد أو الهاتف.</p><button class="ghost" id="rqDone">العودة إلى تسجيل الدخول</button></div>';
+    $('rqDone').onclick = () => renderLogin();
+  };
+}
+
+/* ---------- owner: create the admin account of an institution (server-side function) ---------- */
+async function createInstitutionAdmin(code, name, button, msgEl) {
+  button.disabled = true;
+  const { data, error } = await sb.functions.invoke('owner-create-admin', { body: { institution_code: code, full_name: name } });
+  button.disabled = false;
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch { /* keep generic message */ }
+    msgEl.innerHTML = errText({ message: msg }); return;
+  }
+  // shown once: the temporary password is not stored anywhere readable
+  $('adminResult').innerHTML = `<div class="card notice"><h3>تم إنشاء حساب مسؤول المؤسسة ${esc(data.institution_code)}</h3>
+    <p>الاسم: <b>${esc(data.full_name)}</b></p>
+    <p>الرقم الموحد: <b class="id">${fmtId(data.uid)}</b></p>
+    <p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
+    <p class="small bad">تظهر هذه الكلمة مرة واحدة فقط. سلّمها للمسؤول بطريقة آمنة، وسيُطلب منه تغييرها عند أول دخول.</p></div>`;
+  window.scrollTo(0, 0);
+}
 
 /* ---------- who am I ---------- */
 async function loadMe() {
@@ -90,7 +149,7 @@ function tabsFor() {
   if (me.student) t.push(['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']);
   if (me.teacher) t.push(['schedule', 'الجدول'], ['courses', 'مقرراتي']);
   if (adminOf().length) t.push(['people', 'الأشخاص'], ['appeals', 'الاعتراضات']);
-  if (isOwner()) t.push(['owner', 'لوحة المالك'], ['institutions', 'المؤسسات'], ['platformlog', 'سجل المنصة']);
+  if (isOwner()) t.push(['owner', 'لوحة المالك'], ['requests', 'طلبات الانضمام'], ['institutions', 'المؤسسات'], ['platformlog', 'سجل المنصة']);
   t.push(['profile', 'الملف'], ['password', 'كلمة المرور']);
   return t.filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i);
 }
@@ -221,13 +280,17 @@ const VIEWS = {
 
   // platform owner: aggregate numbers only, never any person's data
   async owner() {
-    const { data, error } = await sb.rpc('owner_overview');
+    const [{ data, error }, { count: pending }] = await Promise.all([
+      sb.rpc('owner_overview'),
+      sb.from('institution_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    ]);
     if (error) return errText(error);
     const rows = data || [];
     const sum = (k) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
     const by = (s) => rows.filter((r) => r.status === s).length;
     const stat = (n, l) => `<div class="card stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
-    return `<div class="grid">${stat(rows.length, 'المؤسسات')}${stat(by('active'), 'نشطة')}${stat(by('restricted'), 'مقيّدة')}${stat(by('suspended'), 'معطّلة')}</div>
+    return `${pending ? `<div class="card notice"><b>لديك ${pending} طلب انضمام بانتظار قرارك.</b> افتح تبويب "طلبات الانضمام".</div>` : ''}
+      <div class="grid">${stat(rows.length, 'المؤسسات')}${stat(by('active'), 'نشطة')}${stat(by('restricted'), 'مقيّدة')}${stat(by('suspended'), 'معطّلة')}${stat(pending || 0, 'طلبات معلّقة')}</div>
       <div class="grid">${stat(sum('students'), 'إجمالي الطلاب')}${stat(sum('teachers'), 'إجمالي المدرّسين')}${stat(sum('admins'), 'مسؤولو المؤسسات')}</div>
       <div class="card"><h3>المؤسسات</h3>${table(['الرمز', 'الاسم', 'المحافظة', 'النوع', 'الحالة', 'طلاب', 'مدرّسون', 'مسؤولون'], rows.map((r) => `<tr>
         <td class="id">${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(GOV_NAMES[r.gov] || r.gov)}</td><td>${esc(TYPE_NAMES[r.type] || r.type)}</td>
@@ -260,10 +323,46 @@ const VIEWS = {
         <p id="instMsg" class="small"></p></div>`;
   },
 
+  async requests() {
+    const [{ data, error }, { data: inst }] = await Promise.all([
+      sb.from('institution_requests').select('*').order('created_at', { ascending: false }).limit(200),
+      sb.rpc('owner_overview'),
+    ]);
+    if (error) return errText(error);
+    const used = new Set((inst || []).map((i) => i.code));
+    let next = 100; while (used.has(String(next)) && next < 999) next++;
+    const admins = new Map((inst || []).map((i) => [i.code, Number(i.admins)]));
+    const STATE = { pending: '<span class="pill">بانتظار القرار</span>', approved: '<span class="pill ok">مقبول</span>', rejected: '<span class="pill bad">مرفوض</span>' };
+    const rows = (data || []).map((r) => {
+      let action = '';
+      if (r.status === 'pending') {
+        const code = String(next++); while (used.has(String(next))) next++;
+        action = `<label class="small">رمز المؤسسة</label><input data-rqcode="${r.id}" value="${code}" maxlength="3" inputmode="numeric" style="width:90px">
+          <button style="margin-top:6px" data-approve="${r.id}">موافقة وإنشاء المؤسسة</button>
+          <input data-rqreason="${r.id}" placeholder="سبب الرفض" style="margin-top:10px">
+          <button class="ghost" style="margin-top:6px" data-reject="${r.id}">رفض</button>`;
+      } else if (r.status === 'approved') {
+        const hasAdmin = (admins.get(r.institution_code) || 0) > 0;
+        action = `<span class="small">رمز المؤسسة: <b class="id">${esc(r.institution_code)}</b></span><br>` + (hasAdmin
+          ? '<span class="small ok">تم إنشاء حساب المسؤول</span>'
+          : `<input data-rqadname="${r.id}" value="${esc(r.contact_name)}" style="margin-top:6px">
+             <button style="margin-top:6px" data-rqadmin="${r.institution_code}|${r.id}">إنشاء حساب المسؤول</button>`);
+      } else {
+        action = `<span class="small muted">${esc(r.decision_note)}</span>`;
+      }
+      return `<tr><td><b>${esc(r.institution_name)}</b><br><span class="small muted">${esc(TYPE_NAMES[r.type])} — ${esc(GOV_NAMES[r.gov])}</span>
+          ${r.message ? `<br><span class="small">${esc(r.message)}</span>` : ''}</td>
+        <td>${esc(r.contact_name)}<br><span class="small id">${esc(r.contact_email)}</span><br><span class="small id">${esc(r.contact_phone)}</span></td>
+        <td>${STATE[r.status]}<br><span class="small muted id">${esc(new Date(r.created_at).toLocaleDateString('ar-IQ'))}</span></td><td>${action}</td></tr>`;
+    });
+    return `<div id="adminResult"></div><div class="card"><h3>طلبات فتح الحساب</h3>
+      ${table(['المؤسسة', 'مقدّم الطلب', 'الحالة', 'القرار'], rows)}<p id="reqMsg" class="small"></p></div>`;
+  },
+
   async platformlog() {
     const { data, error } = await sb.from('audit_log').select('at,action,target,details').order('at', { ascending: false }).limit(100);
     if (error) return errText(error);
-    const ACTIONS = { 'institution.created': 'إنشاء مؤسسة', 'institution.status_changed': 'تغيير حالة مؤسسة', 'institution.admin_created': 'إنشاء مسؤول مؤسسة', 'import.load': 'استيراد بيانات' };
+    const ACTIONS = { 'institution.request_approved': 'قبول طلب انضمام', 'institution.request_rejected': 'رفض طلب انضمام', 'institution.created': 'إنشاء مؤسسة', 'institution.status_changed': 'تغيير حالة مؤسسة', 'institution.admin_created': 'إنشاء مسؤول مؤسسة', 'import.load': 'استيراد بيانات' };
     return `<div class="card"><h3>سجل المنصة (آخر 100 حدث)</h3>${table(['الوقت', 'الحدث', 'المؤسسة', 'التفاصيل'], (data || []).map((a) => `<tr>
       <td class="id small">${esc(new Date(a.at).toLocaleString('ar-IQ'))}</td><td>${esc(ACTIONS[a.action] || a.action)}</td><td class="id">${esc(a.target)}</td>
       <td class="small">${esc(a.details?.status ? (STATUS_NAMES[a.details.status] || a.details.status) + (a.details.reason ? ' — ' + a.details.reason : '') : a.details?.name || '')}</td></tr>`))}</div>`;
@@ -337,24 +436,25 @@ const BIND = {
       const { error } = await sb.rpc('set_institution_status', { p_code: code, p_status: main.querySelector(`[data-st="${code}"]`).value, p_reason: main.querySelector(`[data-streason="${code}"]`).value });
       if (error) $('instMsg').innerHTML = errText(error); else render();
     }));
-    main.querySelectorAll('[data-adcreate]').forEach((b) => (b.onclick = async () => {
+    main.querySelectorAll('[data-adcreate]').forEach((b) => (b.onclick = () => {
       const code = b.dataset.adcreate;
-      const name = main.querySelector(`[data-adname="${code}"]`).value.trim();
-      b.disabled = true;
-      const { data, error } = await sb.functions.invoke('owner-create-admin', { body: { institution_code: code, full_name: name } });
-      b.disabled = false;
-      if (error) {
-        let msg = error.message;
-        try { msg = (await error.context.json()).error || msg; } catch { /* keep generic message */ }
-        $('instMsg').innerHTML = errText({ message: msg }); return;
-      }
-      // shown once: the temporary password is not stored anywhere readable
-      $('adminResult').innerHTML = `<div class="card notice"><h3>تم إنشاء حساب مسؤول المؤسسة ${esc(data.institution_code)}</h3>
-        <p>الاسم: <b>${esc(data.full_name)}</b></p>
-        <p>الرقم الموحد: <b class="id">${fmtId(data.uid)}</b></p>
-        <p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
-        <p class="small bad">تظهر هذه الكلمة مرة واحدة فقط. سلّمها للمسؤول بطريقة آمنة، وسيُطلب منه تغييرها عند أول دخول.</p></div>`;
-      window.scrollTo(0, 0);
+      return createInstitutionAdmin(code, main.querySelector(`[data-adname="${code}"]`).value.trim(), b, $('instMsg'));
+    }));
+  },
+  requests() {
+    main.querySelectorAll('[data-approve]').forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.approve;
+      const { error } = await sb.rpc('approve_institution_request', { p_request: id, p_code: main.querySelector(`[data-rqcode="${id}"]`).value.trim() });
+      if (error) $('reqMsg').innerHTML = errText(error); else render();
+    }));
+    main.querySelectorAll('[data-reject]').forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.reject;
+      const { error } = await sb.rpc('reject_institution_request', { p_request: id, p_reason: main.querySelector(`[data-rqreason="${id}"]`).value });
+      if (error) $('reqMsg').innerHTML = errText(error); else render();
+    }));
+    main.querySelectorAll('[data-rqadmin]').forEach((b) => (b.onclick = () => {
+      const [code, id] = b.dataset.rqadmin.split('|');
+      return createInstitutionAdmin(code, main.querySelector(`[data-rqadname="${id}"]`).value.trim(), b, $('reqMsg'));
     }));
   },
 };

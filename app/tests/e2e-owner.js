@@ -97,6 +97,71 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await ctx.close();
   }
 
+  // ---- join requests: a visitor applies, the owner decides ----
+  const RUN = Date.now().toString(36);
+  async function submitRequest(name, email) {
+    const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+    const page = await ctx.newPage();
+    await page.goto(BASE); await page.waitForSelector('#toRequest');
+    await page.click('#toRequest');
+    await page.fill('#rqName', name); await page.selectOption('#rqType', 'university'); await page.selectOption('#rqGov', '05');
+    await page.fill('#rqContact', 'مقدّم طلب تجريبي'); await page.fill('#rqEmail', email); await page.fill('#rqPhone', '07700000000');
+    await page.fill('#rqMsg', 'طلب تجريبي من الاختبار الآلي');
+    const [resp] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rest/v1/institution_requests')), page.click('#reqForm button[type=submit]')]);
+    await page.waitForSelector('#rqResult .notice, #rqResult .bad', { timeout: 15000 });
+    const ok = resp.status() < 300 && (await page.textContent('#rqResult')).includes('تم استلام');
+    await ctx.close();
+    return ok;
+  }
+  const reqA = `جامعة الطلب ${RUN}`, reqB = `معهد مرفوض ${RUN}`;
+  check('visitor submits a join request without an account', await submitRequest(reqA, `a-${RUN}@example.org`));
+  check('second request submitted', await submitRequest(reqB, `b-${RUN}@example.org`));
+
+  // a visitor (anon key, no session) cannot read requests
+  { const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
+    const page = await ctx.newPage();
+    await page.goto(BASE); await page.waitForSelector('#uid');
+    const r = await page.evaluate(async () => {
+      const c = window.UHUB_CONFIG;
+      const res = await fetch(`${c.supabaseUrl}/rest/v1/institution_requests?select=contact_email`, { headers: { apikey: c.supabaseKey } });
+      return { status: res.status, body: await res.text() };
+    });
+    check('visitor cannot read join requests', r.status >= 400 || r.body.trim() === '[]', `HTTP ${r.status} ${r.body.slice(0, 80)}`);
+    await ctx.close(); }
+
+  { const { ctx, page, errs } = await login(PW.owner_uid, PW.owner);
+    check('owner dashboard shows pending requests', (await text(page)).includes('طلب انضمام بانتظار قرارك'));
+    await tab(page, 'طلبات الانضمام');
+    check('owner sees both requests with contact details', (await text(page)).includes(reqA) && (await text(page)).includes(`a-${RUN}@example.org`));
+    // approve A
+    const rowA = page.locator('tr', { hasText: reqA });
+    const codeA = await rowA.locator('[data-rqcode]').inputValue();
+    const [ra] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/approve_institution_request')), rowA.locator('[data-approve]').click()]);
+    await loaded(page);
+    check('owner approves a request and the institution is created', ra.status() < 300 && (await page.locator('tr', { hasText: reqA }).textContent()).includes(codeA), `HTTP ${ra.status()} code ${codeA}`);
+    // create the admin from the approved request
+    const rowA2 = page.locator('tr', { hasText: reqA });
+    const [rc] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/functions/v1/owner-create-admin') && r.request().method() === 'POST', { timeout: 30000 }),
+      rowA2.locator('[data-rqadmin]').click(),
+    ]);
+    await page.waitForSelector('#adminResult .notice, #reqMsg .bad', { timeout: 20000 });
+    check('owner creates the admin of the approved institution', rc.status() === 200 && (await page.textContent('#adminResult')).includes('كلمة المرور المؤقتة'), `HTTP ${rc.status()}`);
+    // reject B without a reason, then with a reason
+    const rowB = page.locator('tr', { hasText: reqB });
+    const [rb1] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/reject_institution_request')), rowB.locator('[data-reject]').click()]);
+    check('rejecting without a reason is refused', rb1.status() >= 400);
+    await rowB.locator('[data-rqreason]').fill('البيانات غير مكتملة');
+    const [rb2] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/reject_institution_request')), rowB.locator('[data-reject]').click()]);
+    await loaded(page);
+    check('owner rejects a request with a reason', rb2.status() < 300 && (await page.locator('tr', { hasText: reqB }).textContent()).includes('مرفوض'));
+    await tab(page, 'سجل المنصة');
+    const log = await text(page);
+    check('platform log shows the approval and the rejection', log.includes('قبول طلب انضمام') && log.includes('رفض طلب انضمام'));
+    check('owner (requests): no browser errors', errs.length === 0, errs.join(' | '));
+    await page.screenshot({ path: OUT + '/e2e-owner-log.png', fullPage: true });
+    await ctx.close(); }
+
   await browser.close();
   console.log(results.join('\n'));
   console.log(results.every((r) => r.startsWith('PASS')) ? '\nALL PASSED' : '\nSOME FAILED');

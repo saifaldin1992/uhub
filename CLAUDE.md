@@ -12,6 +12,10 @@
   3. Only after the owner approves: back up production, apply the same migration to production,
      then release the app with `git push origin <tested-sha>:production`.
 - Approval for one release does not carry over to the next one.
+- **Links:** after every change deployed to staging, give the owner the staging link
+  https://uhub-staging.uhubwaw.workers.dev ; after every production deploy, give the production link
+  https://uhub-production.uhubwaw.workers.dev .
+- Edge Functions (`supabase/functions/`) follow the same order: staging first, production after approval.
 
 ## Database changes
 - Every change is a new numbered file in `migrations/`; never edit an applied file.
