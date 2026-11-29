@@ -4,7 +4,6 @@ import * as schedule from '../features/study/schedule.js';
 import * as exams from '../features/study/exams.js';
 import * as grades from '../features/study/grades.js';
 import * as courses from '../features/teaching/courses.js';
-import * as people from '../features/admin/people.js';
 import * as appeals from '../features/admin/appeals.js';
 import * as owner from '../features/owner/dashboard.js';
 import * as institutions from '../features/owner/institutions.js';
@@ -16,11 +15,22 @@ import * as platformlog from '../features/owner/platform-log.js';
 import * as institution from '../features/owner/institution/page.js';
 import * as payments from '../features/owner/payments.js';
 import * as settings from '../features/owner/settings.js';
+import * as instdash from '../features/institution/dashboard.js';
+import * as students from '../features/institution/students.js';
+import * as student from '../features/institution/student.js';
+import * as teachers from '../features/institution/teachers.js';
+import * as teacher from '../features/institution/teacher.js';
+import * as faculties from '../features/institution/faculties.js';
+import * as instcourses from '../features/institution/courses.js';
+import * as course from '../features/institution/course.js';
+import * as announcements from '../features/institution/announcements.js';
+import * as instlog from '../features/institution/log.js';
 import * as profile from '../features/account/profile.js';
 import * as password from '../features/account/password.js';
 
 export const SCREENS = {
-  home, schedule, exams, grades, courses, people, appeals,
+  home, schedule, exams, grades, courses, appeals,
+  instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
   owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
   profile, password,
 };

@@ -40,4 +40,22 @@ export const AUDIT_ACTIONS = {
   'platform.notice_deleted': 'حذف إشعار',
 };
 
+export const STUDENT_STATUS = { active: 'مستمر', suspended: 'موقوف', graduated: 'متخرج', withdrawn: 'منسحب' };
+export const TEACHER_PERMS = {
+  grades: 'إدخال العلامات', attendance: 'تسجيل الغياب', assignments: 'الواجبات', announcements: 'الإعلانات', exams: 'الامتحانات',
+};
+export const STUDENT_CAPS = { view_grades: 'عرض العلامات', edit_profile: 'تعديل البيانات', report: 'الإبلاغ' };
+export const AUDIENCES = { all: 'الجميع', students: 'الطلاب', teachers: 'المدرّسون' };
+
+/** Institution-level events shown in the institution log. */
+export const INSTITUTION_ACTIONS = {
+  'person.created': 'إنشاء حساب', 'person.password_reset': 'إعادة تعيين كلمة مرور', 'person.updated': 'تعديل بيانات شخص',
+  'person.restriction_changed': 'تغيير تقييد', 'person.capability_changed': 'تغيير صلاحية خدمة',
+  'teacher.permissions_changed': 'تغيير صلاحيات مدرّس', 'student.profile_viewed': 'اطلاع على ملف طالب',
+  'announcement.posted': 'نشر إعلان', 'announcement.deleted': 'حذف إعلان', 'person.appeal_decided': 'قرار اعتراض',
+};
+
+/** Arabic name of any audit event (falls back to the stored code). */
+export const actionName = (code) => INSTITUTION_ACTIONS[code] || AUDIT_ACTIONS[code] || code;
+
 export const PAYMENT_METHODS = { transfer: 'تحويل بنكي', cash: 'نقداً', card: 'بطاقة', other: 'أخرى' };

@@ -1,0 +1,129 @@
+// uhub: an institution admin creates student / teacher accounts and resets their passwords.
+// Runs on the server with the service key (never sent to the browser). Every request is checked against the
+// caller's own session: the caller must be the active university admin of the institution concerned.
+//   POST { action: "create", institution_code, kind: "student"|"teacher", full_name, faculty_code, year?, level?, grade? }
+//   POST { action: "reset", institution_code, person_id }
+// The temporary password is returned ONCE and must be changed at the next sign-in.
+import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
+
+const ALLOWED_ORIGINS = [
+  "https://uhub-staging.uhubwaw.workers.dev",
+  "https://uhub-production.uhubwaw.workers.dev",
+  "http://127.0.0.1:8787",
+  "http://localhost:8787",
+];
+const EMAIL_DOMAIN = "accounts.uhub.example";
+
+const cors = (origin: string | null) => ({
+  "access-control-allow-origin": origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+  "access-control-allow-methods": "POST, OPTIONS",
+  "vary": "origin",
+});
+const json = (body: unknown, status: number, origin: string | null) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "content-type": "application/json" } });
+
+function tempPassword() {
+  const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => alphabet[b % alphabet.length]).join("");
+}
+
+type Body = {
+  action?: string; institution_code?: string; kind?: string; full_name?: string; faculty_code?: string;
+  year?: number; level?: number; grade?: number | null; person_id?: string;
+};
+type Fail = { error: string; status: number };
+
+async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: string, actor: string): Promise<object | Fail> {
+  const kind = b.kind === "teacher" ? "teacher" : b.kind === "student" ? "student" : "";
+  const name = (b.full_name ?? "").trim();
+  const fac = (b.faculty_code ?? "").trim();
+  const year = Number(b.year) || new Date().getUTCFullYear();
+  if (!kind) return { error: "kind must be student or teacher", status: 400 };
+  if (name.length < 3 || name.length > 120) return { error: "full name is required (3 to 120 characters)", status: 400 };
+  if (!/^\d{2}$/.test(fac)) return { error: "faculty code must be 2 digits", status: 400 };
+  if (year < 2000 || year > 2100) return { error: "invalid year", status: 400 };
+  const { data: faculty } = await admin.from("faculties").select("code").eq("institution_code", code).eq("code", fac).maybeSingle();
+  if (!faculty) return { error: "faculty not found in this institution", status: 404 };
+
+  const { data: uid, error: uidErr } = await admin.rpc("next_uid",
+    { p_kind: kind === "student" ? "student" : "staff", p_year: year, p_gov: gov, p_uni: code, p_fac: fac });
+  if (uidErr || !uid) { console.error("next_uid failed:", uidErr?.message); return { error: "could not issue a unified number", status: 500 }; }
+  const unified = String(uid).trim();
+  const password = tempPassword();
+  const { data: created, error: authErr } = await admin.auth.admin.createUser({
+    email: `${unified}@${EMAIL_DOMAIN}`, password, email_confirm: true, user_metadata: { uid: unified },
+  });
+  if (authErr || !created?.user) return { error: `could not create the login: ${authErr?.message ?? "unknown"}`, status: 500 };
+
+  const undo = async (personId?: string) => {
+    if (personId) await admin.from("persons").delete().eq("id", personId);
+    await admin.auth.admin.deleteUser(created.user.id);
+  };
+  const { data: person, error: personErr } = await admin.from("persons")
+    .insert({ uid: unified, full_name: name, auth_user_id: created.user.id, must_change_password: true }).select("id").single();
+  if (personErr || !person) { await undo(); return { error: "could not create the person record", status: 500 }; }
+
+  const row = kind === "student"
+    ? { person_id: person.id, institution_code: code, faculty_code: fac, enrollment_year: year,
+        level: Number(b.level) || 1, grade: b.grade ?? null }
+    : { person_id: person.id, institution_code: code, faculty_code: fac, hire_year: year, permissions: ["grades", "attendance"] };
+  const { error: rowErr } = await admin.from(kind === "student" ? "students" : "teachers").insert(row);
+  if (rowErr) {
+    await undo(person.id);
+    const limit = /plan limit/.test(rowErr.message);
+    return { error: limit ? "plan limit reached: ask the platform owner to upgrade the plan" : "could not create the record", status: limit ? 409 : 500 };
+  }
+  await admin.from("role_assignments").insert({ person_id: person.id, role: kind, scope_type: "university", scope_code: code, granted_by: actor });
+  await admin.from("audit_log").insert({ actor_id: actor, action: "person.created", target: unified,
+    details: { kind, name }, institution_code: code });
+  return { uid: unified, full_name: name, kind, temporary_password: password };
+}
+
+async function resetPassword(admin: SupabaseClient, b: Body, code: string, actor: string): Promise<object | Fail> {
+  const personId = (b.person_id ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(personId)) return { error: "invalid person id", status: 400 };
+  const [{ data: st }, { data: te }] = await Promise.all([
+    admin.from("students").select("person_id").eq("person_id", personId).eq("institution_code", code).maybeSingle(),
+    admin.from("teachers").select("person_id").eq("person_id", personId).eq("institution_code", code).maybeSingle(),
+  ]);
+  if (!st && !te) return { error: "this person is not a student or teacher of the institution", status: 404 };
+  const { data: person } = await admin.from("persons").select("uid, full_name, auth_user_id").eq("id", personId).maybeSingle();
+  if (!person?.auth_user_id) return { error: "this person has no login account", status: 404 };
+  const password = tempPassword();
+  const { error } = await admin.auth.admin.updateUserById(person.auth_user_id, { password });
+  if (error) { console.error("password update failed:", error.message); return { error: "could not reset the password", status: 500 }; }
+  await admin.from("persons").update({ must_change_password: true }).eq("id", personId);
+  const unified = String(person.uid).trim();
+  await admin.from("audit_log").insert({ actor_id: actor, action: "person.password_reset", target: unified, details: {}, institution_code: code });
+  return { uid: unified, full_name: person.full_name, temporary_password: password };
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
+  if (req.method !== "POST") return json({ error: "method not allowed" }, 405, origin);
+
+  let b: Body;
+  try { b = await req.json(); } catch { return json({ error: "invalid JSON" }, 400, origin); }
+  const code = (b.institution_code ?? "").trim();
+  if (!/^\d{3}$/.test(code)) return json({ error: "institution code must be 3 digits" }, 400, origin);
+
+  // the caller must be the active university admin of this institution (checked with the caller's own session)
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const asCaller = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: req.headers.get("authorization") ?? "" } } });
+  const { data: isAdmin } = await asCaller.rpc("has_role", { p_role: "university_admin", p_inst: code });
+  if (isAdmin !== true) return json({ error: "only the active university admin of this institution can do this" }, 403, origin);
+  const { data: actor } = await asCaller.rpc("current_person_id");
+
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data: inst } = await admin.from("institutions").select("gov").eq("code", code).maybeSingle();
+  if (!inst) return json({ error: "institution not found" }, 404, origin);
+
+  const result = b.action === "create" ? await createAccount(admin, b, code, inst.gov, actor)
+    : b.action === "reset" ? await resetPassword(admin, b, code, actor)
+    : { error: "unknown action", status: 400 };
+  if ("error" in result) return json({ error: result.error }, (result as Fail).status, origin);
+  return json(result, 200, origin);
+});

@@ -1,0 +1,40 @@
+// Institution structure and teaching: faculties, courses, timetable, exams, enrollments, announcements, log.
+import { db, rpc } from './client.js';
+
+/* faculties */
+export const faculties = (code) => db.from('faculties').select('code,name').eq('institution_code', code).order('code');
+export const saveFaculty = (code, fac, name) => db.from('faculties').upsert({ institution_code: code, code: fac, name }).select();
+export const deleteFaculty = (code, fac) => db.from('faculties').delete().eq('institution_code', code).eq('code', fac).select();
+
+/* courses */
+export const courses = (code) => db.from('courses').select('*').eq('institution_code', code).order('code');
+export const course = (id) => db.from('courses').select('*').eq('id', id).maybeSingle();
+export const createCourse = (c) => db.from('courses').insert(c).select().single();
+export const updateCourse = (id, f) => db.from('courses').update(f).eq('id', id).select();
+export const deleteCourse = (id) => db.from('courses').delete().eq('id', id).select();
+
+/* timetable and exams of a course */
+export const meetings = (id) => db.from('class_meetings').select('*').eq('course_id', id).order('day_of_week').order('start_time');
+export const addMeeting = (m) => db.from('class_meetings').insert(m).select();
+export const deleteMeeting = (id) => db.from('class_meetings').delete().eq('id', id).select();
+export const exams = (id) => db.from('exams').select('*').eq('course_id', id).order('exam_date');
+export const addExam = (x) => db.from('exams').insert(x).select();
+export const deleteExam = (id) => db.from('exams').delete().eq('id', id).select();
+
+/* enrollments */
+export const enrollments = (id) => db.from('enrollments').select('student_id,semester').eq('course_id', id);
+export const enroll = (studentId, courseId, semester) =>
+  db.from('enrollments').insert({ student_id: studentId, course_id: courseId, semester }).select();
+export const unenroll = (studentId, courseId, semester) => db.from('enrollments').delete()
+  .eq('student_id', studentId).eq('course_id', courseId).eq('semester', semester).select();
+
+/* announcements */
+export const announcements = (code, limit = 50) => db.from('announcements').select('*')
+  .eq('institution_code', code).order('created_at', { ascending: false }).limit(limit);
+export const postAnnouncement = (code, title, body, audience) =>
+  rpc('admin_post_announcement', { p_inst: code, p_title: title, p_body: body, p_audience: audience });
+export const deleteAnnouncement = (id) => rpc('admin_delete_announcement', { p_id: id });
+
+/* institution activity log (the admin sees its own institution only) */
+export const institutionLog = (code) => db.from('audit_log').select('at,action,target,details')
+  .eq('institution_code', code).order('at', { ascending: false }).limit(150);

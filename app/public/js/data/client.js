@@ -15,3 +15,12 @@ export const EMAIL_DOMAIN = 'accounts.uhub.example';
 
 /** Calls a server-side database function. Result contract for every data function: { data, error }. */
 export const rpc = (name, args) => db.rpc(name, args);
+
+/** Calls a server-side function; returns { data, error } with the server's own error message when it has one. */
+export async function invoke(name, body) {
+  const { data, error } = await db.functions.invoke(name, { body });
+  if (!error) return { data, error: null };
+  let message = error.message;
+  try { message = (await error.context.json()).error || message; } catch { /* keep the generic message */ }
+  return { data: null, error: { message } };
+}

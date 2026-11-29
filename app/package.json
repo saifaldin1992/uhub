@@ -9,7 +9,8 @@
     "check": "node scripts/check-standards.js",
     "test:e2e": "node tests/e2e.js",
     "test:owner": "node tests/e2e-owner.js",
-    "test:owner-ops": "node tests/e2e-owner-ops.js"
+    "test:owner-ops": "node tests/e2e-owner-ops.js",
+    "test:admin": "node tests/e2e-admin.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

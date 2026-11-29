@@ -66,8 +66,10 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
     await ctx.close(); }
 
   { const { ctx, page, errs } = await session('admin');
-    await tab(page, 'الأشخاص');
-    check('admin sees institution people (2)', (await page.$$('[data-restrict]')).length === 2);
+    await tab(page, 'الطلاب');
+    check('admin sees the institution students', (await text(page)).includes('أحمد علي'));
+    await page.click('[data-openstudent]');
+    await page.waitForFunction(() => !document.querySelector('main').textContent.includes('جارٍ التحميل'), null, { timeout: 15000 });
     const sid = await page.$eval('[data-restrict]', b => b.dataset.restrict);
     await page.selectOption(`[data-level="${sid}"]`, 'blocked'); await page.fill(`[data-reason="${sid}"]`, 'اختبار الحظر');
     const [resp] = await Promise.all([

@@ -1,0 +1,45 @@
+// Institution admin: faculties (two-digit codes used inside every unified number).
+import { faculties, saveFaculty, deleteFaculty } from '../../data/structure.js';
+import { $, esc, field, onData } from '../../core/dom.js';
+import { adminOf } from '../../core/state.js';
+import { table, errText } from '../../core/ui.js';
+import { render } from '../../app/router.js';
+
+const row = (f) => `<tr><td class="id">${esc(f.code)}</td>
+  <td><input data-facname="${esc(f.code)}" value="${esc(f.name)}"></td>
+  <td><button class="ghost" data-facsave="${esc(f.code)}">حفظ</button>
+    <button class="ghost" data-facdel="${esc(f.code)}">حذف</button></td></tr>`;
+
+export async function view() {
+  const { data, error } = await faculties(adminOf()[0]);
+  if (error) return errText(error);
+  return `<div class="card"><h3>الكليات والأقسام</h3>
+      <p class="small muted">رمز الكلية رقمان يدخلان في الرقم الموحد لكل طالب ومدرّس، لذلك لا يتغير بعد الإنشاء.</p>
+      ${table(['الرمز', 'الاسم', ''], (data || []).map(row))}<p id="facMsg" class="small"></p></div>
+    <div class="card"><h3>إضافة كلية</h3><div class="grid form">
+      <div><label for="nfCode">الرمز (رقمان)</label><input id="nfCode" inputmode="numeric" maxlength="2" class="w-s"></div>
+      <div><label for="nfName">الاسم</label><input id="nfName" placeholder="مثلاً: كلية الطب"></div></div>
+      <button class="mt-2" id="nfSave">إضافة</button><p id="nfMsg" class="small"></p></div>`;
+}
+
+const report = (el) => ({ data, error }) => {
+  if (error || !data?.length) $(el).innerHTML = errText(error || { message: 'لم يتم التغيير.' }); else render();
+};
+
+export function bind() {
+  const code = adminOf()[0];
+  $('nfSave').onclick = async () => {
+    const fac = $('nfCode').value.trim();
+    if (!/^\d{2}$/.test(fac) || $('nfName').value.trim().length < 3) {
+      $('nfMsg').innerHTML = '<span class="bad">أدخل رمزاً من رقمين واسماً صحيحاً.</span>'; return;
+    }
+    report('nfMsg')(await saveFaculty(code, fac, $('nfName').value.trim()));
+  };
+  onData('facsave', async (fac) => report('facMsg')(await saveFaculty(code, fac, field('facname', fac).value.trim())));
+  onData('facdel', async (fac, btn) => {
+    if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد الحذف'; btn.className = 'danger'; return; }
+    const res = await deleteFaculty(code, fac);
+    if (res.error) res.error = { message: 'لا يمكن حذف كلية فيها طلاب أو مدرّسون أو مقررات.' };
+    report('facMsg')(res);
+  });
+}

@@ -1,14 +1,5 @@
 // Platform level: institutions and their admins, join requests, notices, audit log, platform settings.
-import { db, rpc } from './client.js';
-
-/** Returns { data, error } from a server-side function call, with the server's own error message when it has one. */
-async function invokeFn(name, body) {
-  const { data, error } = await db.functions.invoke(name, { body });
-  if (!error) return { data, error: null };
-  let message = error.message;
-  try { message = (await error.context.json()).error || message; } catch { /* keep the generic message */ }
-  return { data: null, error: { message } };
-}
+import { db, rpc, invoke as invokeFn } from './client.js';
 
 /* institutions */
 export const overview = () => rpc('owner_overview');

@@ -18,17 +18,29 @@ const STUDY = { id: 'study', label: 'الدراسة', icon: 'book', tone: 'green
   children: [['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']] };
 const TEACH = { id: 'teach', label: 'التدريس', icon: 'book', tone: 'green',
   children: [['schedule', 'الجدول'], ['courses', 'مقرراتي']] };
-const ADMIN = { id: 'admin', label: 'إدارة المؤسسة', icon: 'people', tone: 'indigo',
-  children: [['people', 'الأشخاص'], ['appeals', 'الاعتراضات']] };
+// institution admin
+const ADMIN_MENU = [
+  { view: 'instdash', label: 'لوحة المؤسسة', icon: 'gauge', tone: 'blue' },
+  { id: 'people', label: 'الأشخاص', icon: 'people', tone: 'indigo', children: [['students', 'الطلاب'], ['teachers', 'المدرّسون']] },
+  { id: 'academic', label: 'الشؤون العلمية', icon: 'book', tone: 'green',
+    children: [['faculties', 'الكليات والأقسام'], ['instcourses', 'المقررات والجداول']] },
+  { id: 'instcomm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['announcements', 'الإعلانات']] },
+  { id: 'follow', label: 'المتابعة', icon: 'list', tone: 'orange', children: [['appeals', 'الاعتراضات'], ['instlog', 'سجل المؤسسة']] },
+];
+const ADMIN_HIDDEN = [
+  { view: 'student', label: 'ملف الطالب', group: 'people' },
+  { view: 'teacher', label: 'ملف المدرّس', group: 'people' },
+  { view: 'course', label: 'تفاصيل المقرر', group: 'academic' },
+];
 const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'gray',
   children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور']] };
 
 export function menuFor() {
   const me = state.me;
-  const m = isOwner() ? [...OWNER_MENU] : [HOME];
+  const admin = adminOf().length > 0;
+  const m = isOwner() ? [...OWNER_MENU] : admin ? [...ADMIN_MENU] : [HOME];
   if (me.student) m.push(STUDY);
   if (me.teacher) m.push(TEACH);
-  if (adminOf().length) m.push(ADMIN);
   m.push(ACCOUNT);
   return m;
 }
@@ -39,4 +51,5 @@ export const allViews = () => [
     ? g.children.map(([view, label]) => ({ view, label, group: g.id }))
     : [{ view: g.view, label: g.label }])),
   ...(isOwner() ? OWNER_HIDDEN : []),
+  ...(adminOf().length ? ADMIN_HIDDEN : []),
 ];

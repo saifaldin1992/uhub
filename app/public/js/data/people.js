@@ -1,4 +1,4 @@
-// Persons: the signed-in profile, institution members, restrictions and appeals.
+// Persons: the signed-in profile, people lookups and appeals.
 import { db, rpc } from './client.js';
 
 const byId = (rows) => new Map((rows || []).map((p) => [p.id, p]));
@@ -23,20 +23,6 @@ export async function personsById(ids, extra = '') {
 
 /** Returns { data } with the updated rows; an empty list means the change was not allowed. */
 export const updateContact = (personId, changes) => db.from('persons').update(changes).eq('id', personId).select();
-
-export async function institutionMembers(inst) {
-  const [{ data: st }, { data: te }] = await Promise.all([
-    db.from('students').select('person_id,faculty_code,status').eq('institution_code', inst),
-    db.from('teachers').select('person_id,faculty_code,permissions').eq('institution_code', inst),
-  ]);
-  const ids = [...(st || []), ...(te || [])].map((x) => x.person_id);
-  const people = await personsById(ids, ',restriction,must_change_password');
-  return { students: st || [], teachers: te || [], people };
-}
-
-export const setRestriction = (personId, level, reason) =>
-  rpc('set_person_restriction', { p_person: personId, p_level: level, p_reason: reason });
-export const flagPasswordReset = (personId) => rpc('flag_password_reset', { p_target: personId });
 
 export const appeals = () => db.from('restriction_appeals').select('*').order('created_at', { ascending: false });
 export const decideAppeal = (id, accept) => rpc('decide_appeal', { p_appeal: id, p_accept: accept });

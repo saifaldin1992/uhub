@@ -1,0 +1,82 @@
+// Institution admin: students — search, filters, and creating student accounts.
+import { students, createMember } from '../../data/members.js';
+import { faculties } from '../../data/structure.js';
+import { $, esc, onData } from '../../core/dom.js';
+import { fmtId } from '../../core/ids.js';
+import { STUDENT_STATUS, LEVELS } from '../../core/labels.js';
+import { adminOf } from '../../core/state.js';
+import { table, errText, options } from '../../core/ui.js';
+import { navigate } from '../../app/router.js';
+import { showAccount } from './person-parts.js';
+
+let rows = [];
+let facNames = {};
+const ALL = { '': 'الكل' };
+
+const filters = () => `<div class="grid form">
+  <div><label for="sSearch">بحث بالاسم أو الرقم</label><input id="sSearch" type="search"></div>
+  <div><label for="sFac">الكلية</label><select id="sFac">${options({ ...ALL, ...facNames }, '')}</select></div>
+  <div><label for="sStatus">الحالة الدراسية</label><select id="sStatus">${options({ ...ALL, ...STUDENT_STATUS }, '')}</select></div>
+  <div><label for="sLevel">التقييد</label><select id="sLevel">${options({ ...ALL, ...LEVELS }, '')}</select></div></div>`;
+
+const addForm = () => `<div class="card"><h3>إضافة طالب</h3>
+  <div class="grid form">
+    <div><label for="nsName">الاسم الكامل</label><input id="nsName" maxlength="120"></div>
+    <div><label for="nsFac">الكلية</label><select id="nsFac">${options(facNames)}</select></div>
+    <div><label for="nsYear">سنة القبول</label><input id="nsYear" type="number" value="${new Date().getFullYear()}"></div>
+    <div><label for="nsLevel">المرحلة</label><input id="nsLevel" type="number" min="1" max="8" value="1"></div>
+    <div><label for="nsGrade">الصف (للمدارس فقط)</label><input id="nsGrade" type="number" min="1" max="12"></div>
+  </div>
+  <p class="small muted">يصدر رقم موحد ثابت تلقائياً، مع كلمة مرور مؤقتة تظهر مرة واحدة.</p>
+  <button id="nsSave">إنشاء حساب الطالب</button><p id="nsMsg" class="small"></p></div>`;
+
+function row(s) {
+  const p = s.person;
+  const level = p.restriction === 'normal' ? '' : `<br><span class="small bad">${LEVELS[p.restriction]}</span>`;
+  return `<tr><td><b>${esc(p.full_name)}</b><br><span class="small muted id">${fmtId(p.uid)}</span></td>
+    <td>${esc(facNames[s.faculty_code] || s.faculty_code)}</td><td>${esc(s.level)}</td>
+    <td>${STUDENT_STATUS[s.status] || esc(s.status)}${level}</td>
+    <td><button class="ghost" data-openstudent="${s.person_id}">الملف</button></td></tr>`;
+}
+
+function matches(s) {
+  const q = $('sSearch').value.trim();
+  return (!q || s.person.full_name.includes(q) || s.person.uid.includes(q.replace(/\s+/g, '')))
+    && (!$('sFac').value || s.faculty_code === $('sFac').value)
+    && (!$('sStatus').value || s.status === $('sStatus').value)
+    && (!$('sLevel').value || s.person.restriction === $('sLevel').value);
+}
+
+function draw() {
+  const shown = rows.filter(matches);
+  $('sList').innerHTML = table(['الطالب', 'الكلية', 'المرحلة', 'الحالة', ''], shown.map(row));
+  $('sCount').textContent = `${shown.length} من ${rows.length}`;
+  onData('openstudent', (id) => navigate('student', id));
+}
+
+export async function view() {
+  const code = adminOf()[0];
+  const [{ data, error }, { data: facs }] = await Promise.all([students(code), faculties(code)]);
+  if (error) return errText(error);
+  rows = data.sort((a, b) => a.person.full_name.localeCompare(b.person.full_name, 'ar'));
+  facNames = Object.fromEntries((facs || []).map((f) => [f.code, `${f.code} — ${f.name}`]));
+  return `<div id="accountResult"></div><div class="card"><div class="row"><h3>الطلاب</h3><span class="small muted" id="sCount"></span></div>
+    ${filters()}<div id="sList" class="mt-2"></div></div>${addForm()}`;
+}
+
+export function bind() {
+  draw();
+  ['sSearch', 'sFac', 'sStatus', 'sLevel'].forEach((id) => { $(id).oninput = draw; });
+  $('nsSave').onclick = async () => {
+    $('nsSave').disabled = true;
+    const grade = $('nsGrade').value;
+    const { data, error } = await createMember(adminOf()[0], {
+      kind: 'student', full_name: $('nsName').value, faculty_code: $('nsFac').value,
+      year: Number($('nsYear').value), level: Number($('nsLevel').value), grade: grade === '' ? null : Number(grade),
+    });
+    $('nsSave').disabled = false;
+    if (error) { $('nsMsg').innerHTML = errText(error); return; }
+    showAccount(data, 'تم إنشاء حساب الطالب');
+    $('nsName').value = '';
+  };
+}

@@ -52,3 +52,7 @@ td input[type="checkbox"] { width: 22px; min-height: 22px; }
 
 /* platform maintenance message above the sign-in card */
 body.no-shell .narrow-notice { max-width: 420px; margin: 24px auto -24px; }
+
+/* clickable statistics */
+.stat[data-go] { cursor: pointer; }
+.stat[data-go]:hover { background: var(--card-2); }
