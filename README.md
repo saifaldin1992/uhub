@@ -28,6 +28,9 @@
 - التشغيل المحلي: `cd app && npm ci && npm run dev`.
 - الاختبار الشامل: `node tests/e2e.js <accounts.json> <dir>` مع خادم محلي يعمل.
 
+## قاعدة البيانات
+- الترحيلات المعتمدة في `migrations/` مرقّمة، وتُطبَّق بالترتيب نفسه على التجربة ثم الإنتاج. التفاصيل في `migrations/README.md`.
+
 ## النشر
 - كل تحديث على `main` يمس `app/` يُنشر تلقائياً إلى **التجربة** (`uhub-staging`).
 - **الإنتاج** يُنشر يدوياً فقط: Actions ← Deploy ← Run workflow ← target: production.
