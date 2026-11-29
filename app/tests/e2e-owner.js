@@ -42,7 +42,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.selectOption('#niGov', '02'); await page.selectOption('#niType', 'institute');
     const [r1] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/create_institution')), page.click('#niSave')]);
     await loaded(page);
-    check('owner creates an institution', r1.status() < 300 && (await text(page)).includes(`مؤسسة اختبار ${NEW_CODE}`), `HTTP ${r1.status()}`);
+    const createdName = await page.inputValue(`[data-edname="${NEW_CODE}"]`).catch(() => '');
+    check('owner creates an institution', r1.status() < 300 && createdName === `مؤسسة اختبار ${NEW_CODE}`, `HTTP ${r1.status()}`);
 
     // duplicate code is refused
     await page.fill('#niCode', NEW_CODE); await page.fill('#niName', 'مكرر');
@@ -160,6 +161,54 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('platform log shows the approval and the rejection', log.includes('قبول طلب انضمام') && log.includes('رفض طلب انضمام'));
     check('owner (requests): no browser errors', errs.length === 0, errs.join(' | '));
     await page.screenshot({ path: OUT + '/e2e-owner-log.png', fullPage: true });
+    await ctx.close(); }
+
+  // ---- plans, subscriptions, notices ----
+  const NOTICE = `إشعار اختبار ${RUN}`;
+  { const { ctx, page, errs } = await login(PW.owner_uid, PW.owner);
+    await tab(page, 'الخطط');
+    const pcode = `t${RUN}`.slice(0, 20).toLowerCase();
+    await page.fill('[data-plcode="new"]', pcode); await page.fill('[data-plname="new"]', 'خطة اختبار');
+    await page.fill('[data-plstu="new"]', '5'); await page.fill('[data-pltea="new"]', '2'); await page.fill('[data-plprice="new"]', '1000');
+    const [rp] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/owner_upsert_plan')), page.click('[data-plsave="new"]')]);
+    await loaded(page);
+    check('owner adds a plan', rp.status() < 300 && (await text(page)).includes(pcode));
+
+    await tab(page, 'الاشتراكات');
+    const soon = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+    await page.selectOption('[data-sbplan="022"]', 'basic'); await page.selectOption('[data-sbstatus="022"]', 'active');
+    await page.fill('[data-sbend="022"]', soon); await page.fill('[data-sbnotes="022"]', `عقد اختبار ${RUN}`);
+    const [rs] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/owner_set_subscription')), page.click('[data-sbsave="022"]')]);
+    await page.waitForSelector('#subMsg .ok, #subMsg .bad', { timeout: 15000 });
+    check('owner sets an institution subscription', rs.status() < 300, `HTTP ${rs.status()}`);
+
+    await tab(page, 'لوحة المالك');
+    const dash = await text(page);
+    check('dashboard warns about a subscription ending soon', dash.includes('ينتهي الاشتراك خلال'));
+    check('dashboard shows plan and usage against the limit', dash.includes('أساسية') && dash.includes('/ 2000'));
+
+    await tab(page, 'إشعارات المنصة');
+    await page.fill('#ntTitle', NOTICE); await page.fill('#ntBody', 'هذا إشعار تجريبي من مالك المنصة.'); await page.selectOption('#ntAud', 'admins');
+    const [rn] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/owner_post_notice')), page.click('#ntSend')]);
+    await loaded(page);
+    check('owner posts a notice to institution admins', rn.status() < 300 && (await text(page)).includes(NOTICE));
+
+    await tab(page, 'المؤسسات');
+    await page.fill('[data-edcname="022"]', 'جهة تواصل تجريبية'); await page.fill('[data-edemail="022"]', `contact-${RUN}@example.org`);
+    const [re] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/owner_update_institution')), page.click('[data-edsave="022"]')]);
+    await loaded(page);
+    check('owner edits institution contact details', re.status() < 300 && (await page.inputValue('[data-edemail="022"]')) === `contact-${RUN}@example.org`);
+    check('owner (plans/subscriptions/notices): no browser errors', errs.length === 0, errs.join(' | '));
+    await ctx.close(); }
+
+  { const { ctx, page } = await login('9202401022120015', PW.admin);
+    const t = await text(page);
+    check('institution admin sees the platform notice', t.includes(NOTICE));
+    check('institution admin sees own subscription', t.includes('اشتراك مؤسستك') && t.includes('أساسية'));
+    await ctx.close(); }
+
+  { const { ctx, page } = await login('2026010222205200', PW.student);
+    check('student does not see an admins-only notice', !(await text(page)).includes(NOTICE));
     await ctx.close(); }
 
   await browser.close();

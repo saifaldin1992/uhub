@@ -21,6 +21,7 @@ const LEVELS = { normal: 'عادي', limited: 'مقيّد', blocked: 'محظور
 const GOV_NAMES = { '01': 'بغداد', '02': 'البصرة', '03': 'نينوى', '04': 'الأنبار', '05': 'بابل', '06': 'كربلاء', '07': 'واسط', '08': 'صلاح الدين', '09': 'ديالى', '10': 'كركوك', '11': 'ميسان', '12': 'ذي قار', '13': 'المثنى', '14': 'القادسية', '15': 'النجف', '16': 'أربيل', '17': 'السليمانية', '18': 'دهوك', '19': 'حلبجة' };
 const TYPE_NAMES = { university: 'جامعة', institute: 'معهد', college: 'كلية', school: 'مدرسة' };
 const STATUS_NAMES = { active: 'نشطة', restricted: 'مقيّدة', suspended: 'معطّلة' };
+const SUB_STATUS = { trial: 'تجريبي', active: 'فعّال', past_due: 'دفعة متأخرة', cancelled: 'ملغى' };
 const STATUS_PILL = (s) => `<span class="pill ${s === 'active' ? 'ok' : 'bad'}">${STATUS_NAMES[s] || s}</span>`;
 const errText = (e) => `<p class="bad small">${esc(e?.message || 'حدث خطأ')}</p>`;
 const table = (heads, rows) => `<div class="table-wrap"><table><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.join('') || `<tr><td colspan="${heads.length}" class="muted">لا يوجد</td></tr>`}</table></div>`;
@@ -149,7 +150,7 @@ function tabsFor() {
   if (me.student) t.push(['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']);
   if (me.teacher) t.push(['schedule', 'الجدول'], ['courses', 'مقرراتي']);
   if (adminOf().length) t.push(['people', 'الأشخاص'], ['appeals', 'الاعتراضات']);
-  if (isOwner()) t.push(['owner', 'لوحة المالك'], ['requests', 'طلبات الانضمام'], ['institutions', 'المؤسسات'], ['platformlog', 'سجل المنصة']);
+  if (isOwner()) t.push(['owner', 'لوحة المالك'], ['requests', 'طلبات الانضمام'], ['institutions', 'المؤسسات'], ['subscriptions', 'الاشتراكات'], ['plans', 'الخطط'], ['notices', 'إشعارات المنصة'], ['platformlog', 'سجل المنصة']);
   t.push(['profile', 'الملف'], ['password', 'كلمة المرور']);
   return t.filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i);
 }
@@ -188,9 +189,27 @@ const VIEWS = {
     const banner = r?.level === 'limited'
       ? `<div class="card notice"><b>${esc(r.message)}</b><p class="small">الخدمات المقيّدة: ${(r.denied || []).map((c) => CAP_NAMES[c] || c).join('، ')}</p></div>` : '';
     const role = me.student ? 'طالب' : me.teacher ? 'مدرّس' : adminOf().length ? 'مسؤول جامعة' : isOwner() ? 'مالك المنصة' : 'مستخدم';
+    // platform notices (owner -> admins / everyone), and the admin's own subscription
+    const { data: notices } = await sb.from('platform_notices').select('title,body,created_at').order('created_at', { ascending: false }).limit(5);
+    let subCard = '';
+    if (adminOf().length) {
+      const code = adminOf()[0];
+      const { data: sub } = await sb.from('subscriptions').select('plan_code,status,starts_on,ends_on').eq('institution_code', code).maybeSingle();
+      if (sub) {
+        const { data: plan } = await sb.from('plans').select('name,max_students,max_teachers').eq('code', sub.plan_code).maybeSingle();
+        const left = sub.ends_on ? Math.ceil((new Date(sub.ends_on) - new Date()) / 86400000) : null;
+        subCard = `<div class="card"><h3>اشتراك مؤسستك</h3>
+          <p>الخطة: <b>${esc(plan?.name || sub.plan_code)}</b> — ${SUB_STATUS[sub.status] || sub.status}</p>
+          <p class="small">من <span class="id">${sub.starts_on}</span>${sub.ends_on ? ` إلى <span class="id">${sub.ends_on}</span>` : ''}
+          ${left !== null && left <= 14 ? `<b class="bad"> — ${left < 0 ? 'منتهي' : `ينتهي خلال ${left} يوم`}</b>` : ''}</p>
+          <p class="small muted">الحد الأقصى: ${plan?.max_students ?? 'غير محدود'} طالب، ${plan?.max_teachers ?? 'غير محدود'} مدرّس.</p></div>`;
+      }
+    }
+    const noticeCards = (notices || []).map((n) => `<div class="card notice"><b>${esc(n.title)}</b>
+      <p class="small" style="white-space:pre-line">${esc(n.body)}</p><span class="small muted id">${esc(new Date(n.created_at).toLocaleDateString('ar-IQ'))}</span></div>`).join('');
     return `${banner}<div class="card"><div class="row"><div><h3>${esc(me.person.full_name)}</h3><span class="muted small">${role}</span></div>
-      <span class="pill id">${fmtId(me.uid)}</span></div></div>
-      <div class="card"><p class="muted">اختر من القائمة السفلية.</p></div>`;
+      <span class="pill id">${fmtId(me.uid)}</span></div></div>${subCard}${noticeCards}
+      ${noticeCards || subCard ? '' : '<div class="card"><p class="muted">اختر من القائمة السفلية.</p></div>'}`;
   },
 
   async schedule() {
@@ -289,13 +308,76 @@ const VIEWS = {
     const sum = (k) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
     const by = (s) => rows.filter((r) => r.status === s).length;
     const stat = (n, l) => `<div class="card stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+    // alerts the owner should act on
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const daysLeft = (d) => (d ? Math.ceil((new Date(d) - today) / 86400000) : null);
+    const alerts = [];
+    for (const r of rows) {
+      const left = daysLeft(r.ends_on);
+      if (!r.plan_code) alerts.push(`<b>${esc(r.name)}</b>: بلا اشتراك.`);
+      else if (left !== null && left < 0) alerts.push(`<b>${esc(r.name)}</b>: انتهى الاشتراك منذ ${-left} يوم.`);
+      else if (left !== null && left <= 14) alerts.push(`<b>${esc(r.name)}</b>: ينتهي الاشتراك خلال ${left} يوم.`);
+      if (r.sub_status === 'past_due') alerts.push(`<b>${esc(r.name)}</b>: دفعة متأخرة.`);
+      if (r.max_students && Number(r.students) >= r.max_students * 0.9) alerts.push(`<b>${esc(r.name)}</b>: الطلاب ${r.students} من ${r.max_students} (قارب الحد).`);
+      if (Number(r.admins) === 0) alerts.push(`<b>${esc(r.name)}</b>: بلا مسؤول.`);
+    }
+    const usage = (n, max) => `${n}${max ? ` / ${max}` : ''}`;
     return `${pending ? `<div class="card notice"><b>لديك ${pending} طلب انضمام بانتظار قرارك.</b> افتح تبويب "طلبات الانضمام".</div>` : ''}
+      ${alerts.length ? `<div class="card notice"><h3>تنبيهات تحتاج متابعتك</h3><ul style="margin:0;padding-inline-start:18px">${alerts.map((a) => `<li class="small">${a}</li>`).join('')}</ul></div>` : ''}
       <div class="grid">${stat(rows.length, 'المؤسسات')}${stat(by('active'), 'نشطة')}${stat(by('restricted'), 'مقيّدة')}${stat(by('suspended'), 'معطّلة')}${stat(pending || 0, 'طلبات معلّقة')}</div>
-      <div class="grid">${stat(sum('students'), 'إجمالي الطلاب')}${stat(sum('teachers'), 'إجمالي المدرّسين')}${stat(sum('admins'), 'مسؤولو المؤسسات')}</div>
-      <div class="card"><h3>المؤسسات</h3>${table(['الرمز', 'الاسم', 'المحافظة', 'النوع', 'الحالة', 'طلاب', 'مدرّسون', 'مسؤولون'], rows.map((r) => `<tr>
-        <td class="id">${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(GOV_NAMES[r.gov] || r.gov)}</td><td>${esc(TYPE_NAMES[r.type] || r.type)}</td>
-        <td>${STATUS_PILL(r.status)}</td><td>${r.students}</td><td>${r.teachers}</td><td>${r.admins}${Number(r.admins) === 0 ? ' <span class="bad small">بلا مسؤول</span>' : ''}</td></tr>`))}
+      <div class="grid">${stat(sum('students'), 'إجمالي الطلاب')}${stat(sum('teachers'), 'إجمالي المدرّسين')}${stat(sum('admins'), 'مسؤولو المؤسسات')}${stat(rows.filter((r) => r.sub_status === 'active').length, 'اشتراكات فعّالة')}</div>
+      <div class="card"><h3>المؤسسات</h3>${table(['الرمز', 'الاسم', 'المحافظة', 'الحالة', 'الخطة', 'ينتهي', 'طلاب', 'مدرّسون', 'مسؤولون'], rows.map((r) => `<tr>
+        <td class="id">${esc(r.code)}</td><td>${esc(r.name)}<br><span class="small muted">${esc(TYPE_NAMES[r.type] || r.type)}</span></td><td>${esc(GOV_NAMES[r.gov] || r.gov)}</td>
+        <td>${STATUS_PILL(r.status)}</td><td>${r.plan_name ? `${esc(r.plan_name)}<br><span class="small muted">${SUB_STATUS[r.sub_status] || ''}</span>` : '<span class="bad small">بلا اشتراك</span>'}</td>
+        <td class="id small">${esc(r.ends_on || '—')}</td>
+        <td>${usage(r.students, r.max_students)}</td><td>${usage(r.teachers, r.max_teachers)}</td><td>${r.admins}</td></tr>`))}
       <p class="small muted">تعرض اللوحة أعداداً إجمالية فقط. بيانات الأشخاص تبقى لدى كل مؤسسة.</p></div>`;
+  },
+
+  async subscriptions() {
+    const [{ data, error }, { data: plans }] = await Promise.all([sb.rpc('owner_overview'), sb.from('plans').select('code,name,active').order('code')]);
+    if (error) return errText(error);
+    const planOpts = (sel) => (plans || []).filter((p) => p.active || p.code === sel).map((p) => `<option value="${p.code}" ${p.code === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    const statusOpts = (sel) => Object.entries(SUB_STATUS).map(([s, l]) => `<option value="${s}" ${s === sel ? 'selected' : ''}>${l}</option>`).join('');
+    return `<div class="card"><h3>اشتراكات المؤسسات</h3>${table(['المؤسسة', 'الخطة', 'الحالة', 'من', 'إلى', 'ملاحظات', ''], (data || []).map((r) => `<tr>
+      <td><span class="id">${esc(r.code)}</span><br>${esc(r.name)}</td>
+      <td><select data-sbplan="${r.code}">${planOpts(r.plan_code || 'trial')}</select></td>
+      <td><select data-sbstatus="${r.code}">${statusOpts(r.sub_status || 'trial')}</select></td>
+      <td><input type="date" data-sbstart="${r.code}" value="${r.starts_on || new Date().toISOString().slice(0, 10)}"></td>
+      <td><input type="date" data-sbend="${r.code}" value="${r.ends_on || ''}"></td>
+      <td><input data-sbnotes="${r.code}" value="${esc(r.sub_notes || '')}" placeholder="مثلاً: رقم العقد أو الفاتورة"></td>
+      <td><button data-sbsave="${r.code}">حفظ</button></td></tr>`))}
+      <p id="subMsg" class="small"></p></div>`;
+  },
+
+  async plans() {
+    const { data, error } = await sb.from('plans').select('*').order('code');
+    if (error) return errText(error);
+    const row = (p) => `<tr>
+      <td>${p ? `<span class="id">${esc(p.code)}</span>` : '<input data-plcode="new" placeholder="رمز بالإنجليزية" dir="ltr" style="width:110px">'}</td>
+      <td><input data-plname="${p?.code || 'new'}" value="${esc(p?.name || '')}"></td>
+      <td><input type="number" min="0" data-plstu="${p?.code || 'new'}" value="${p?.max_students ?? ''}" placeholder="غير محدود" style="width:110px"></td>
+      <td><input type="number" min="0" data-pltea="${p?.code || 'new'}" value="${p?.max_teachers ?? ''}" placeholder="غير محدود" style="width:110px"></td>
+      <td><input type="number" min="0" data-plprice="${p?.code || 'new'}" value="${p?.price_iqd ?? ''}" placeholder="باتفاق" style="width:130px"></td>
+      <td><input type="checkbox" style="width:auto" data-plactive="${p?.code || 'new'}" ${!p || p.active ? 'checked' : ''}></td>
+      <td><button data-plsave="${p?.code || 'new'}">${p ? 'حفظ' : 'إضافة'}</button></td></tr>`;
+    return `<div class="card"><h3>خطط الاشتراك</h3>
+      ${table(['الرمز', 'الاسم', 'حد الطلاب', 'حد المدرّسين', 'السعر السنوي (د.ع)', 'متاحة', ''], [...(data || []).map(row), row(null)])}
+      <p class="small muted">اترك الحد فارغاً ليكون غير محدود، والسعر فارغاً ليكون باتفاق. الحدود تُطبَّق فعلياً عند إضافة طلاب أو مدرّسين.</p>
+      <p id="planMsg" class="small"></p></div>`;
+  },
+
+  async notices() {
+    const { data, error } = await sb.from('platform_notices').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) return errText(error);
+    return `<div class="card"><h3>إشعار جديد</h3>
+        <label for="ntTitle">العنوان</label><input id="ntTitle" maxlength="200">
+        <label for="ntBody">النص</label><textarea id="ntBody" rows="4" maxlength="5000"></textarea>
+        <label for="ntAud">يصل إلى</label><select id="ntAud"><option value="admins">مسؤولي المؤسسات فقط</option><option value="all">جميع المستخدمين</option></select>
+        <div style="margin-top:10px"><button id="ntSend">نشر</button></div><p id="ntMsg" class="small"></p></div>
+      <div class="card"><h3>الإشعارات المنشورة</h3>${table(['التاريخ', 'العنوان', 'يصل إلى'], (data || []).map((n) => `<tr>
+        <td class="id small">${esc(new Date(n.created_at).toLocaleDateString('ar-IQ'))}</td><td><b>${esc(n.title)}</b><br><span class="small" style="white-space:pre-line">${esc(n.body)}</span></td>
+        <td class="small">${n.audience === 'all' ? 'الجميع' : 'مسؤولو المؤسسات'}</td></tr>`))}</div>`;
   },
 
   async institutions() {
@@ -312,8 +394,13 @@ const VIEWS = {
         </div>
         <div style="margin-top:10px"><button id="niSave">إنشاء</button></div><p id="niMsg" class="small"></p></div>
       <div id="adminResult"></div>
-      <div class="card"><h3>إدارة المؤسسات</h3>${table(['المؤسسة', 'الحالة', 'تغيير الحالة', 'مسؤول المؤسسة'], (data || []).map((i) => `<tr>
-        <td><span class="id">${esc(i.code)}</span><br>${esc(i.name)}</td><td>${STATUS_PILL(i.status)}</td>
+      <div class="card"><h3>إدارة المؤسسات</h3>${table(['المؤسسة وبياناتها', 'الحالة', 'تغيير الحالة', 'مسؤول المؤسسة'], (data || []).map((i) => `<tr>
+        <td><span class="id">${esc(i.code)}</span>
+          <input data-edname="${i.code}" value="${esc(i.name)}" style="margin-top:4px">
+          <input data-edcname="${i.code}" value="${esc(i.contact_name || '')}" placeholder="اسم جهة التواصل" style="margin-top:4px">
+          <input data-edemail="${i.code}" value="${esc(i.contact_email || '')}" placeholder="البريد" dir="ltr" style="margin-top:4px">
+          <input data-edphone="${i.code}" value="${esc(i.contact_phone || '')}" placeholder="الهاتف" dir="ltr" style="margin-top:4px">
+          <button class="ghost" style="margin-top:6px" data-edsave="${i.code}">حفظ البيانات</button></td><td>${STATUS_PILL(i.status)}</td>
         <td><select data-st="${i.code}">${Object.entries(STATUS_NAMES).map(([s, l]) => `<option value="${s}" ${s === i.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
           <input data-streason="${i.code}" placeholder="السبب (إلزامي)" style="margin-top:6px">
           <button style="margin-top:6px" data-stsave="${i.code}">تطبيق</button></td>
@@ -362,7 +449,7 @@ const VIEWS = {
   async platformlog() {
     const { data, error } = await sb.from('audit_log').select('at,action,target,details').order('at', { ascending: false }).limit(100);
     if (error) return errText(error);
-    const ACTIONS = { 'institution.request_approved': 'قبول طلب انضمام', 'institution.request_rejected': 'رفض طلب انضمام', 'institution.created': 'إنشاء مؤسسة', 'institution.status_changed': 'تغيير حالة مؤسسة', 'institution.admin_created': 'إنشاء مسؤول مؤسسة', 'import.load': 'استيراد بيانات' };
+    const ACTIONS = { 'institution.subscription_changed': 'تعديل اشتراك', 'institution.updated': 'تعديل بيانات مؤسسة', 'platform.plan_changed': 'تعديل خطة', 'platform.notice_posted': 'نشر إشعار', 'institution.request_approved': 'قبول طلب انضمام', 'institution.request_rejected': 'رفض طلب انضمام', 'institution.created': 'إنشاء مؤسسة', 'institution.status_changed': 'تغيير حالة مؤسسة', 'institution.admin_created': 'إنشاء مسؤول مؤسسة', 'import.load': 'استيراد بيانات' };
     return `<div class="card"><h3>سجل المنصة (آخر 100 حدث)</h3>${table(['الوقت', 'الحدث', 'المؤسسة', 'التفاصيل'], (data || []).map((a) => `<tr>
       <td class="id small">${esc(new Date(a.at).toLocaleString('ar-IQ'))}</td><td>${esc(ACTIONS[a.action] || a.action)}</td><td class="id">${esc(a.target)}</td>
       <td class="small">${esc(a.details?.status ? (STATUS_NAMES[a.details.status] || a.details.status) + (a.details.reason ? ' — ' + a.details.reason : '') : a.details?.name || '')}</td></tr>`))}</div>`;
@@ -431,6 +518,11 @@ const BIND = {
       const { error } = await sb.rpc('create_institution', { p_code: $('niCode').value.trim(), p_name: $('niName').value, p_gov: $('niGov').value, p_type: $('niType').value });
       if (error) $('niMsg').innerHTML = errText(error); else render();
     };
+    main.querySelectorAll('[data-edsave]').forEach((b) => (b.onclick = async () => {
+      const c = b.dataset.edsave, v = (k) => main.querySelector(`[data-${k}="${c}"]`).value;
+      const { error } = await sb.rpc('owner_update_institution', { p_code: c, p_name: v('edname'), p_contact_name: v('edcname'), p_contact_email: v('edemail'), p_contact_phone: v('edphone') });
+      if (error) $('instMsg').innerHTML = errText(error); else render();
+    }));
     main.querySelectorAll('[data-stsave]').forEach((b) => (b.onclick = async () => {
       const code = b.dataset.stsave;
       const { error } = await sb.rpc('set_institution_status', { p_code: code, p_status: main.querySelector(`[data-st="${code}"]`).value, p_reason: main.querySelector(`[data-streason="${code}"]`).value });
@@ -440,6 +532,30 @@ const BIND = {
       const code = b.dataset.adcreate;
       return createInstitutionAdmin(code, main.querySelector(`[data-adname="${code}"]`).value.trim(), b, $('instMsg'));
     }));
+  },
+  subscriptions() {
+    main.querySelectorAll('[data-sbsave]').forEach((b) => (b.onclick = async () => {
+      const c = b.dataset.sbsave, v = (k) => main.querySelector(`[data-${k}="${c}"]`).value;
+      const { error } = await sb.rpc('owner_set_subscription', { p_code: c, p_plan: v('sbplan'), p_status: v('sbstatus'),
+        p_starts: v('sbstart') || null, p_ends: v('sbend') || null, p_notes: v('sbnotes') });
+      $('subMsg').innerHTML = error ? errText(error) : `<span class="ok">تم حفظ اشتراك ${esc(c)}</span>`;
+    }));
+  },
+  plans() {
+    main.querySelectorAll('[data-plsave]').forEach((b) => (b.onclick = async () => {
+      const k = b.dataset.plsave, v = (f) => main.querySelector(`[data-${f}="${k}"]`);
+      const num = (f) => (v(f).value === '' ? null : Number(v(f).value));
+      const code = k === 'new' ? main.querySelector('[data-plcode="new"]').value.trim().toLowerCase() : k;
+      const { error } = await sb.rpc('owner_upsert_plan', { p_code: code, p_name: v('plname').value, p_max_students: num('plstu'),
+        p_max_teachers: num('pltea'), p_price: num('plprice'), p_active: v('plactive').checked });
+      if (error) $('planMsg').innerHTML = errText(error); else render();
+    }));
+  },
+  notices() {
+    $('ntSend').onclick = async () => {
+      const { error } = await sb.rpc('owner_post_notice', { p_title: $('ntTitle').value, p_body: $('ntBody').value, p_audience: $('ntAud').value });
+      if (error) $('ntMsg').innerHTML = errText(error); else render();
+    };
   },
   requests() {
     main.querySelectorAll('[data-approve]').forEach((b) => (b.onclick = async () => {
