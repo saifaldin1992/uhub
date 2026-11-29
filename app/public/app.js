@@ -18,6 +18,10 @@ const fmtId = (s) => s?.[0] === '9'
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const CAP_NAMES = { view_grades: 'عرض العلامات', edit_profile: 'تعديل البيانات', report: 'الإبلاغ', grades: 'إدخال العلامات', attendance: 'تسجيل الغياب', assignments: 'الواجبات', announcements: 'الإعلانات', exams: 'الامتحانات' };
 const LEVELS = { normal: 'عادي', limited: 'مقيّد', blocked: 'محظور' };
+const GOV_NAMES = { '01': 'بغداد', '02': 'البصرة', '03': 'نينوى', '04': 'الأنبار', '05': 'بابل', '06': 'كربلاء', '07': 'واسط', '08': 'صلاح الدين', '09': 'ديالى', '10': 'كركوك', '11': 'ميسان', '12': 'ذي قار', '13': 'المثنى', '14': 'القادسية', '15': 'النجف', '16': 'أربيل', '17': 'السليمانية', '18': 'دهوك', '19': 'حلبجة' };
+const TYPE_NAMES = { university: 'جامعة', institute: 'معهد', college: 'كلية', school: 'مدرسة' };
+const STATUS_NAMES = { active: 'نشطة', restricted: 'مقيّدة', suspended: 'معطّلة' };
+const STATUS_PILL = (s) => `<span class="pill ${s === 'active' ? 'ok' : 'bad'}">${STATUS_NAMES[s] || s}</span>`;
 const errText = (e) => `<p class="bad small">${esc(e?.message || 'حدث خطأ')}</p>`;
 const table = (heads, rows) => `<div class="table-wrap"><table><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.join('') || `<tr><td colspan="${heads.length}" class="muted">لا يوجد</td></tr>`}</table></div>`;
 
@@ -73,6 +77,7 @@ async function loadMe() {
     sb.from('role_assignments').select('role,scope_type,scope_code').eq('person_id', person.id).is('revoked_at', null),
   ]);
   me = { uid, person, student, teacher, roles: roles || [], restriction };
+  if (isOwner() && !student && !teacher && tab === 'home') tab = 'owner';
   $('logoutBtn').classList.remove('hidden');
   render();
 }
@@ -85,7 +90,7 @@ function tabsFor() {
   if (me.student) t.push(['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']);
   if (me.teacher) t.push(['schedule', 'الجدول'], ['courses', 'مقرراتي']);
   if (adminOf().length) t.push(['people', 'الأشخاص'], ['appeals', 'الاعتراضات']);
-  if (isOwner()) t.push(['institutions', 'المؤسسات']);
+  if (isOwner()) t.push(['owner', 'لوحة المالك'], ['institutions', 'المؤسسات'], ['platformlog', 'سجل المنصة']);
   t.push(['profile', 'الملف'], ['password', 'كلمة المرور']);
   return t.filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i);
 }
@@ -214,15 +219,54 @@ const VIEWS = {
       <p id="appealMsg" class="small"></p></div>`;
   },
 
-  async institutions() {
-    const { data, error } = await sb.from('institutions').select('code,name,gov,type,status').order('code');
+  // platform owner: aggregate numbers only, never any person's data
+  async owner() {
+    const { data, error } = await sb.rpc('owner_overview');
     if (error) return errText(error);
-    return `<div class="card"><h3>المؤسسات</h3>${table(['الرمز', 'الاسم', 'النوع', 'الحالة', 'تغيير الحالة'], (data || []).map((i) => `<tr>
-      <td class="id">${esc(i.code)}</td><td>${esc(i.name)}</td><td>${esc(i.type)}</td><td>${esc(i.status)}</td>
-      <td><select data-st="${i.code}">${['active', 'restricted', 'suspended'].map((s) => `<option ${s === i.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        <input data-streason="${i.code}" placeholder="السبب (إلزامي)" style="margin-top:6px">
-        <button style="margin-top:6px" data-stsave="${i.code}">تطبيق</button></td></tr>`))}
-      <p id="instMsg" class="small"></p></div>`;
+    const rows = data || [];
+    const sum = (k) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
+    const by = (s) => rows.filter((r) => r.status === s).length;
+    const stat = (n, l) => `<div class="card stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+    return `<div class="grid">${stat(rows.length, 'المؤسسات')}${stat(by('active'), 'نشطة')}${stat(by('restricted'), 'مقيّدة')}${stat(by('suspended'), 'معطّلة')}</div>
+      <div class="grid">${stat(sum('students'), 'إجمالي الطلاب')}${stat(sum('teachers'), 'إجمالي المدرّسين')}${stat(sum('admins'), 'مسؤولو المؤسسات')}</div>
+      <div class="card"><h3>المؤسسات</h3>${table(['الرمز', 'الاسم', 'المحافظة', 'النوع', 'الحالة', 'طلاب', 'مدرّسون', 'مسؤولون'], rows.map((r) => `<tr>
+        <td class="id">${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(GOV_NAMES[r.gov] || r.gov)}</td><td>${esc(TYPE_NAMES[r.type] || r.type)}</td>
+        <td>${STATUS_PILL(r.status)}</td><td>${r.students}</td><td>${r.teachers}</td><td>${r.admins}${Number(r.admins) === 0 ? ' <span class="bad small">بلا مسؤول</span>' : ''}</td></tr>`))}
+      <p class="small muted">تعرض اللوحة أعداداً إجمالية فقط. بيانات الأشخاص تبقى لدى كل مؤسسة.</p></div>`;
+  },
+
+  async institutions() {
+    const { data, error } = await sb.rpc('owner_overview');
+    if (error) return errText(error);
+    const govOpts = Object.entries(GOV_NAMES).map(([c, n]) => `<option value="${c}">${c} — ${n}</option>`).join('');
+    const typeOpts = Object.entries(TYPE_NAMES).map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+    return `<div class="card"><h3>إنشاء مؤسسة</h3>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+          <div><label for="niCode">الرمز (3 أرقام)</label><input id="niCode" inputmode="numeric" maxlength="3"></div>
+          <div><label for="niName">الاسم</label><input id="niName"></div>
+          <div><label for="niGov">المحافظة</label><select id="niGov">${govOpts}</select></div>
+          <div><label for="niType">النوع</label><select id="niType">${typeOpts}</select></div>
+        </div>
+        <div style="margin-top:10px"><button id="niSave">إنشاء</button></div><p id="niMsg" class="small"></p></div>
+      <div id="adminResult"></div>
+      <div class="card"><h3>إدارة المؤسسات</h3>${table(['المؤسسة', 'الحالة', 'تغيير الحالة', 'مسؤول المؤسسة'], (data || []).map((i) => `<tr>
+        <td><span class="id">${esc(i.code)}</span><br>${esc(i.name)}</td><td>${STATUS_PILL(i.status)}</td>
+        <td><select data-st="${i.code}">${Object.entries(STATUS_NAMES).map(([s, l]) => `<option value="${s}" ${s === i.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <input data-streason="${i.code}" placeholder="السبب (إلزامي)" style="margin-top:6px">
+          <button style="margin-top:6px" data-stsave="${i.code}">تطبيق</button></td>
+        <td><span class="small muted">${i.admins} مسؤول</span>
+          <input data-adname="${i.code}" placeholder="اسم المسؤول الجديد" style="margin-top:6px">
+          <button class="ghost" style="margin-top:6px" data-adcreate="${i.code}">إنشاء حساب مسؤول</button></td></tr>`))}
+        <p id="instMsg" class="small"></p></div>`;
+  },
+
+  async platformlog() {
+    const { data, error } = await sb.from('audit_log').select('at,action,target,details').order('at', { ascending: false }).limit(100);
+    if (error) return errText(error);
+    const ACTIONS = { 'institution.created': 'إنشاء مؤسسة', 'institution.status_changed': 'تغيير حالة مؤسسة', 'institution.admin_created': 'إنشاء مسؤول مؤسسة', 'import.load': 'استيراد بيانات' };
+    return `<div class="card"><h3>سجل المنصة (آخر 100 حدث)</h3>${table(['الوقت', 'الحدث', 'المؤسسة', 'التفاصيل'], (data || []).map((a) => `<tr>
+      <td class="id small">${esc(new Date(a.at).toLocaleString('ar-IQ'))}</td><td>${esc(ACTIONS[a.action] || a.action)}</td><td class="id">${esc(a.target)}</td>
+      <td class="small">${esc(a.details?.status ? (STATUS_NAMES[a.details.status] || a.details.status) + (a.details.reason ? ' — ' + a.details.reason : '') : a.details?.name || '')}</td></tr>`))}</div>`;
   },
 
   async profile() {
@@ -284,10 +328,33 @@ const BIND = {
     }));
   },
   institutions() {
+    $('niSave').onclick = async () => {
+      const { error } = await sb.rpc('create_institution', { p_code: $('niCode').value.trim(), p_name: $('niName').value, p_gov: $('niGov').value, p_type: $('niType').value });
+      if (error) $('niMsg').innerHTML = errText(error); else render();
+    };
     main.querySelectorAll('[data-stsave]').forEach((b) => (b.onclick = async () => {
       const code = b.dataset.stsave;
       const { error } = await sb.rpc('set_institution_status', { p_code: code, p_status: main.querySelector(`[data-st="${code}"]`).value, p_reason: main.querySelector(`[data-streason="${code}"]`).value });
       if (error) $('instMsg').innerHTML = errText(error); else render();
+    }));
+    main.querySelectorAll('[data-adcreate]').forEach((b) => (b.onclick = async () => {
+      const code = b.dataset.adcreate;
+      const name = main.querySelector(`[data-adname="${code}"]`).value.trim();
+      b.disabled = true;
+      const { data, error } = await sb.functions.invoke('owner-create-admin', { body: { institution_code: code, full_name: name } });
+      b.disabled = false;
+      if (error) {
+        let msg = error.message;
+        try { msg = (await error.context.json()).error || msg; } catch { /* keep generic message */ }
+        $('instMsg').innerHTML = errText({ message: msg }); return;
+      }
+      // shown once: the temporary password is not stored anywhere readable
+      $('adminResult').innerHTML = `<div class="card notice"><h3>تم إنشاء حساب مسؤول المؤسسة ${esc(data.institution_code)}</h3>
+        <p>الاسم: <b>${esc(data.full_name)}</b></p>
+        <p>الرقم الموحد: <b class="id">${fmtId(data.uid)}</b></p>
+        <p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
+        <p class="small bad">تظهر هذه الكلمة مرة واحدة فقط. سلّمها للمسؤول بطريقة آمنة، وسيُطلب منه تغييرها عند أول دخول.</p></div>`;
+      window.scrollTo(0, 0);
     }));
   },
 };

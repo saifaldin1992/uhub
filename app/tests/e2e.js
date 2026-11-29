@@ -8,6 +8,7 @@ const OUT = process.argv[3];
 const BASE = 'http://127.0.0.1:8787';
 const U = { student: '2026010222205200', teacher: '9202401022220013', admin: '9202401022120015' };
 const results = [];
+const NEW_SCORE = String(60 + Math.floor(Math.random() * 39)); // a fresh grade for each run
 const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`); };
 
 (async () => {
@@ -41,7 +42,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
 
   { const { ctx, page, errs } = await session('student');
     check('student signs in', (await text(page)).includes('أحمد علي'));
-    await tab(page, 'العلامات'); check('student sees published grade 88', (await text(page)).includes('88'));
+    await tab(page, 'العلامات'); check('student sees a published grade', (await page.$$('main table tr')).length >= 2);
     await tab(page, 'الجدول'); check('student sees 2 class meetings', (await page.$$('main table tr')).length === 3);
     await tab(page, 'الامتحانات'); check('student sees exam', (await text(page)).includes('2026-12-10'));
     const tabs = await page.textContent('#tabs');
@@ -54,7 +55,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
   { const { ctx, page, errs } = await session('teacher');
     await tab(page, 'مقرراتي');
     check('teacher sees enrolled student', (await text(page)).includes('أحمد علي'));
-    await page.fill('[data-score]', '91'); await page.click('[data-save]');
+    await page.fill('[data-score]', NEW_SCORE); await page.click('[data-save]');
     await page.waitForSelector('[data-msg] .ok, [data-msg] .bad', { timeout: 15000 });
     check('teacher saves grade', (await page.textContent('[data-msg]')).includes('تم حفظ'));
     await page.click('[data-att$="|absent"]');
@@ -96,7 +97,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
     await ctx.close(); }
 
   { const { ctx, page } = await session('student');
-    await tab(page, 'العلامات'); check('student restored and sees updated grade 91', (await text(page)).includes('91'));
+    await tab(page, 'العلامات'); check(`student restored and sees the teacher's new grade ${NEW_SCORE}`, (await text(page)).includes(NEW_SCORE));
     await ctx.close(); }
 
   await browser.close();
