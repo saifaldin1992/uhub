@@ -61,13 +61,19 @@ function adminRow(a, code) {
       <button class="danger mt-1" data-adrevoke="${a.person_id}">سحب الصلاحية</button></td></tr>`;
 }
 
+const newAdminRow = (i, value = '') => `<div class="row"><input id="newAdmin" data-adname="${esc(i.code)}" placeholder="الاسم الكامل"
+  value="${esc(value)}"><button data-adcreate="${esc(i.code)}">إنشاء حساب مسؤول</button></div>`;
+
+/** Shown at the top while the institution has no admin: without one, nobody can sign in to it. */
+export const nextStep = (i) => `<div class="card notice" id="nextStep"><h3>الخطوة التالية: أنشئ حساب مسؤول المؤسسة</h3>
+  <p class="small">لا يستطيع أحد الدخول إلى هذه المؤسسة قبل إنشاء حساب مسؤولها. بعد الإنشاء يظهر لك
+    <b>الرقم الموحد</b> و<b>كلمة المرور المؤقتة</b> مرة واحدة: انسخهما وسلّمهما للمسؤول.</p>
+  <label for="newAdmin">اسم المسؤول</label>${newAdminRow(i, i.contact_name || '')}</div>`;
+
 export function admins(i, list) {
-  const c = esc(i.code);
   return `<div class="card"><h3>مسؤولو المؤسسة</h3>
-    ${table(['المسؤول', 'منذ', 'كلمة المرور', 'الصلاحية'], list.map((a) => adminRow(a, c)))}
-    <label for="newAdmin">إضافة مسؤول جديد</label>
-    <div class="row"><input id="newAdmin" data-adname="${c}" placeholder="الاسم الكامل">
-      <button data-adcreate="${c}">إنشاء حساب مسؤول</button></div></div>`;
+    ${table(['المسؤول', 'منذ', 'كلمة المرور', 'الصلاحية'], list.map((a) => adminRow(a, esc(i.code))))}
+    ${list.length ? `<label for="newAdmin">إضافة مسؤول آخر</label>${newAdminRow(i)}` : ''}</div>`;
 }
 
 function historyDetails(d) {

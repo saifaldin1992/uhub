@@ -3,7 +3,7 @@ import { joinRequests, overview, approveRequest, rejectRequest } from '../../dat
 import { $, esc, field, onData } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES } from '../../core/labels.js';
 import { table, errText, fmtDate } from '../../core/ui.js';
-import { render } from '../../app/router.js';
+import { render, navigate } from '../../app/router.js';
 import { createInstitutionAdmin } from './create-admin.js';
 
 const STATE = {
@@ -62,7 +62,12 @@ export async function view() {
 const report = ({ error }) => { if (error) $('reqMsg').innerHTML = errText(error); else render(); };
 
 export function bind() {
-  onData('approve', async (id) => report(await approveRequest(id, field('rqcode', id).value.trim())));
+  // after approval go straight to the new institution, where the next step (its admin account) is waiting
+  onData('approve', async (id) => {
+    const code = field('rqcode', id).value.trim();
+    const { error } = await approveRequest(id, code);
+    if (error) $('reqMsg').innerHTML = errText(error); else navigate('institution', code);
+  });
   onData('reject', async (id) => report(await rejectRequest(id, field('rqreason', id).value)));
   onData('rqadmin', (value, btn) => {
     const [code, id] = value.split('|');

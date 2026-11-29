@@ -19,7 +19,7 @@ export async function view() {
   const i = (all || []).find((r) => r.code === code);
   if (!i) return errText({ message: `المؤسسة ${esc(code)} غير موجودة.` });
   document.getElementById('pageTitle').textContent = i.name;
-  return `<div id="adminResult"></div>${s.header(i)}${s.stats(i, pays || [])}
+  return `<div id="adminResult"></div>${adminList?.length ? '' : s.nextStep(i)}${s.header(i)}${s.stats(i, pays || [])}
     <p id="instMsg" class="small"></p>
     ${s.details(i)}${s.status(i)}${s.subscription(i, planRows || [])}${s.admins(i, adminList || [])}
     ${paymentForm(code)}<div class="card"><h3>مدفوعات المؤسسة</h3>${paymentsTable(pays || [])}<p id="paysMsg" class="small"></p></div>

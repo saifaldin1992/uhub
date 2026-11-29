@@ -142,16 +142,22 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const rowA = page.locator('tr', { hasText: reqA });
     const codeA = await rowA.locator('[data-rqcode]').inputValue();
     const [ra] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/approve_institution_request')), rowA.locator('[data-approve]').click()]);
-    await loaded(page);
-    check('owner approves a request and the institution is created', ra.status() < 300 && (await page.locator('tr', { hasText: reqA }).textContent()).includes(codeA), `HTTP ${ra.status()} code ${codeA}`);
-    // create the admin from the approved request
-    const rowA2 = page.locator('tr', { hasText: reqA });
+    await page.waitForSelector('#nextStep', { timeout: 20000 }).catch(() => {}); await loaded(page);
+    check('approving opens the new institution with the next step (create its admin)',
+      ra.status() < 300 && (await text(page)).includes(reqA) && !!(await page.$('#nextStep')), `HTTP ${ra.status()} code ${codeA}`);
+    check('the admin name is prefilled from the request', (await page.inputValue('#newAdmin')) === 'مقدّم طلب تجريبي');
+    // create the admin right there
     const [rc] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/functions/v1/owner-create-admin') && r.request().method() === 'POST', { timeout: 30000 }),
-      rowA2.locator('[data-rqadmin]').click(),
+      page.click(`[data-adcreate="${codeA}"]`),
     ]);
-    await page.waitForSelector('#adminResult .notice, #reqMsg .bad', { timeout: 20000 });
-    check('owner creates the admin of the approved institution', rc.status() === 200 && (await page.textContent('#adminResult')).includes('كلمة المرور المؤقتة'), `HTTP ${rc.status()}`);
+    await page.waitForFunction(() => !document.querySelector('#nextStep') && document.querySelector('#tmpPw'), null, { timeout: 20000 }).catch(() => {});
+    const created = await rc.json().catch(() => ({}));
+    check('owner creates the admin and sees the number and temporary password',
+      rc.status() === 200 && (await page.textContent('#adminResult')).replace(/\s+/g, '').includes(created.uid || '###')
+      && (await page.textContent('#adminResult')).includes(created.temporary_password || '###'), `HTTP ${rc.status()}`);
+    check('the next-step card disappears and the admin is listed', !(await page.$('#nextStep')) && (await text(page)).includes('مقدّم طلب تجريبي'));
+    await tab(page, 'طلبات الانضمام');
     // reject B without a reason, then with a reason
     const rowB = page.locator('tr', { hasText: reqB });
     const [rb1] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/reject_institution_request')), rowB.locator('[data-reject]').click()]);

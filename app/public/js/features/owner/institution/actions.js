@@ -30,7 +30,13 @@ export function bindActions(code) {
     plan: $('isPlan').value, status: $('isStatus').value, starts: $('isStart').value || null,
     ends: $('isEnd').value || null, notes: $('isNotes').value,
   }));
-  onData('adcreate', (c, btn) => createInstitutionAdmin(c, field('adname', c).value.trim(), btn, $('instMsg')));
+  onData('adcreate', async (c, btn) => {
+    const created = await createInstitutionAdmin(c, field('adname', c).value.trim(), btn, $('instMsg'));
+    if (!created) return;
+    const card = $('adminResult').innerHTML;   // keep the one-time password card while the page refreshes
+    await render();
+    $('adminResult').innerHTML = card;
+  });
   onData('adreset', async (personId, btn) => {
     btn.disabled = true;
     const { data, error } = await resetAdminPassword(code, personId);
