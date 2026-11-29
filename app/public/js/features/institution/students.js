@@ -1,10 +1,10 @@
-// Institution admin: students — search, filters, and creating student accounts.
+// Institution admin and registration office: students — search, filters, and creating student accounts.
 import { students, createMember } from '../../data/members.js';
 import { faculties } from '../../data/structure.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { STUDENT_STATUS, LEVELS } from '../../core/labels.js';
-import { adminOf } from '../../core/state.js';
+import { officeInst, isAdmin } from '../../core/state.js';
 import { table, errText, options } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
@@ -55,22 +55,23 @@ function draw() {
 }
 
 export async function view() {
-  const code = adminOf()[0];
+  const code = officeInst();
   const [{ data, error }, { data: facs }] = await Promise.all([students(code), faculties(code)]);
   if (error) return errText(error);
   rows = data.sort((a, b) => a.person.full_name.localeCompare(b.person.full_name, 'ar'));
   facNames = Object.fromEntries((facs || []).map((f) => [f.code, `${f.code} — ${f.name}`]));
   return `<div id="accountResult"></div><div class="card"><div class="row"><h3>الطلاب</h3><span class="small muted" id="sCount"></span></div>
-    ${filters()}<div id="sList" class="mt-2"></div></div>${addForm()}`;
+    ${filters()}<div id="sList" class="mt-2"></div></div>${isAdmin() ? addForm() : ''}`;
 }
 
 export function bind() {
   draw();
   ['sSearch', 'sFac', 'sStatus', 'sLevel'].forEach((id) => { $(id).oninput = draw; });
+  if (!isAdmin()) return;   // only the university admin creates accounts
   $('nsSave').onclick = async () => {
     $('nsSave').disabled = true;
     const grade = $('nsGrade').value;
-    const { data, error } = await createMember(adminOf()[0], {
+    const { data, error } = await createMember(officeInst(), {
       kind: 'student', full_name: $('nsName').value, faculty_code: $('nsFac').value,
       year: Number($('nsYear').value), level: Number($('nsLevel').value), grade: grade === '' ? null : Number(grade),
     });

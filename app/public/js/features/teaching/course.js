@@ -1,0 +1,76 @@
+// Teacher: one course workspace — attendance sheet for a chosen day and the grade book.
+import { teacherOverview, attendanceOn, recordAttendanceMany, saveGrades } from '../../data/study.js';
+import { personsById } from '../../data/people.js';
+import { $, esc, qs, qsa } from '../../core/dom.js';
+import { DAYS } from '../../core/labels.js';
+import { state } from '../../core/state.js';
+import { errText, today } from '../../core/ui.js';
+import { render, navigate } from '../../app/router.js';
+import { hhmm, whenText, upcomingExams } from '../student/parts.js';
+import { attendanceCard, gradesCard, gradeKey } from './course-parts.js';
+
+let attDate = today();
+let current = null;   // { course, enrollments, students }
+
+function header(c, o) {
+  const times = o.meetings.map((m) => `${DAYS[m.day_of_week]} <span class="id">${hhmm(m.start_time)}–${hhmm(m.end_time)}</span>`).join(' · ');
+  const exam = upcomingExams(o.exams)[0];
+  return `<div class="card"><div class="row"><div><h3>${esc(c.name)} <span class="id muted small">${esc(c.code)}</span></h3>
+    <span class="small muted">${times || 'لا محاضرات'}${exam ? ` · امتحان ${whenText(exam.exam_date)}` : ''}</span></div>
+    <button class="ghost" id="backList">مقرراتي</button></div></div>`;
+}
+
+export async function view() {
+  const id = state.param;
+  const o = await teacherOverview(state.me.person.id);
+  const course = o.courses.find((c) => c.id === id);
+  if (!course) { current = null; return `${errText({ message: 'اختر مقرراً من مقرراتك.' })}<button id="backList">مقرراتي</button>`; }
+  const enrollments = o.enrollments.filter((e) => e.course_id === id);
+  const ids = [...new Set(enrollments.map((e) => e.student_id))];
+  const [people, { data: att }] = await Promise.all([personsById(ids), attendanceOn(id, attDate)]);
+  const students = ids.map((sid) => ({ id: sid, p: people.get(sid) })).sort((a, b) => (a.p?.full_name || '').localeCompare(b.p?.full_name || '', 'ar'));
+  const grades = new Map(o.grades.filter((g) => g.course_id === id).map((g) => [gradeKey(g), g]));
+  const perms = state.me.teacher.permissions || [];
+  current = { course, enrollments, students };
+  document.getElementById('pageTitle').textContent = course.name;
+  return `${header(course, { meetings: o.meetings.filter((m) => m.course_id === id), exams: o.exams.filter((x) => x.course_id === id) })}
+    ${attendanceCard(students, new Map((att || []).map((a) => [a.student_id, a.status])), attDate, perms.includes('attendance'))}
+    ${gradesCard(enrollments, people, grades, perms.includes('grades'))}`;
+}
+
+async function saveAttendance() {
+  const rows = current.students.map(({ id }) => ({ id, el: qs(`[name="a-${id}"]:checked`) })).filter((r) => r.el)
+    .map(({ id, el }) => ({ student_id: id, course_id: current.course.id, on_date: attDate, status: el.value, recorded_by: state.me.person.id }));
+  if (!rows.length) return;
+  const { error } = await recordAttendanceMany(rows);
+  if (error) $('attMsg').innerHTML = errText({ message: 'لم يُسجَّل الحضور: لا تملك الصلاحية أو أن المؤسسة غير نشطة.' });
+  else { await render(); $('attMsg').innerHTML = `<span class="ok">تم تسجيل حضور ${rows.length} طالب.</span>`; }
+}
+
+async function storeGrades(publishAll) {
+  const rows = [];
+  for (const e of current.enrollments) {
+    const k = gradeKey(e);
+    const v = qs(`[data-score="${k}"]`).value.trim();
+    if (v === '') continue;
+    const score = Number(v);
+    if (!(score >= 0 && score <= 100)) { $('gradesMsg').innerHTML = errText({ message: 'كل علامة يجب أن تكون بين 0 و100.' }); return; }
+    rows.push({ student_id: e.student_id, course_id: e.course_id, semester: e.semester, score,
+      published: publishAll || qs(`[data-pub="${k}"]`).checked });
+  }
+  if (!rows.length) { $('gradesMsg').innerHTML = '<span class="bad">لا توجد علامات لحفظها.</span>'; return; }
+  const { error } = await saveGrades(rows);
+  if (error) { $('gradesMsg').innerHTML = errText({ message: 'لم تُحفظ: لا تملك صلاحية إدخال العلامات أو القيمة غير صحيحة.' }); return; }
+  await render();
+  $('gradesMsg').innerHTML = `<span class="ok">تم حفظ ${rows.length} علامة${publishAll ? ' ونشرها' : ''}.</span>`;
+}
+
+export function bind() {
+  $('backList').onclick = () => navigate('courses');
+  if (!current) return;
+  if ($('attDate')) $('attDate').onchange = () => { attDate = $('attDate').value || today(); render(); };
+  if ($('attAll')) $('attAll').onclick = () => qsa('.seg input[value="present"]').forEach((el) => { el.checked = true; });
+  if ($('attSave')) $('attSave').onclick = saveAttendance;
+  if ($('gradesSave')) $('gradesSave').onclick = () => storeGrades(false);
+  if ($('gradesPublish')) $('gradesPublish').onclick = () => storeGrades(true);
+}

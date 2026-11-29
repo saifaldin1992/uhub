@@ -2,6 +2,7 @@
 // Runs on the server with the service key (never sent to the browser). Every request is checked against the
 // caller's own session: the caller must be the active university admin of the institution concerned.
 //   POST { action: "create", institution_code, kind: "student"|"teacher", full_name, faculty_code, year?, level?, grade? }
+//   POST { action: "create", institution_code, kind: "staff", full_name }   (administrative employee: registration office)
 //   POST { action: "reset", institution_code, person_id }
 // The temporary password is returned ONCE and must be changed at the next sign-in.
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -35,16 +36,18 @@ type Body = {
 type Fail = { error: string; status: number };
 
 async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: string, actor: string): Promise<object | Fail> {
-  const kind = b.kind === "teacher" ? "teacher" : b.kind === "student" ? "student" : "";
+  const kind = ["student", "teacher", "staff"].includes(b.kind ?? "") ? b.kind as string : "";
   const name = (b.full_name ?? "").trim();
-  const fac = (b.faculty_code ?? "").trim();
+  const fac = kind === "staff" ? "00" : (b.faculty_code ?? "").trim();   // 00 = administration
   const year = Number(b.year) || new Date().getUTCFullYear();
-  if (!kind) return { error: "kind must be student or teacher", status: 400 };
+  if (!kind) return { error: "kind must be student, teacher or staff", status: 400 };
   if (name.length < 3 || name.length > 120) return { error: "full name is required (3 to 120 characters)", status: 400 };
   if (!/^\d{2}$/.test(fac)) return { error: "faculty code must be 2 digits", status: 400 };
   if (year < 2000 || year > 2100) return { error: "invalid year", status: 400 };
-  const { data: faculty } = await admin.from("faculties").select("code").eq("institution_code", code).eq("code", fac).maybeSingle();
-  if (!faculty) return { error: "faculty not found in this institution", status: 404 };
+  if (kind !== "staff") {
+    const { data: faculty } = await admin.from("faculties").select("code").eq("institution_code", code).eq("code", fac).maybeSingle();
+    if (!faculty) return { error: "faculty not found in this institution", status: 404 };
+  }
 
   const { data: uid, error: uidErr } = await admin.rpc("next_uid",
     { p_kind: kind === "student" ? "student" : "staff", p_year: year, p_gov: gov, p_uni: code, p_fac: fac });
@@ -64,6 +67,8 @@ async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: 
     .insert({ uid: unified, full_name: name, auth_user_id: created.user.id, must_change_password: true }).select("id").single();
   if (personErr || !person) { await undo(); return { error: "could not create the person record", status: 500 }; }
 
+  const role = kind === "staff" ? "registrar" : kind;
+  if (kind === "staff") return finish(admin, person.id, role, code, actor, unified, name, kind, password);
   const row = kind === "student"
     ? { person_id: person.id, institution_code: code, faculty_code: fac, enrollment_year: year,
         level: Number(b.level) || 1, grade: b.grade ?? null }
@@ -74,7 +79,12 @@ async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: 
     const limit = /plan limit/.test(rowErr.message);
     return { error: limit ? "plan limit reached: ask the platform owner to upgrade the plan" : "could not create the record", status: limit ? 409 : 500 };
   }
-  await admin.from("role_assignments").insert({ person_id: person.id, role: kind, scope_type: "university", scope_code: code, granted_by: actor });
+  return finish(admin, person.id, role, code, actor, unified, name, kind, password);
+}
+
+async function finish(admin: SupabaseClient, personId: string, role: string, code: string, actor: string,
+                      unified: string, name: string, kind: string, password: string) {
+  await admin.from("role_assignments").insert({ person_id: personId, role, scope_type: "university", scope_code: code, granted_by: actor });
   await admin.from("audit_log").insert({ actor_id: actor, action: "person.created", target: unified,
     details: { kind, name }, institution_code: code });
   return { uid: unified, full_name: name, kind, temporary_password: password };
@@ -83,11 +93,13 @@ async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: 
 async function resetPassword(admin: SupabaseClient, b: Body, code: string, actor: string): Promise<object | Fail> {
   const personId = (b.person_id ?? "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(personId)) return { error: "invalid person id", status: 400 };
-  const [{ data: st }, { data: te }] = await Promise.all([
+  const [{ data: st }, { data: te }, { data: staff }] = await Promise.all([
     admin.from("students").select("person_id").eq("person_id", personId).eq("institution_code", code).maybeSingle(),
     admin.from("teachers").select("person_id").eq("person_id", personId).eq("institution_code", code).maybeSingle(),
+    admin.from("role_assignments").select("id").eq("person_id", personId).eq("role", "registrar")
+      .eq("scope_type", "university").eq("scope_code", code).is("revoked_at", null).maybeSingle(),
   ]);
-  if (!st && !te) return { error: "this person is not a student or teacher of the institution", status: 404 };
+  if (!st && !te && !staff) return { error: "this person is not a member of the institution", status: 404 };
   const { data: person } = await admin.from("persons").select("uid, full_name, auth_user_id").eq("id", personId).maybeSingle();
   if (!person?.auth_user_id) return { error: "this person has no login account", status: 404 };
   const password = tempPassword();

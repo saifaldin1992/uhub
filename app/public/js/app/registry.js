@@ -28,11 +28,15 @@ import * as instlog from '../features/institution/log.js';
 import * as mydash from '../features/student/dashboard.js';
 import * as mycourses from '../features/student/my-courses.js';
 import * as myattendance from '../features/student/attendance.js';
+import * as tdash from '../features/teaching/dashboard.js';
+import * as tcourse from '../features/teaching/course.js';
+import * as staffdash from '../features/staff/dashboard.js';
+import * as staff from '../features/institution/staff.js';
 import * as profile from '../features/account/profile.js';
 import * as password from '../features/account/password.js';
 
 export const SCREENS = {
-  home, mydash, mycourses, myattendance, schedule, exams, grades, courses, appeals,
+  home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse, staffdash, staff, appeals,
   instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
   owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
   profile, password,

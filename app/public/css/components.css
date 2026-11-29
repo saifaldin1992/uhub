@@ -74,3 +74,16 @@ tr.today td { background: var(--tint-soft); }
 .progress span { display: block; height: 100%; background: var(--green); border-radius: 3px; }
 .progress.warn span { background: var(--orange); }
 .progress.bad span { background: var(--red); }
+
+/* segmented control (attendance: present / absent / excused) */
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--fill); }
+.seg label { margin: 0; display: block; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { display: block; padding: 6px 12px; border-radius: 7px; font-size: 14px; color: var(--label); cursor: pointer; }
+.seg input:checked + span { background: var(--card); font-weight: 600; box-shadow: var(--shadow); }
+.seg input:checked + span.absent { color: var(--red); }
+.seg input:checked + span.present { color: var(--green); }
+.seg input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--tint) 50%, transparent); }
+
+/* numbers (unified numbers, semesters, dates) never wrap inside tables */
+td .id, td.id { white-space: nowrap; }

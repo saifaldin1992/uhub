@@ -1,5 +1,5 @@
 // Side-menu structure per role. A group has `children` (an accordion submenu); a leaf has `view`.
-import { state, adminOf, isOwner } from '../core/state.js';
+import { state, adminOf, registrarOf, isOwner } from '../core/state.js';
 
 const OWNER_MENU = [
   { view: 'owner', label: 'لوحة المالك', icon: 'gauge', tone: 'blue' },
@@ -18,12 +18,23 @@ const STUDENT_HOME = { view: 'mydash', label: 'الرئيسية', icon: 'home', 
 const STUDY = { id: 'study', label: 'الدراسة', icon: 'book', tone: 'green',
   children: [['mycourses', 'المقررات المسجلة'], ['schedule', 'الجدول'], ['exams', 'الامتحانات'],
     ['grades', 'العلامات وكشف الدرجات'], ['myattendance', 'الحضور والغياب']] };
+const TEACHER_HOME = { view: 'tdash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const TEACH = { id: 'teach', label: 'التدريس', icon: 'book', tone: 'green',
-  children: [['schedule', 'الجدول'], ['courses', 'مقرراتي']] };
+  children: [['courses', 'مقرراتي'], ['schedule', 'الجدول'], ['exams', 'الامتحانات']] };
+const TEACH_HIDDEN = [{ view: 'tcourse', label: 'المقرر', group: 'teach' }];
+// administrative staff (registration office)
+const STAFF_HOME = { view: 'staffdash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
+const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'people', tone: 'indigo',
+  children: [['students', 'الطلاب'], ['instcourses', 'المقررات والجداول'], ['faculties', 'الكليات والأقسام']] };
+const OFFICE_HIDDEN = [
+  { view: 'student', label: 'ملف الطالب', group: 'office' },
+  { view: 'course', label: 'تفاصيل المقرر', group: 'office' },
+];
 // institution admin
 const ADMIN_MENU = [
   { view: 'instdash', label: 'لوحة المؤسسة', icon: 'gauge', tone: 'blue' },
-  { id: 'people', label: 'الأشخاص', icon: 'people', tone: 'indigo', children: [['students', 'الطلاب'], ['teachers', 'المدرّسون']] },
+  { id: 'people', label: 'الأشخاص', icon: 'people', tone: 'indigo',
+    children: [['students', 'الطلاب'], ['teachers', 'المدرّسون'], ['staff', 'الكادر الإداري']] },
   { id: 'academic', label: 'الشؤون العلمية', icon: 'book', tone: 'green',
     children: [['faculties', 'الكليات والأقسام'], ['instcourses', 'المقررات والجداول']] },
   { id: 'instcomm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['announcements', 'الإعلانات']] },
@@ -37,13 +48,21 @@ const ADMIN_HIDDEN = [
 const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'gray',
   children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور']] };
 
+const office = () => registrarOf().length > 0 && !adminOf().length;
+
+function homeFor(me) {
+  if (me.teacher) return TEACHER_HOME;
+  if (me.student) return STUDENT_HOME;
+  if (office()) return STAFF_HOME;
+  return HOME;
+}
+
 export function menuFor() {
   const me = state.me;
-  const admin = adminOf().length > 0;
-  const home = me.student && !me.teacher ? STUDENT_HOME : HOME;
-  const m = isOwner() ? [...OWNER_MENU] : admin ? [...ADMIN_MENU] : [home];
+  const m = isOwner() ? [...OWNER_MENU] : adminOf().length ? [...ADMIN_MENU] : [homeFor(me)];
   if (me.student) m.push(STUDY);
   if (me.teacher) m.push(TEACH);
+  if (office()) m.push(OFFICE);
   m.push(ACCOUNT);
   return m;
 }
@@ -55,4 +74,6 @@ export const allViews = () => [
     : [{ view: g.view, label: g.label }])),
   ...(isOwner() ? OWNER_HIDDEN : []),
   ...(adminOf().length ? ADMIN_HIDDEN : []),
+  ...(office() ? OFFICE_HIDDEN : []),
+  ...(state.me?.teacher ? TEACH_HIDDEN : []),
 ];

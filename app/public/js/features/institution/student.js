@@ -1,9 +1,9 @@
-// Institution admin: one student's full file (reading it is logged for the institution; the student is not notified).
+// Institution admin and registration office: one student's full file (reading it is logged for the institution; the student is not notified).
 import { member, viewStudentProfile, studentRecord, updateStudent } from '../../data/members.js';
 import { faculties, courses } from '../../data/structure.js';
 import { $, esc } from '../../core/dom.js';
 import { STUDENT_STATUS, STUDENT_CAPS } from '../../core/labels.js';
-import { state, adminOf } from '../../core/state.js';
+import { state, officeInst, isAdmin } from '../../core/state.js';
 import { table, errText, options } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import * as parts from './person-parts.js';
@@ -35,7 +35,7 @@ function recordCard(rec, courseMap) {
 
 export async function view() {
   const id = state.param;
-  const code = adminOf()[0];
+  const code = officeInst();
   const { data: m, error } = id ? await member('students', id) : { error: { message: 'اختر طالباً من القائمة.' } };
   if (error) return `${errText(error)}<button id="backList">الطلاب</button>`;
   const [, rec, { data: facs }, { data: crs }] = await Promise.all([
@@ -47,14 +47,14 @@ export async function view() {
     ${parts.header(m.person, `طالب · ${esc(facNames[m.faculty_code] || m.faculty_code)}`)}
     <button class="ghost" id="backList">كل الطلاب</button><div class="mt-2"></div>
     ${studyCard(m, facNames)}${recordCard(rec, new Map((crs || []).map((c) => [c.id, c])))}
-    ${parts.contactCard(m.person)}${parts.passwordCard()}${parts.restrictionCard(m.person, STUDENT_CAPS, m.denials)}
-    ${parts.historyCard(m.log)}`;
+    ${isAdmin() ? `${parts.contactCard(m.person)}${parts.passwordCard()}${parts.restrictionCard(m.person, STUDENT_CAPS, m.denials)}
+    ${parts.historyCard(m.log)}` : ''}`;
 }
 
 export function bind() {
   $('backList').onclick = () => navigate('students');
   if (!state.param || !$('stSave')) return;
-  parts.bindPersonActions(state.param, adminOf()[0]);
+  if (isAdmin()) parts.bindPersonActions(state.param, officeInst());
   $('stSave').onclick = async () => {
     const grade = $('stGrade').value;
     const { data, error } = await updateStudent(state.param, {

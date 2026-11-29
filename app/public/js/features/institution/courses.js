@@ -1,8 +1,8 @@
-// Institution admin: courses — list, search, create.
+// Institution admin and registration office: courses — list, search, create.
 import { courses, faculties, createCourse } from '../../data/structure.js';
 import { teachers } from '../../data/members.js';
 import { $, esc, onData } from '../../core/dom.js';
-import { adminOf } from '../../core/state.js';
+import { officeInst } from '../../core/state.js';
 import { table, errText, options } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 
@@ -20,7 +20,7 @@ function draw() {
 }
 
 export async function view() {
-  const code = adminOf()[0];
+  const code = officeInst();
   const [{ data, error }, { data: facs }, { data: tch }] = await Promise.all([courses(code), faculties(code), teachers(code)]);
   if (error) return errText(error);
   rows = data || [];
@@ -43,7 +43,7 @@ export function bind() {
   $('cSearch').oninput = draw;
   $('ncSave').onclick = async () => {
     const { data, error } = await createCourse({
-      institution_code: adminOf()[0], code: $('ncCode').value.trim().toUpperCase(), name: $('ncName').value.trim(),
+      institution_code: officeInst(), code: $('ncCode').value.trim().toUpperCase(), name: $('ncName').value.trim(),
       faculty_code: $('ncFac').value, credits: Number($('ncCredits').value) || 0, teacher_id: $('ncTeacher').value || null,
     });
     if (error) {

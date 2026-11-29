@@ -1,0 +1,73 @@
+// Institution admin: administrative staff (registration office) — create employees, grant the role to teachers,
+// reset passwords and withdraw the role.
+import { staffList, setStaffRole, teachers, createMember, resetMemberPassword } from '../../data/members.js';
+import { $, esc, onData } from '../../core/dom.js';
+import { fmtId } from '../../core/ids.js';
+import { adminOf } from '../../core/state.js';
+import { table, errText, options, fmtDate } from '../../core/ui.js';
+import { render } from '../../app/router.js';
+import { showAccount } from './person-parts.js';
+
+const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة' };
+
+function row(s) {
+  const pending = s.must_change_password ? '<br><span class="small muted">بانتظار تغيير كلمة المرور</span>' : '';
+  return `<tr><td><b>${esc(s.full_name)}</b><br><span class="small muted id">${fmtId(String(s.uid).trim())}</span>${pending}</td>
+    <td class="small">${(s.roles || []).map((r) => ROLE_NAMES[r] || esc(r)).join('، ')}${s.is_teacher ? '<br><span class="pill">مدرّس أيضاً</span>' : ''}</td>
+    <td class="small id">${esc(fmtDate(s.since))}</td>
+    <td><button class="ghost" data-staffreset="${s.person_id}">إعادة تعيين كلمة المرور</button>
+      <button class="ghost mt-1" data-staffoff="${s.person_id}">سحب الدور</button></td></tr>`;
+}
+
+const createCard = `<div class="card"><h3>إضافة موظف إداري</h3>
+  <p class="small muted">يحصل على رقم موحد للموظفين وكلمة مرور مؤقتة، ويعمل في: الطلاب، والمقررات والجداول، والكليات (اطلاع).
+    لا يستطيع إنشاء الحسابات أو التقييد أو تغيير الصلاحيات.</p>
+  <label for="nsfName">الاسم الكامل</label>
+  <div class="row"><input id="nsfName" maxlength="120"><button id="nsfSave">إنشاء حساب الموظف</button></div>
+  <p id="nsfMsg" class="small"></p></div>`;
+
+const grantCard = (opts) => `<div class="card"><h3>منح الدور لمدرّس</h3>
+  <p class="small muted">يبقى المدرّس مدرّساً، وتظهر له شاشات التسجيل إضافة إلى شاشات التدريس.</p>
+  <div class="row"><select id="grantTeacher">${options(opts)}</select><button class="ghost" id="grantSave">منح دور التسجيل</button></div></div>`;
+
+export async function view() {
+  const code = adminOf()[0];
+  const [{ data, error }, { data: tch }] = await Promise.all([staffList(code), teachers(code)]);
+  if (error) return errText(error);
+  const staffIds = new Set((data || []).map((s) => s.person_id));
+  const opts = Object.fromEntries((tch || []).filter((t) => !staffIds.has(t.person_id)).map((t) => [t.person_id, t.person.full_name]));
+  return `<div id="accountResult"></div><p id="staffMsg" class="small"></p>
+    <div class="card"><h3>الكادر الإداري</h3>${table(['الموظف', 'الدور', 'منذ', ''], (data || []).map(row))}</div>
+    ${createCard}${Object.keys(opts).length ? grantCard(opts) : ''}`;
+}
+
+export function bind() {
+  const code = adminOf()[0];
+  const fail = (error) => { $('staffMsg').innerHTML = errText(error); window.scrollTo(0, 0); };
+  $('nsfSave').onclick = async () => {
+    $('nsfSave').disabled = true;
+    const { data, error } = await createMember(code, { kind: 'staff', full_name: $('nsfName').value });
+    $('nsfSave').disabled = false;
+    if (error) { $('nsfMsg').innerHTML = errText(error); return; }
+    const card = (showAccount(data, 'تم إنشاء حساب الموظف'), $('accountResult').innerHTML);
+    await render();
+    $('accountResult').innerHTML = card;
+  };
+  if ($('grantSave')) {
+    $('grantSave').onclick = async () => {
+      const { error } = await setStaffRole(code, $('grantTeacher').value, 'registrar', true);
+      if (error) fail(error); else render();
+    };
+  }
+  onData('staffoff', async (id, btn) => {
+    if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد سحب الدور'; btn.className = 'danger mt-1'; return; }
+    const { error } = await setStaffRole(code, id, 'registrar', false);
+    if (error) fail(error); else render();
+  });
+  onData('staffreset', async (id, btn) => {
+    btn.disabled = true;
+    const { data, error } = await resetMemberPassword(code, id);
+    btn.disabled = false;
+    if (error) fail(error); else showAccount(data, 'كلمة مرور مؤقتة جديدة');
+  });
+}

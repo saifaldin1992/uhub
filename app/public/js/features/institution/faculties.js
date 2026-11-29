@@ -1,33 +1,37 @@
-// Institution admin: faculties (two-digit codes used inside every unified number).
+// Institution admin (read-only for the registration office): faculties (two-digit codes used inside every unified number).
 import { faculties, saveFaculty, deleteFaculty } from '../../data/structure.js';
 import { $, esc, field, onData } from '../../core/dom.js';
-import { adminOf } from '../../core/state.js';
+import { officeInst, isAdmin } from '../../core/state.js';
 import { table, errText } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 
+const readOnlyRow = (f) => `<tr><td class="id">${esc(f.code)}</td><td>${esc(f.name)}</td><td></td></tr>`;
 const row = (f) => `<tr><td class="id">${esc(f.code)}</td>
   <td><input data-facname="${esc(f.code)}" value="${esc(f.name)}"></td>
   <td><button class="ghost" data-facsave="${esc(f.code)}">حفظ</button>
     <button class="ghost" data-facdel="${esc(f.code)}">حذف</button></td></tr>`;
 
 export async function view() {
-  const { data, error } = await faculties(adminOf()[0]);
+  const { data, error } = await faculties(officeInst());
   if (error) return errText(error);
   return `<div class="card"><h3>الكليات والأقسام</h3>
       <p class="small muted">رمز الكلية رقمان يدخلان في الرقم الموحد لكل طالب ومدرّس، لذلك لا يتغير بعد الإنشاء.</p>
-      ${table(['الرمز', 'الاسم', ''], (data || []).map(row))}<p id="facMsg" class="small"></p></div>
-    <div class="card"><h3>إضافة كلية</h3><div class="grid form">
+      ${table(['الرمز', 'الاسم', ''], (data || []).map(isAdmin() ? row : readOnlyRow))}<p id="facMsg" class="small"></p></div>
+    ${isAdmin() ? addCard : ''}`;
+}
+
+const addCard = `<div class="card"><h3>إضافة كلية</h3><div class="grid form">
       <div><label for="nfCode">الرمز (رقمان)</label><input id="nfCode" inputmode="numeric" maxlength="2" class="w-s"></div>
       <div><label for="nfName">الاسم</label><input id="nfName" placeholder="مثلاً: كلية الطب"></div></div>
       <button class="mt-2" id="nfSave">إضافة</button><p id="nfMsg" class="small"></p></div>`;
-}
 
 const report = (el) => ({ data, error }) => {
   if (error || !data?.length) $(el).innerHTML = errText(error || { message: 'لم يتم التغيير.' }); else render();
 };
 
 export function bind() {
-  const code = adminOf()[0];
+  if (!isAdmin()) return;   // the registration office reads faculties; only the admin changes them
+  const code = officeInst();
   $('nfSave').onclick = async () => {
     const fac = $('nfCode').value.trim();
     if (!/^\d{2}$/.test(fac) || $('nfName').value.trim().length < 3) {

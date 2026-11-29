@@ -61,5 +61,25 @@ export async function studentOverview(personId) {
   };
 }
 
+/** A teacher's courses with enrollments, grades, timetable and exams. */
+export async function teacherOverview(personId) {
+  const base = await teachingData(personId);
+  const ids = base.courses.map((c) => c.id);
+  if (!ids.length) return { ...base, meetings: [], exams: [] };
+  const [{ data: meetings }, { data: exams }] = await Promise.all([
+    db.from('class_meetings').select('*').in('course_id', ids).order('day_of_week').order('start_time'),
+    db.from('exams').select('*').in('course_id', ids).order('exam_date'),
+  ]);
+  return { ...base, meetings: meetings || [], exams: exams || [] };
+}
+
+/** Attendance of one course on one day. */
+export const attendanceOn = (courseId, date) =>
+  db.from('attendance').select('student_id,status').eq('course_id', courseId).eq('on_date', date);
+
+/** Attendance is append-only: rows are inserted, never changed. */
+export const recordAttendanceMany = (rows) => db.from('attendance').insert(rows).select();
+export const saveGrades = (rows) => db.from('grades').upsert(rows).select();
+
 export const saveGrade = (row) => db.from('grades').upsert(row);
 export const recordAttendance = (row) => db.from('attendance').insert(row);

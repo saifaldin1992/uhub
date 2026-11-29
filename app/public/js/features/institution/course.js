@@ -1,8 +1,8 @@
-// Institution admin: one course — details and teacher, weekly timetable, exams, enrolled students.
+// Institution admin and registration office: one course — details and teacher, weekly timetable, exams, enrolled students.
 import * as st from '../../data/structure.js';
 import { teachers, students } from '../../data/members.js';
 import { $, onData } from '../../core/dom.js';
-import { state, adminOf } from '../../core/state.js';
+import { state, officeInst } from '../../core/state.js';
 import { errText } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import * as parts from './course-parts.js';
@@ -11,7 +11,7 @@ let studentsByUid = new Map();
 
 export async function view() {
   const id = state.param;
-  const code = adminOf()[0];
+  const code = officeInst();
   const { data: c } = id ? await st.course(id) : { data: null };
   if (!c) return `${errText({ message: 'اختر مقرراً من القائمة.' })}<button id="backList">المقررات</button>`;
   const [{ data: tch }, { data: stu }, { data: meets }, { data: exs }, { data: enr }] = await Promise.all([

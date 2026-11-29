@@ -55,13 +55,18 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
 
   { const { ctx, page, errs } = await session('teacher');
     await tab(page, 'مقرراتي');
+    await page.click('[data-opentcourse]'); await nav.loaded(page);
     check('teacher sees enrolled student', (await text(page)).includes('أحمد علي'));
-    await page.fill('[data-score]', NEW_SCORE); await page.click('[data-save]');
-    await page.waitForSelector('[data-msg] .ok, [data-msg] .bad', { timeout: 15000 });
-    check('teacher saves grade', (await page.textContent('[data-msg]')).includes('تم حفظ'));
-    await page.click('[data-att$="|absent"]');
-    await page.waitForFunction(() => /غائب|لم يُسجَّل/.test(document.querySelector('[data-msg]').textContent), null, { timeout: 15000 });
-    check('teacher records attendance', (await page.textContent('[data-msg]')).includes('غائب'));
+    await page.fill('[data-score]', NEW_SCORE); await page.click('#gradesSave');
+    await page.waitForSelector('#gradesMsg .ok, #gradesMsg .bad', { timeout: 15000 });
+    check('teacher saves grade', (await page.textContent('#gradesMsg')).includes('تم حفظ'));
+    // attendance on a day that has no record yet (attendance is append-only)
+    const day = new Date(Date.UTC(2025, 0, 1) + Math.floor(Math.random() * 300) * 86400000).toISOString().slice(0, 10);
+    await page.$eval('#attDate', (el, d) => { el.value = d; el.dispatchEvent(new Event('change')); }, day);
+    await page.waitForFunction((d) => document.querySelector('#attDate')?.value === d && document.querySelector('.seg'), day, { timeout: 15000 });
+    await page.click('.seg label:has-text("غائب")'); await page.click('#attSave');
+    await page.waitForSelector('#attMsg .ok, #attMsg .bad', { timeout: 15000 });
+    check('teacher records attendance', (await page.textContent('#attMsg')).includes('تم تسجيل') && (await text(page)).includes('غائب'));
     check('teacher: no browser errors', errs.length === 0, errs.join(' | '));
     await ctx.close(); }
 

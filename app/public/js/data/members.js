@@ -60,5 +60,10 @@ export const setCapability = (id, cap, denied, reason) =>
 
 /** Creates a student or teacher account; returns { data: { uid, temporary_password, ... } } once. */
 export const createMember = (code, m) => invoke('institution-accounts', { action: 'create', institution_code: code, ...m });
+/** Administrative staff of the institution (admin only). */
+export const staffList = (code) => rpc('admin_institution_staff', { p_inst: code });
+export const setStaffRole = (code, personId, role, on) =>
+  rpc('admin_set_staff_role', { p_inst: code, p_person: personId, p_role: role, p_on: on });
+
 export const resetMemberPassword = (code, personId) =>
   invoke('institution-accounts', { action: 'reset', institution_code: code, person_id: personId });

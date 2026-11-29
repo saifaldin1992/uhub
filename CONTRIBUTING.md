@@ -44,6 +44,7 @@ npm run test:e2e -- <accounts.json> <screens-dir>   # اختبارات الأد�
 npm run test:owner -- <accounts.json> <screens-dir> # اختبارات لوحة المالك
 npm run test:admin -- <accounts.json> <screens-dir>     # لوحة المؤسسة
 npm run test:student -- <accounts.json> <screens-dir>   # لوحة الطالب (حاسوب وموبايل)
+npm run test:staff -- <accounts.json> <screens-dir>     # لوحة المدرّس والكادر الإداري
 npm run test:owner-ops -- <accounts.json> <screens-dir> # عمليات المالك: المؤسسة، المسؤولون، المدفوعات، الإعدادات
 ```
 الفحص نفسه يعمل تلقائياً على كل Pull Request وفي كل نشر، ويمنع النشر عند المخالفة.
