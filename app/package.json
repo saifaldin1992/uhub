@@ -12,7 +12,8 @@
     "test:owner-ops": "node tests/e2e-owner-ops.js",
     "test:admin": "node tests/e2e-admin.js",
     "test:student": "node tests/e2e-student.js",
-    "test:staff": "node tests/e2e-staff.js"
+    "test:staff": "node tests/e2e-staff.js",
+    "test:leader": "node tests/e2e-leader.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

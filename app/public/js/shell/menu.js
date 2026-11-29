@@ -1,5 +1,5 @@
 // Side-menu structure per role. A group has `children` (an accordion submenu); a leaf has `view`.
-import { state, adminOf, registrarOf, isOwner } from '../core/state.js';
+import { state, adminOf, registrarOf, isOwner, leadScope } from '../core/state.js';
 
 const OWNER_MENU = [
   { view: 'owner', label: 'لوحة المالك', icon: 'gauge', tone: 'blue' },
@@ -22,6 +22,11 @@ const TEACHER_HOME = { view: 'tdash', label: 'الرئيسية', icon: 'home', t
 const TEACH = { id: 'teach', label: 'التدريس', icon: 'book', tone: 'green',
   children: [['courses', 'مقرراتي'], ['schedule', 'الجدول'], ['exams', 'الامتحانات']] };
 const TEACH_HIDDEN = [{ view: 'tcourse', label: 'المقرر', group: 'teach' }];
+// academic leadership (dean of a faculty, head of a department)
+const leadGroup = (s) => ({ id: 'lead', label: s.dept ? 'رئاسة القسم' : 'العمادة', icon: 'gauge', tone: 'orange',
+  children: [['leaddash', s.dept ? 'لوحة القسم' : 'لوحة الكلية'], ['leadstudents', 'الطلاب'], ['leadteachers', 'المدرّسون'],
+    ['leadcourses', 'المقررات'], ['leadann', 'الإعلانات']] });
+const LEAD_HIDDEN = [{ view: 'leadstudent', label: 'السجل الأكاديمي', group: 'lead' }];
 // administrative staff (registration office)
 const STAFF_HOME = { view: 'staffdash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'people', tone: 'indigo',
@@ -44,6 +49,7 @@ const ADMIN_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'people' },
   { view: 'teacher', label: 'ملف المدرّس', group: 'people' },
   { view: 'course', label: 'تفاصيل المقرر', group: 'academic' },
+  { view: 'faculty', label: 'الكلية', group: 'academic' },
 ];
 const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'gray',
   children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور']] };
@@ -62,6 +68,7 @@ export function menuFor() {
   const m = isOwner() ? [...OWNER_MENU] : adminOf().length ? [...ADMIN_MENU] : [homeFor(me)];
   if (me.student) m.push(STUDY);
   if (me.teacher) m.push(TEACH);
+  if (leadScope()) m.push(leadGroup(leadScope()));
   if (office()) m.push(OFFICE);
   m.push(ACCOUNT);
   return m;
@@ -76,4 +83,5 @@ export const allViews = () => [
   ...(adminOf().length ? ADMIN_HIDDEN : []),
   ...(office() ? OFFICE_HIDDEN : []),
   ...(state.me?.teacher ? TEACH_HIDDEN : []),
+  ...(leadScope() ? LEAD_HIDDEN : []),
 ];

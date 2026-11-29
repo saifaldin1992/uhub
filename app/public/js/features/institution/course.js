@@ -14,15 +14,16 @@ export async function view() {
   const code = officeInst();
   const { data: c } = id ? await st.course(id) : { data: null };
   if (!c) return `${errText({ message: 'اختر مقرراً من القائمة.' })}<button id="backList">المقررات</button>`;
-  const [{ data: tch }, { data: stu }, { data: meets }, { data: exs }, { data: enr }] = await Promise.all([
-    teachers(code), students(code), st.meetings(id), st.exams(id), st.enrollments(id),
+  const [{ data: tch }, { data: stu }, { data: meets }, { data: exs }, { data: enr }, { data: depts }] = await Promise.all([
+    teachers(code), students(code), st.meetings(id), st.exams(id), st.enrollments(id), st.departments(code),
   ]);
+  const deptOpts = { '': '— بدون قسم —', ...Object.fromEntries((depts || []).filter((d) => d.faculty_code === c.faculty_code).map((d) => [d.id, d.name])) };
   studentsByUid = new Map((stu || []).map((s) => [s.person.uid, s.person]));
   const people = new Map((stu || []).map((s) => [s.person_id, s.person]));
   const tOpts = { '': 'بدون مدرّس', ...Object.fromEntries((tch || []).map((t) => [t.person_id, t.person.full_name])) };
   document.getElementById('pageTitle').textContent = c.name;
   return `<p id="courseMsg" class="small"></p><button class="ghost" id="backList">كل المقررات</button><div class="mt-2"></div>
-    ${parts.infoCard(c, tOpts)}${parts.meetingsCard(meets || [])}${parts.examsCard(exs || [])}${parts.enrollmentsCard(enr || [], people)}`;
+    ${parts.infoCard(c, tOpts, deptOpts)}${parts.meetingsCard(meets || [])}${parts.examsCard(exs || [])}${parts.enrollmentsCard(enr || [], people)}`;
 }
 
 const report = ({ data, error }) => {
@@ -34,7 +35,8 @@ const report = ({ data, error }) => {
 
 function bindInfo(id) {
   $('ciSave').onclick = async () => report(await st.updateCourse(id,
-    { name: $('ciName').value.trim(), credits: Number($('ciCredits').value) || 0, teacher_id: $('ciTeacher').value || null }));
+    { name: $('ciName').value.trim(), credits: Number($('ciCredits').value) || 0, teacher_id: $('ciTeacher').value || null,
+      department_id: $('ciDept').value || null }));
   $('ciDelete').onclick = async (e) => {
     const btn = e.currentTarget;
     if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد حذف المقرر وكل بياناته'; btn.className = 'danger'; return; }

@@ -3,13 +3,14 @@ import { faculties, saveFaculty, deleteFaculty } from '../../data/structure.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { officeInst, isAdmin } from '../../core/state.js';
 import { table, errText } from '../../core/ui.js';
-import { render } from '../../app/router.js';
+import { render, navigate } from '../../app/router.js';
 
 const readOnlyRow = (f) => `<tr><td class="id">${esc(f.code)}</td><td>${esc(f.name)}</td><td></td></tr>`;
 const row = (f) => `<tr><td class="id">${esc(f.code)}</td>
   <td><input data-facname="${esc(f.code)}" value="${esc(f.name)}"></td>
   <td><button class="ghost" data-facsave="${esc(f.code)}">حفظ</button>
-    <button class="ghost" data-facdel="${esc(f.code)}">حذف</button></td></tr>`;
+    <button class="ghost" data-facdel="${esc(f.code)}">حذف</button>
+    <button data-openfac="${esc(f.code)}">العميد والأقسام</button></td></tr>`;
 
 export async function view() {
   const { data, error } = await faculties(officeInst());
@@ -32,6 +33,7 @@ const report = (el) => ({ data, error }) => {
 export function bind() {
   if (!isAdmin()) return;   // the registration office reads faculties; only the admin changes them
   const code = officeInst();
+  onData('openfac', (fac) => navigate('faculty', fac));
   $('nfSave').onclick = async () => {
     const fac = $('nfCode').value.trim();
     if (!/^\d{2}$/.test(fac) || $('nfName').value.trim().length < 3) {

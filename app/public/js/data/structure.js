@@ -6,6 +6,14 @@ export const faculties = (code) => db.from('faculties').select('code,name').eq('
 export const saveFaculty = (code, fac, name) => db.from('faculties').upsert({ institution_code: code, code: fac, name }).select();
 export const deleteFaculty = (code, fac) => db.from('faculties').delete().eq('institution_code', code).eq('code', fac).select();
 
+/* departments (inside a faculty) */
+export const departments = (code) => db.from('departments').select('id,faculty_code,name').eq('institution_code', code).order('name');
+export const addDepartment = (code, fac, name) => db.from('departments').insert({ institution_code: code, faculty_code: fac, name }).select();
+export const renameDepartment = (id, name) => db.from('departments').update({ name }).eq('id', id).select();
+export const deleteDepartment = (id) => db.from('departments').delete().eq('id', id).select();
+export const setTeacherDepartment = (personId, deptId) =>
+  db.from('teachers').update({ department_id: deptId || null }).eq('person_id', personId).select();
+
 /* courses */
 export const courses = (code) => db.from('courses').select('*').eq('institution_code', code).order('code');
 export const course = (id) => db.from('courses').select('*').eq('id', id).maybeSingle();

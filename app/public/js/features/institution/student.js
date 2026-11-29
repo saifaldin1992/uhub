@@ -1,6 +1,6 @@
 // Institution admin and registration office: one student's full file (reading it is logged for the institution; the student is not notified).
 import { member, viewStudentProfile, studentRecord, updateStudent } from '../../data/members.js';
-import { faculties, courses } from '../../data/structure.js';
+import { faculties, courses, departments } from '../../data/structure.js';
 import { $, esc } from '../../core/dom.js';
 import { STUDENT_STATUS, STUDENT_CAPS } from '../../core/labels.js';
 import { state, officeInst, isAdmin } from '../../core/state.js';
@@ -8,14 +8,19 @@ import { table, errText, options } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import * as parts from './person-parts.js';
 
+let studentFac = null;   // the faculty shown: a department belongs to one faculty, so changing faculty clears it
 const ATT = { present: 'حاضر', absent: 'غائب', excused: 'بعذر' };
 
-function studyCard(s, facNames) {
+const deptOptions = (depts, fac) => ({ '': '— بدون قسم —',
+  ...Object.fromEntries((depts || []).filter((d) => d.faculty_code === fac).map((d) => [d.id, d.name])) });
+
+function studyCard(s, facNames, depts) {
   return `<div class="card"><h3>البيانات الدراسية</h3><div class="grid form">
     <div><label for="stFac">الكلية</label><select id="stFac">${options(facNames, s.faculty_code)}</select></div>
     <div><label for="stLevel">المرحلة</label><input id="stLevel" type="number" min="1" max="8" value="${esc(s.level)}"></div>
     <div><label for="stGrade">الصف (للمدارس)</label><input id="stGrade" type="number" min="1" max="12" value="${esc(s.grade ?? '')}"></div>
     <div><label for="stStatus">الحالة</label><select id="stStatus">${options(STUDENT_STATUS, s.status)}</select></div>
+    <div><label for="stDept">القسم</label><select id="stDept">${options(deptOptions(depts, s.faculty_code), s.department_id || '')}</select></div>
     </div><p class="small muted">سنة القبول: ${esc(s.enrollment_year)}</p><button id="stSave">حفظ</button></div>`;
 }
 
@@ -38,15 +43,16 @@ export async function view() {
   const code = officeInst();
   const { data: m, error } = id ? await member('students', id) : { error: { message: 'اختر طالباً من القائمة.' } };
   if (error) return `${errText(error)}<button id="backList">الطلاب</button>`;
-  const [, rec, { data: facs }, { data: crs }] = await Promise.all([
-    viewStudentProfile(m.person.uid), studentRecord(id), faculties(code), courses(code),
+  const [, rec, { data: facs }, { data: crs }, { data: depts }] = await Promise.all([
+    viewStudentProfile(m.person.uid), studentRecord(id), faculties(code), courses(code), departments(code),
   ]);
   const facNames = Object.fromEntries((facs || []).map((f) => [f.code, `${f.code} — ${f.name}`]));
+  studentFac = m.faculty_code;
   document.getElementById('pageTitle').textContent = m.person.full_name;
   return `<div id="accountResult"></div><p id="memberMsg" class="small"></p>
     ${parts.header(m.person, `طالب · ${esc(facNames[m.faculty_code] || m.faculty_code)}`)}
     <button class="ghost" id="backList">كل الطلاب</button><div class="mt-2"></div>
-    ${studyCard(m, facNames)}${recordCard(rec, new Map((crs || []).map((c) => [c.id, c])))}
+    ${studyCard(m, facNames, depts)}${recordCard(rec, new Map((crs || []).map((c) => [c.id, c])))}
     ${isAdmin() ? `${parts.contactCard(m.person)}${parts.passwordCard()}${parts.restrictionCard(m.person, STUDENT_CAPS, m.denials)}
     ${parts.historyCard(m.log)}` : ''}`;
 }
@@ -60,6 +66,7 @@ export function bind() {
     const { data, error } = await updateStudent(state.param, {
       faculty_code: $('stFac').value, level: Number($('stLevel').value),
       grade: grade === '' ? null : Number(grade), status: $('stStatus').value,
+      department_id: $('stFac').value === studentFac ? $('stDept').value || null : null,
     });
     if (error || !data?.length) $('memberMsg').innerHTML = errText(error || { message: 'لم يُحفظ التغيير.' });
     else render();

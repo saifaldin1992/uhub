@@ -1,17 +1,19 @@
 // Persons: the signed-in profile, people lookups and appeals.
 import { db, rpc } from './client.js';
+import { myLeadership } from './leader.js';
 
 const byId = (rows) => new Map((rows || []).map((p) => [p.id, p]));
 
 /** Person, student/teacher records and active roles of the signed-in account. */
 export async function loadProfile(uid) {
   const { data: person } = await db.from('persons').select('*').eq('uid', uid).single();
-  const [{ data: student }, { data: teacher }, { data: roles }] = await Promise.all([
+  const [{ data: student }, { data: teacher }, { data: roles }, leadership] = await Promise.all([
     db.from('students').select('*').eq('person_id', person.id).maybeSingle(),
     db.from('teachers').select('*').eq('person_id', person.id).maybeSingle(),
     db.from('role_assignments').select('role,scope_type,scope_code').eq('person_id', person.id).is('revoked_at', null),
+    myLeadership(),
   ]);
-  return { person, student, teacher, roles: roles || [] };
+  return { person, student, teacher, roles: roles || [], leadership };
 }
 
 /** Map id → { id, uid, full_name, ...extra } for the given person ids. */
