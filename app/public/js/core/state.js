@@ -3,6 +3,7 @@ export const state = {
   me: null,          // { uid, person, student, teacher, roles, restriction }
   view: 'home',      // current screen
   openGroup: null,   // side-menu group whose submenu is open
+  param: null,       // argument of the current screen (e.g. an institution code)
 };
 
 export const adminOf = () => (state.me?.roles || [])

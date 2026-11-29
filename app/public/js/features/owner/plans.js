@@ -1,5 +1,5 @@
 // Platform owner: subscription plans, their limits and yearly prices.
-import { plans, upsertPlan } from '../../data/platform.js';
+import { plans, upsertPlan } from '../../data/billing.js';
 import { $, esc, field, qs, onData } from '../../core/dom.js';
 import { table, errText } from '../../core/ui.js';
 import { render } from '../../app/router.js';

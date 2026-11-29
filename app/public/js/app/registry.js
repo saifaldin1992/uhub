@@ -13,11 +13,14 @@ import * as subscriptions from '../features/owner/subscriptions.js';
 import * as plans from '../features/owner/plans.js';
 import * as notices from '../features/owner/notices.js';
 import * as platformlog from '../features/owner/platform-log.js';
+import * as institution from '../features/owner/institution/page.js';
+import * as payments from '../features/owner/payments.js';
+import * as settings from '../features/owner/settings.js';
 import * as profile from '../features/account/profile.js';
 import * as password from '../features/account/password.js';
 
 export const SCREENS = {
   home, schedule, exams, grades, courses, people, appeals,
-  owner, institutions, requests, subscriptions, plans, notices, platformlog,
+  owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
   profile, password,
 };

@@ -4,11 +4,15 @@ import { state, adminOf, isOwner } from '../core/state.js';
 const OWNER_MENU = [
   { view: 'owner', label: 'لوحة المالك', icon: 'gauge', tone: 'blue' },
   { id: 'inst', label: 'المؤسسات', icon: 'building', tone: 'green',
-    children: [['institutions', 'كل المؤسسات'], ['requests', 'طلبات الانضمام'], ['subscriptions', 'الاشتراكات']] },
-  { id: 'billing', label: 'الخطط والأسعار', icon: 'card', tone: 'orange', children: [['plans', 'خطط الاشتراك']] },
+    children: [['institutions', 'كل المؤسسات'], ['requests', 'طلبات الانضمام']] },
+  { id: 'billing', label: 'الفوترة', icon: 'card', tone: 'orange',
+    children: [['subscriptions', 'الاشتراكات'], ['payments', 'المدفوعات'], ['plans', 'خطط الاشتراك']] },
   { id: 'comm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['notices', 'إشعارات المنصة']] },
   { id: 'logs', label: 'السجلات', icon: 'list', tone: 'gray', children: [['platformlog', 'سجل المنصة']] },
+  { id: 'settings', label: 'الإعدادات', icon: 'gear', tone: 'gray', children: [['settings', 'إعدادات المنصة']] },
 ];
+// screens opened from inside another screen (not listed in the menu); `group` keeps its menu section highlighted
+const OWNER_HIDDEN = [{ view: 'institution', label: 'تفاصيل المؤسسة', group: 'inst' }];
 const HOME = { view: 'home', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const STUDY = { id: 'study', label: 'الدراسة', icon: 'book', tone: 'green',
   children: [['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']] };
@@ -30,6 +34,9 @@ export function menuFor() {
 }
 
 /** Flat list of every screen the current user can open: { view, label, group? }. */
-export const allViews = () => menuFor().flatMap((g) => (g.children
-  ? g.children.map(([view, label]) => ({ view, label, group: g.id }))
-  : [{ view: g.view, label: g.label }]));
+export const allViews = () => [
+  ...menuFor().flatMap((g) => (g.children
+    ? g.children.map(([view, label]) => ({ view, label, group: g.id }))
+    : [{ view: g.view, label: g.label }])),
+  ...(isOwner() ? OWNER_HIDDEN : []),
+];

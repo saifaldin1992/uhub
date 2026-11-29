@@ -1,5 +1,6 @@
 // Platform owner: each institution's plan, status and period.
-import { overview, plans, setSubscription } from '../../data/platform.js';
+import { overview } from '../../data/platform.js';
+import { plans, setSubscription } from '../../data/billing.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { SUB_STATUS } from '../../core/labels.js';
 import { table, errText, options, today } from '../../core/ui.js';

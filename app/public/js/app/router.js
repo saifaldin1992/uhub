@@ -31,8 +31,9 @@ export async function render() {
   }
 }
 
-export function navigate(view) {
+export function navigate(view, param = null) {
   state.view = view;
+  state.param = param;
   if (!isDesktop()) closeDrawer();
   render();
   window.scrollTo(0, 0);

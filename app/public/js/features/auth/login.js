@@ -1,5 +1,6 @@
 // Sign-in with the unified 16-digit number.
 import { signIn } from '../../data/auth.js';
+import { settings } from '../../data/platform.js';
 import { $, main, esc } from '../../core/dom.js';
 import { validUid } from '../../core/ids.js';
 import { pageTitle } from '../../core/brand.js';
@@ -34,10 +35,18 @@ async function submit(e) {
   await loadMe();
 }
 
-export function renderLogin(msg = '') {
+/** Maintenance message and support contact set by the platform owner. */
+export function platformNotes(s) {
+  const maint = s.maintenance_message ? `<div class="card notice narrow-notice"><b>${esc(s.maintenance_message)}</b></div>` : '';
+  const contact = [s.support_email, s.support_phone].filter(Boolean).map((x) => `<span class="id">${esc(x)}</span>`).join(' · ');
+  return { maint, support: contact ? `<p class="small muted center">الدعم الفني: ${contact}</p>` : '' };
+}
+
+export async function renderLogin(msg = '') {
   setShell(false);
   document.title = pageTitle();
-  main.innerHTML = formHtml(msg);
+  const notes = platformNotes(await settings());
+  main.innerHTML = notes.maint + formHtml(msg) + notes.support;
   $('toRequest').onclick = renderRequestForm;
   $('loginForm').onsubmit = submit;
 }

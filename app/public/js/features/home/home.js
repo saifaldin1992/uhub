@@ -1,8 +1,10 @@
 // Home: identity card, restriction notice, the admin's subscription, and platform notices.
-import { subscriptionOf, planByCode, notices } from '../../data/platform.js';
+import { subscriptionOf, planByCode } from '../../data/billing.js';
+import { notices, settings } from '../../data/platform.js';
 import { esc } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { CAP_NAMES, SUB_STATUS } from '../../core/labels.js';
+import { platformNotes } from '../auth/login.js';
 import { state, adminOf, roleName } from '../../core/state.js';
 import { fmtDate, daysUntil } from '../../core/ui.js';
 
@@ -36,9 +38,9 @@ async function noticeCards() {
 
 export async function view() {
   const { person, uid } = state.me;
-  const [sub, noticesHtml] = await Promise.all([subscriptionCard(), noticeCards()]);
+  const [sub, noticesHtml, s] = await Promise.all([subscriptionCard(), noticeCards(), settings()]);
   const empty = sub || noticesHtml ? '' : '<div class="card"><p class="muted">اختر من القائمة الجانبية.</p></div>';
-  return `${restrictionBanner()}<div class="card"><div class="row">
+  return `${platformNotes(s).maint}${restrictionBanner()}<div class="card"><div class="row">
       <div><h3>${esc(person.full_name)}</h3><span class="muted small">${roleName()}</span></div>
       <span class="pill id">${fmtId(uid)}</span></div></div>${sub}${noticesHtml}${empty}`;
 }

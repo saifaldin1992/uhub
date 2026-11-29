@@ -42,6 +42,7 @@ cd app
 npm run check                                   # معايير الكود (حجم الملفات، الطبقات، الهوية)
 npm run test:e2e -- <accounts.json> <screens-dir>   # اختبارات الأدوار
 npm run test:owner -- <accounts.json> <screens-dir> # اختبارات لوحة المالك
+npm run test:owner-ops -- <accounts.json> <screens-dir> # عمليات المالك: المؤسسة، المسؤولون، المدفوعات، الإعدادات
 ```
 الفحص نفسه يعمل تلقائياً على كل Pull Request وفي كل نشر، ويمنع النشر عند المخالفة.
 

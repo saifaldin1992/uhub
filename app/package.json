@@ -8,7 +8,8 @@
     "build:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --platform=browser --minify --outfile=public/vendor/supabase.js",
     "check": "node scripts/check-standards.js",
     "test:e2e": "node tests/e2e.js",
-    "test:owner": "node tests/e2e-owner.js"
+    "test:owner": "node tests/e2e-owner.js",
+    "test:owner-ops": "node tests/e2e-owner-ops.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

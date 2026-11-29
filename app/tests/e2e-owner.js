@@ -25,6 +25,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     return { ctx, page, errs };
   }
   const tab = nav.go;
+  const openInst = async (page, code) => { await tab(page, 'كل المؤسسات'); await page.click(`[data-open="${code}"]`); await loaded(page); };
   const text = async (page) => (await page.textContent('main')).replace(/\s+/g, ' ');
 
   // owner: overview
@@ -37,8 +38,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('owner has owner tabs and no institution-internal tabs', tabs.includes('لوحة المالك') && tabs.includes('سجل المنصة') && !tabs.includes('الأشخاص') && !tabs.includes('مقرراتي'));
     await page.screenshot({ path: OUT + '/e2e-owner-dashboard.png', fullPage: true });
 
-    // create an institution
-    await tab(page, 'المؤسسات');
+    // create an institution (opens its details page)
+    await tab(page, 'كل المؤسسات');
     await page.fill('#niCode', NEW_CODE); await page.fill('#niName', `مؤسسة اختبار ${NEW_CODE}`);
     await page.selectOption('#niGov', '02'); await page.selectOption('#niType', 'institute');
     const [r1] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/create_institution')), page.click('#niSave')]);
@@ -47,11 +48,13 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('owner creates an institution', r1.status() < 300 && createdName === `مؤسسة اختبار ${NEW_CODE}`, `HTTP ${r1.status()}`);
 
     // duplicate code is refused
+    await tab(page, 'كل المؤسسات');
     await page.fill('#niCode', NEW_CODE); await page.fill('#niName', 'مكرر');
     const [r2] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/create_institution')), page.click('#niSave')]);
     check('duplicate institution code is refused', r2.status() >= 400);
 
-    // create the institution admin through the edge function
+    // create the institution admin through the edge function, from the details page
+    await openInst(page, NEW_CODE);
     await page.fill(`[data-adname="${NEW_CODE}"]`, 'مسؤول اختبار المالك');
     const [r3] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/functions/v1/owner-create-admin') && r.request().method() === 'POST', { timeout: 30000 }),
@@ -76,7 +79,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('platform log shows no per-person events', !log.includes('student.profile_viewed') && !log.includes('person.'));
     check('owner: no browser errors', errs.length === 0, errs.join(' | '));
     // put the institution back to active for the admin test
-    await tab(page, 'المؤسسات');
+    await openInst(page, NEW_CODE);
     await page.selectOption(`[data-st="${NEW_CODE}"]`, 'active');
     await page.fill(`[data-streason="${NEW_CODE}"]`, 'إعادة التفعيل بعد الاختبار');
     await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/set_institution_status')), page.click(`[data-stsave="${NEW_CODE}"]`)]);
@@ -194,7 +197,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await loaded(page);
     check('owner posts a notice to institution admins', rn.status() < 300 && (await text(page)).includes(NOTICE));
 
-    await tab(page, 'المؤسسات');
+    await openInst(page, '022');
     await page.fill('[data-edcname="022"]', 'جهة تواصل تجريبية'); await page.fill('[data-edemail="022"]', `contact-${RUN}@example.org`);
     const [re] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/owner_update_institution')), page.click('[data-edsave="022"]')]);
     await loaded(page);

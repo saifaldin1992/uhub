@@ -1,5 +1,5 @@
 // Public form: an institution applies to open an account. The platform owner reviews it.
-import { submitJoinRequest } from '../../data/platform.js';
+import { submitJoinRequest, settings } from '../../data/platform.js';
 import { $, main } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES } from '../../core/labels.js';
 import { errText, options } from '../../core/ui.js';
@@ -39,7 +39,8 @@ async function submit(e) {
   e.submitter.disabled = false;
   if (error) {
     const tooMany = /too many/.test(error.message);
-    $('rqResult').innerHTML = errText({ message: tooMany
+    const closed = /closed/.test(error.message);
+    $('rqResult').innerHTML = errText({ message: closed ? 'طلبات الانضمام متوقفة مؤقتاً.' : tooMany
       ? 'أُرسلت طلبات كثيرة من هذا البريد اليوم، حاولوا غداً.'
       : 'تعذّر إرسال الطلب. تأكدوا من صحة البيانات.' });
     return;
@@ -49,9 +50,15 @@ async function submit(e) {
   $('rqDone').onclick = () => renderLogin();
 }
 
-export function renderRequestForm() {
+const CLOSED = `<div class="card narrow wide"><h3 class="title-sm">طلبات الانضمام متوقفة مؤقتاً</h3>
+  <p class="muted small">لا نستقبل طلبات فتح حساب جديدة حالياً. يرجى المحاولة لاحقاً أو التواصل مع الدعم.</p>
+  <button class="ghost" id="rqBack">رجوع</button></div>`;
+
+export async function renderRequestForm() {
   setShell(false);
-  main.innerHTML = formHtml();
+  const open = (await settings()).join_requests_open;
+  main.innerHTML = open ? formHtml() : CLOSED;
   $('rqBack').onclick = () => renderLogin();
+  if (!open) return;
   $('reqForm').onsubmit = submit;
 }

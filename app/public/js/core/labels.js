@@ -32,4 +32,12 @@ export const AUDIT_ACTIONS = {
   'institution.status_changed': 'تغيير حالة مؤسسة',
   'institution.admin_created': 'إنشاء مسؤول مؤسسة',
   'import.load': 'استيراد بيانات',
+  'institution.payment_recorded': 'تسجيل دفعة',
+  'institution.payment_voided': 'إلغاء دفعة',
+  'institution.admin_revoked': 'سحب صلاحية مسؤول',
+  'institution.admin_password_reset': 'إعادة تعيين كلمة مرور مسؤول',
+  'platform.settings_changed': 'تعديل إعدادات المنصة',
+  'platform.notice_deleted': 'حذف إشعار',
 };
+
+export const PAYMENT_METHODS = { transfer: 'تحويل بنكي', cash: 'نقداً', card: 'بطاقة', other: 'أخرى' };
