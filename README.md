@@ -2,8 +2,11 @@
 
 منصة جامعية متعددة المؤسسات (جامعات ومعاهد ومدارس).
 
+**للمطوّرين:** ابدأ من [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## المحتوى
-- `docs/architecture.md` و`docs/standards.md` و`docs/roadmap.md`: المعمارية ومعايير الكود وخارطة الطريق.
+- `docs/`: المعمارية (`architecture.md`)، معايير الكود (`standards.md`)، خارطة الطريق (`roadmap.md`)،
+  نقل المنصة وتغيير الخدمات (`portability.md`)، سجل القرارات (`decisions.md`).
 - `app/`: تطبيق الويب (Cloudflare Worker). الهوية البصرية في `app/public/brand/` فقط.
 - `index.html`: نموذج تجريبي للواجهة (بيانات محلية في المتصفح، لا يُستخدم مع بيانات حقيقية).
 - `db/schema.sql`: المخطط الأساسي.

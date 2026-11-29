@@ -1,5 +1,5 @@
 // The signed-in person's own profile and contact details.
-import { sb } from '../../core/config.js';
+import { updateContact } from '../../data/people.js';
 import { $, esc } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { CAP_NAMES } from '../../core/labels.js';
@@ -32,7 +32,7 @@ export async function view() {
 export function bind() {
   $('saveContact').onclick = async () => {
     const changes = { email: $('em').value.trim() || null, phone: $('ph').value.trim() || null };
-    const { data, error } = await sb.from('persons').update(changes).eq('id', state.me.person.id).select();
+    const { data, error } = await updateContact(state.me.person.id, changes);
     let html = '<span class="bad">لا تملك صلاحية تعديل بياناتك حالياً.</span>';
     if (error) html = errText(error);
     else if (data?.length) html = '<span class="ok">تم الحفظ</span>';

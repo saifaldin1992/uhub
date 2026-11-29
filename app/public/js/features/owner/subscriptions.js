@@ -1,5 +1,5 @@
 // Platform owner: each institution's plan, status and period.
-import { sb } from '../../core/config.js';
+import { overview, plans, setSubscription } from '../../data/platform.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { SUB_STATUS } from '../../core/labels.js';
 import { table, errText, options, today } from '../../core/ui.js';
@@ -16,15 +16,15 @@ function subscriptionRow(r, planMap) {
 }
 
 export async function view() {
-  const [{ data, error }, { data: plans }] = await Promise.all([
-    sb.rpc('owner_overview'),
-    sb.from('plans').select('code,name,active').order('code'),
+  const [{ data, error }, { data: planRows }] = await Promise.all([
+    overview(),
+    plans('code,name,active'),
   ]);
   if (error) return errText(error);
   const heads = ['المؤسسة', 'الخطة', 'الحالة', 'من', 'إلى', 'ملاحظات', ''];
   const rows = (data || []).map((r) => {
     // inactive plans stay selectable only for institutions already on them
-    const planMap = Object.fromEntries((plans || []).filter((p) => p.active || p.code === r.plan_code).map((p) => [p.code, p.name]));
+    const planMap = Object.fromEntries((planRows || []).filter((p) => p.active || p.code === r.plan_code).map((p) => [p.code, p.name]));
     return subscriptionRow(r, planMap);
   });
   return `<div class="card"><h3>اشتراكات المؤسسات</h3>${table(heads, rows)}<p id="subMsg" class="small"></p></div>`;
@@ -33,9 +33,8 @@ export async function view() {
 export function bind() {
   onData('sbsave', async (c) => {
     const v = (k) => field(k, c).value;
-    const { error } = await sb.rpc('owner_set_subscription', {
-      p_code: c, p_plan: v('sbplan'), p_status: v('sbstatus'),
-      p_starts: v('sbstart') || null, p_ends: v('sbend') || null, p_notes: v('sbnotes'),
+    const { error } = await setSubscription(c, {
+      plan: v('sbplan'), status: v('sbstatus'), starts: v('sbstart') || null, ends: v('sbend') || null, notes: v('sbnotes'),
     });
     $('subMsg').innerHTML = error ? errText(error) : `<span class="ok">تم حفظ اشتراك ${esc(c)}</span>`;
   });

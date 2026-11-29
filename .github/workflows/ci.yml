@@ -1,0 +1,28 @@
+# Checks every pull request and branch push (no secrets needed): code standards and JavaScript syntax.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main, production]   # main and production are checked by the deploy workflow
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Code standards (docs/standards.md)
+        run: npm run check
+      - name: JavaScript syntax
+        run: |
+          find public/js src scripts tests -name '*.js' -print0 | xargs -0 -n1 node --check

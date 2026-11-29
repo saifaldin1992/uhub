@@ -1,5 +1,5 @@
 // Platform owner: join requests — approve (creates the institution), reject with a reason, then create its admin.
-import { sb } from '../../core/config.js';
+import { joinRequests, overview, approveRequest, rejectRequest } from '../../data/platform.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES } from '../../core/labels.js';
 import { table, errText, fmtDate } from '../../core/ui.js';
@@ -44,8 +44,8 @@ function requestRow(r, action) {
 
 export async function view() {
   const [{ data, error }, { data: inst }] = await Promise.all([
-    sb.from('institution_requests').select('*').order('created_at', { ascending: false }).limit(200),
-    sb.rpc('owner_overview'),
+    joinRequests(),
+    overview(),
   ]);
   if (error) return errText(error);
   const nextCode = codeSuggester(new Set((inst || []).map((i) => i.code)));
@@ -62,10 +62,8 @@ export async function view() {
 const report = ({ error }) => { if (error) $('reqMsg').innerHTML = errText(error); else render(); };
 
 export function bind() {
-  onData('approve', async (id) => report(await sb.rpc('approve_institution_request',
-    { p_request: id, p_code: field('rqcode', id).value.trim() })));
-  onData('reject', async (id) => report(await sb.rpc('reject_institution_request',
-    { p_request: id, p_reason: field('rqreason', id).value })));
+  onData('approve', async (id) => report(await approveRequest(id, field('rqcode', id).value.trim())));
+  onData('reject', async (id) => report(await rejectRequest(id, field('rqreason', id).value)));
   onData('rqadmin', (value, btn) => {
     const [code, id] = value.split('|');
     return createInstitutionAdmin(code, field('rqadname', id).value.trim(), btn, $('reqMsg'));

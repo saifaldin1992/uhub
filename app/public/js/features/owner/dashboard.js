@@ -1,5 +1,5 @@
 // Platform owner dashboard: aggregate numbers only, never any person's data.
-import { sb } from '../../core/config.js';
+import { overview, pendingRequestCount } from '../../data/platform.js';
 import { esc } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES, SUB_STATUS } from '../../core/labels.js';
 import { table, errText, statusPill, daysUntil } from '../../core/ui.js';
@@ -45,10 +45,7 @@ function statsGrids(rows, pending) {
 }
 
 export async function view() {
-  const [{ data, error }, { count: pending }] = await Promise.all([
-    sb.rpc('owner_overview'),
-    sb.from('institution_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-  ]);
+  const [{ data, error }, pending] = await Promise.all([overview(), pendingRequestCount()]);
   if (error) return errText(error);
   const rows = data || [];
   const alerts = rows.flatMap(alertsFor);

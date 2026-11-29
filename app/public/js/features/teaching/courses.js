@@ -1,5 +1,6 @@
 // Teacher: my courses, with grade entry and today's attendance per enrolled student.
-import { sb } from '../../core/config.js';
+import { teachingData, saveGrade as storeGrade, recordAttendance as storeAttendance } from '../../data/study.js';
+import { personsById } from '../../data/people.js';
 import { esc, qs, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { state } from '../../core/state.js';
@@ -8,20 +9,9 @@ import { table, errText, today } from '../../core/ui.js';
 const key = (x) => `${x.student_id}|${x.course_id}|${x.semester}`;
 
 async function load() {
-  const { data: courses } = await sb.from('courses').select('*').eq('teacher_id', state.me.person.id);
-  if (!courses?.length) return { courses: [] };
-  const ids = courses.map((c) => c.id);
-  const [{ data: enr }, { data: grades }] = await Promise.all([
-    sb.from('enrollments').select('*').in('course_id', ids),
-    sb.from('grades').select('*').in('course_id', ids),
-  ]);
-  const sids = [...new Set((enr || []).map((e) => e.student_id))];
-  const { data: people } = sids.length ? await sb.from('persons').select('id,uid,full_name').in('id', sids) : { data: [] };
-  return {
-    courses, enr: enr || [],
-    people: new Map((people || []).map((p) => [p.id, p])),
-    grades: new Map((grades || []).map((g) => [key(g), g])),
-  };
+  const { courses, enrollments, grades } = await teachingData(state.me.person.id);
+  const people = await personsById([...new Set(enrollments.map((e) => e.student_id))]);
+  return { courses, enr: enrollments, people, grades: new Map(grades.map((g) => [key(g), g])) };
 }
 
 function studentRow(e, d) {
@@ -49,7 +39,7 @@ async function saveGrade(k) {
   const [student_id, course_id, semester] = k.split('|');
   const v = qs(`[data-score="${k}"]`).value;
   const published = qs(`[data-pub="${k}"]`).checked;
-  const { error } = await sb.from('grades').upsert({ student_id, course_id, semester, score: v === '' ? null : Number(v), published });
+  const { error } = await storeGrade({ student_id, course_id, semester, score: v === '' ? null : Number(v), published });
   say(course_id, error
     ? errText({ message: 'لم يُحفظ: لا تملك صلاحية إدخال العلامات أو القيمة غير صحيحة.' })
     : '<span class="ok">تم حفظ العلامة</span>');
@@ -57,8 +47,7 @@ async function saveGrade(k) {
 
 async function recordAttendance(value) {
   const [student_id, course_id, , status] = value.split('|');
-  const { error } = await sb.from('attendance')
-    .insert({ student_id, course_id, on_date: today(), status, recorded_by: state.me.person.id });
+  const { error } = await storeAttendance({ student_id, course_id, on_date: today(), status, recorded_by: state.me.person.id });
   say(course_id, error
     ? errText({ message: 'لم يُسجَّل: لا تملك صلاحية تسجيل الغياب.' })
     : `<span class="ok">تم تسجيل: ${status === 'present' ? 'حاضر' : 'غائب'}</span>`);

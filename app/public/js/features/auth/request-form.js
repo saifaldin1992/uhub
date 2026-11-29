@@ -1,5 +1,5 @@
 // Public form: an institution applies to open an account. The platform owner reviews it.
-import { sb } from '../../core/config.js';
+import { submitJoinRequest } from '../../data/platform.js';
 import { $, main } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES } from '../../core/labels.js';
 import { errText, options } from '../../core/ui.js';
@@ -35,7 +35,7 @@ async function submit(e) {
   e.preventDefault();
   if ($('rqWebsite').value) { $('rqResult').innerHTML = '<span class="ok">تم استلام طلبكم.</span>'; return; } // bot trap
   e.submitter.disabled = true;
-  const { error } = await sb.from('institution_requests').insert(payload());
+  const { error } = await submitJoinRequest(payload());
   e.submitter.disabled = false;
   if (error) {
     const tooMany = /too many/.test(error.message);

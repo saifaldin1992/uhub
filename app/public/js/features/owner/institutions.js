@@ -1,5 +1,5 @@
 // Platform owner: create institutions, edit their contact details, change status, create admins.
-import { sb } from '../../core/config.js';
+import { overview, createInstitution, updateInstitution, setInstitutionStatus } from '../../data/platform.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES, STATUS_NAMES } from '../../core/labels.js';
 import { table, errText, options, statusPill } from '../../core/ui.js';
@@ -37,7 +37,7 @@ function institutionRow(i) {
 }
 
 export async function view() {
-  const { data, error } = await sb.rpc('owner_overview');
+  const { data, error } = await overview();
   if (error) return errText(error);
   const heads = ['المؤسسة وبياناتها', 'الحالة', 'تغيير الحالة', 'مسؤول المؤسسة'];
   return `${createForm()}<div id="adminResult"></div>
@@ -47,14 +47,14 @@ export async function view() {
 const reportTo = (id) => ({ error }) => { if (error) $(id).innerHTML = errText(error); else render(); };
 
 export function bind() {
-  $('niSave').onclick = async () => reportTo('niMsg')(await sb.rpc('create_institution',
-    { p_code: $('niCode').value.trim(), p_name: $('niName').value, p_gov: $('niGov').value, p_type: $('niType').value }));
+  $('niSave').onclick = async () => reportTo('niMsg')(await createInstitution(
+    $('niCode').value.trim(), $('niName').value, $('niGov').value, $('niType').value));
   onData('edsave', async (c) => {
     const v = (k) => field(k, c).value;
-    reportTo('instMsg')(await sb.rpc('owner_update_institution', { p_code: c, p_name: v('edname'),
-      p_contact_name: v('edcname'), p_contact_email: v('edemail'), p_contact_phone: v('edphone') }));
+    reportTo('instMsg')(await updateInstitution(c,
+      { name: v('edname'), contactName: v('edcname'), contactEmail: v('edemail'), contactPhone: v('edphone') }));
   });
-  onData('stsave', async (c) => reportTo('instMsg')(await sb.rpc('set_institution_status',
-    { p_code: c, p_status: field('st', c).value, p_reason: field('streason', c).value })));
+  onData('stsave', async (c) => reportTo('instMsg')(
+    await setInstitutionStatus(c, field('st', c).value, field('streason', c).value)));
   onData('adcreate', (c, btn) => createInstitutionAdmin(c, field('adname', c).value.trim(), btn, $('instMsg')));
 }

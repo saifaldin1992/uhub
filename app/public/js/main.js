@@ -1,5 +1,7 @@
 // Entry point: loads the brand, wires the shell, and restores the session.
-import { cfg, sb } from './core/config.js';
+import { cfg } from './core/config.js';
+import { isConfigured } from './data/client.js';
+import { hasSession } from './data/auth.js';
 import { $, main } from './core/dom.js';
 import { loadBrand } from './core/brand.js';
 import { toggleMenu, closeDrawer } from './shell/drawer.js';
@@ -31,10 +33,9 @@ function showEnvironment() {
 await loadBrand();
 wireShell();
 showEnvironment();
-if (!sb) {
+if (!isConfigured()) {
   main.innerHTML = '<p class="bad">إعدادات الاتصال غير موجودة.</p>';
 } else {
-  const { data } = await sb.auth.getSession();
-  if (data.session) await loadMe();
+  if (await hasSession()) await loadMe();
   else renderLogin();
 }

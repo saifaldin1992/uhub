@@ -1,5 +1,5 @@
 // Notifications bell: platform notices, plus pending join requests for the platform owner.
-import { sb } from '../core/config.js';
+import { notices, pendingRequestCount } from '../data/platform.js';
 import { $, esc } from '../core/dom.js';
 import { state, isOwner } from '../core/state.js';
 import { fmtDate } from '../core/ui.js';
@@ -15,15 +15,13 @@ const setSeen = (v) => { try { localStorage.setItem(seenKey(), v); } catch { /* 
 async function fetchItems() {
   const list = [];
   if (isOwner()) {
-    const { count } = await sb.from('institution_requests')
-      .select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    const count = await pendingRequestCount();
     if (count) {
       list.push({ title: `${count} طلب انضمام بانتظار قرارك`, body: 'افتح المؤسسات ← طلبات الانضمام.',
         at: new Date().toISOString(), action: 'requests', sticky: true });
     }
   }
-  const { data } = await sb.from('platform_notices').select('id,title,body,created_at')
-    .order('created_at', { ascending: false }).limit(10);
+  const { data } = await notices(10, 'id,title,body,created_at');
   for (const n of data || []) list.push({ title: n.title, body: n.body, at: n.created_at });
   return list;
 }

@@ -23,7 +23,8 @@
   in `app/public/js/features/`. `node app/scripts/check-standards.js` enforces this and runs in every deploy.
 - Brand identity lives only in `app/public/brand/` (name, logo, brand colors). No literal colors outside
   `css/tokens.css` and `brand/theme.css`; no brand name in code.
-- Layers: `core` imports nothing above it; `shell` never imports `app` or `features`.
+- Layers: only `js/data/` talks to the backend (Supabase); screens call `js/data/` functions returning `{ data, error }`.
+  `core` imports nothing above it; `shell` never imports `app` or `features`. Developer guide: `CONTRIBUTING.md`.
 
 ## Database changes
 - Every change is a new numbered file in `migrations/`; never edit an applied file.

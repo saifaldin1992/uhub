@@ -1,5 +1,5 @@
 // Change password (self-service, and the forced change after a reset).
-import { sb } from '../../core/config.js';
+import { changePassword } from '../../data/auth.js';
 import { $ } from '../../core/dom.js';
 import { state } from '../../core/state.js';
 import { errText } from '../../core/ui.js';
@@ -30,9 +30,8 @@ export function bindPassword(uid, onDone) {
     const a = $('pw1').value;
     const issue = problem(a, $('pw2').value, uid);
     if (issue) { $('pwMsg').innerHTML = `<span class="bad">${issue}</span>`; return; }
-    const { error } = await sb.auth.updateUser({ password: a });
+    const { error } = await changePassword(a);
     if (error) { $('pwMsg').innerHTML = errText(error); return; }
-    await sb.rpc('complete_password_change');
     $('pwMsg').innerHTML = '<span class="ok">تم تغيير كلمة المرور.</span>';
     await onDone?.();
   };

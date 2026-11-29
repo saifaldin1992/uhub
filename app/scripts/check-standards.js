@@ -10,7 +10,9 @@ const SCOPES = ['app/public/js', 'app/public/css', 'app/public/brand', 'app/src'
 const COLOR_ALLOWED = ['app/public/css/tokens.css', 'app/public/brand/theme.css'];
 const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(/;
 // layer -> layers it must never import from
-const FORBIDDEN_IMPORTS = { core: ['shell', 'app', 'features'], shell: ['app', 'features'] };
+const FORBIDDEN_IMPORTS = { core: ['data', 'shell', 'app', 'features'], data: ['shell', 'app', 'features'], shell: ['app', 'features'] };
+// only js/data/ may talk to the backend service, so the service can be replaced by rewriting js/data/ alone
+const BACKEND_IMPORT = /from '(\/vendor\/|.*data\/client\.js')/;
 
 function walk(dir) {
   if (!fs.existsSync(dir)) return [];
@@ -42,6 +44,9 @@ function checkFile(abs) {
     const imp = text.match(/^import .* from '\.\.\/([^/]+)\//);
     if (layer && imp && (FORBIDDEN_IMPORTS[layer] || []).includes(imp[1])) {
       report(rel, n, `layer "${layer}" must not import from "${imp[1]}"`);
+    }
+    if (layer && layer !== 'data' && BACKEND_IMPORT.test(text)) {
+      report(rel, n, 'backend access outside js/data/: add a function to js/data/ and call it');
     }
   });
 }

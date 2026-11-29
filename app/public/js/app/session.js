@@ -1,5 +1,6 @@
 // Who is signed in, and which screen they land on.
-import { sb } from '../core/config.js';
+import { signOut, myRestriction, myAccountStatus } from '../data/auth.js';
+import { loadProfile } from '../data/people.js';
 import { $, main } from '../core/dom.js';
 import { state, isOwner } from '../core/state.js';
 import { LOADING } from '../core/ui.js';
@@ -17,26 +18,15 @@ function renderUnlinked() {
   $('out').onclick = logout;
 }
 
-async function loadProfile(uid) {
-  const { data: person } = await sb.from('persons').select('*').eq('uid', uid).single();
-  const [{ data: student }, { data: teacher }, { data: roles }] = await Promise.all([
-    sb.from('students').select('*').eq('person_id', person.id).maybeSingle(),
-    sb.from('teachers').select('*').eq('person_id', person.id).maybeSingle(),
-    sb.from('role_assignments').select('role,scope_type,scope_code').eq('person_id', person.id).is('revoked_at', null),
-  ]);
-  return { person, student, teacher, roles: roles || [] };
-}
-
 export async function loadMe() {
   main.innerHTML = LOADING;
-  const { data: restr } = await sb.rpc('my_restriction');
-  const restriction = restr?.[0] || null;
+  const restriction = await myRestriction();
   if (restriction?.level === 'blocked') return renderBlocked(restriction);
 
-  const { data: status, error } = await sb.rpc('my_account_status');
-  if (error || !status?.length) return renderUnlinked();
-  const uid = status[0].uid.trim();
-  if (status[0].must_change_password) return renderForcedPassword(uid);
+  const status = await myAccountStatus();
+  if (!status) return renderUnlinked();
+  const uid = status.uid.trim();
+  if (status.must_change_password) return renderForcedPassword(uid);
 
   state.me = { uid, restriction, ...(await loadProfile(uid)) };
   if (isOwner() && !state.me.student && !state.me.teacher && state.view === 'home') state.view = 'owner';
@@ -45,7 +35,7 @@ export async function loadMe() {
 }
 
 export async function logout() {
-  await sb.auth.signOut();
+  await signOut();
   state.me = null;
   state.view = 'home';
   renderLogin();

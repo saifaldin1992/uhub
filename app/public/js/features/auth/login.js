@@ -1,5 +1,5 @@
 // Sign-in with the unified 16-digit number.
-import { sb, EMAIL_DOMAIN } from '../../core/config.js';
+import { signIn } from '../../data/auth.js';
 import { $, main, esc } from '../../core/dom.js';
 import { validUid } from '../../core/ids.js';
 import { pageTitle } from '../../core/brand.js';
@@ -28,7 +28,7 @@ async function submit(e) {
     return;
   }
   e.submitter.disabled = true;
-  const { error } = await sb.auth.signInWithPassword({ email: `${uid}@${EMAIL_DOMAIN}`, password: $('pw').value });
+  const { error } = await signIn(uid, $('pw').value);
   e.submitter.disabled = false;
   if (error) { $('loginMsg').textContent = 'بيانات الدخول غير صحيحة.'; return; }
   await loadMe();

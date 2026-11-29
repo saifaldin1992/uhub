@@ -1,5 +1,5 @@
 // Platform owner: subscription plans, their limits and yearly prices.
-import { sb } from '../../core/config.js';
+import { plans, upsertPlan } from '../../data/platform.js';
 import { $, esc, field, qs, onData } from '../../core/dom.js';
 import { table, errText } from '../../core/ui.js';
 import { render } from '../../app/router.js';
@@ -17,7 +17,7 @@ function planRow(p) {
 }
 
 export async function view() {
-  const { data, error } = await sb.from('plans').select('*').order('code');
+  const { data, error } = await plans();
   if (error) return errText(error);
   const heads = ['الرمز', 'الاسم', 'حد الطلاب', 'حد المدرّسين', 'السعر السنوي (د.ع)', 'متاحة', ''];
   return `<div class="card"><h3>خطط الاشتراك</h3>${table(heads, [...(data || []).map(planRow), planRow(null)])}
@@ -29,9 +29,9 @@ export function bind() {
   onData('plsave', async (k) => {
     const num = (f) => (field(f, k).value === '' ? null : Number(field(f, k).value));
     const code = k === 'new' ? qs('[data-plcode="new"]').value.trim().toLowerCase() : k;
-    const { error } = await sb.rpc('owner_upsert_plan', {
-      p_code: code, p_name: field('plname', k).value, p_max_students: num('plstu'),
-      p_max_teachers: num('pltea'), p_price: num('plprice'), p_active: field('plactive', k).checked,
+    const { error } = await upsertPlan({
+      code, name: field('plname', k).value, maxStudents: num('plstu'),
+      maxTeachers: num('pltea'), price: num('plprice'), active: field('plactive', k).checked,
     });
     if (error) $('planMsg').innerHTML = errText(error); else render();
   });
