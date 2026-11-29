@@ -14,8 +14,10 @@ const OWNER_MENU = [
 // screens opened from inside another screen (not listed in the menu); `group` keeps its menu section highlighted
 const OWNER_HIDDEN = [{ view: 'institution', label: 'تفاصيل المؤسسة', group: 'inst' }];
 const HOME = { view: 'home', label: 'الرئيسية', icon: 'home', tone: 'blue' };
+const STUDENT_HOME = { view: 'mydash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const STUDY = { id: 'study', label: 'الدراسة', icon: 'book', tone: 'green',
-  children: [['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['grades', 'العلامات']] };
+  children: [['mycourses', 'المقررات المسجلة'], ['schedule', 'الجدول'], ['exams', 'الامتحانات'],
+    ['grades', 'العلامات وكشف الدرجات'], ['myattendance', 'الحضور والغياب']] };
 const TEACH = { id: 'teach', label: 'التدريس', icon: 'book', tone: 'green',
   children: [['schedule', 'الجدول'], ['courses', 'مقرراتي']] };
 // institution admin
@@ -38,7 +40,8 @@ const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'g
 export function menuFor() {
   const me = state.me;
   const admin = adminOf().length > 0;
-  const m = isOwner() ? [...OWNER_MENU] : admin ? [...ADMIN_MENU] : [HOME];
+  const home = me.student && !me.teacher ? STUDENT_HOME : HOME;
+  const m = isOwner() ? [...OWNER_MENU] : admin ? [...ADMIN_MENU] : [home];
   if (me.student) m.push(STUDY);
   if (me.teacher) m.push(TEACH);
   m.push(ACCOUNT);

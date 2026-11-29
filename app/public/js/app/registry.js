@@ -25,11 +25,14 @@ import * as instcourses from '../features/institution/courses.js';
 import * as course from '../features/institution/course.js';
 import * as announcements from '../features/institution/announcements.js';
 import * as instlog from '../features/institution/log.js';
+import * as mydash from '../features/student/dashboard.js';
+import * as mycourses from '../features/student/my-courses.js';
+import * as myattendance from '../features/student/attendance.js';
 import * as profile from '../features/account/profile.js';
 import * as password from '../features/account/password.js';
 
 export const SCREENS = {
-  home, schedule, exams, grades, courses, appeals,
+  home, mydash, mycourses, myattendance, schedule, exams, grades, courses, appeals,
   instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
   owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
   profile, password,

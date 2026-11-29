@@ -40,5 +40,26 @@ export async function teachingData(personId) {
   return { courses, enrollments: enrollments || [], grades: grades || [] };
 }
 
+/** Everything a student's screens need, loaded once: courses (with teacher names), timetable, exams,
+ *  published grades and attendance. Row level security limits every table to the student's own rows. */
+export async function studentOverview(personId) {
+  const { data: enr } = await db.from('enrollments').select('course_id,semester').eq('student_id', personId);
+  const ids = [...new Set((enr || []).map((e) => e.course_id))];
+  const none = { data: [] };
+  const [{ data: crs }, { data: meets }, { data: exs }, { data: grades }, { data: att }] = await Promise.all([
+    ids.length ? db.from('courses').select('id,code,name,credits,teacher_id,faculty_code').in('id', ids) : none,
+    ids.length ? db.from('class_meetings').select('*').in('course_id', ids).order('day_of_week').order('start_time') : none,
+    ids.length ? db.from('exams').select('*').in('course_id', ids).order('exam_date').order('start_time') : none,
+    db.from('grades').select('course_id,semester,score,published').eq('student_id', personId),
+    db.from('attendance').select('course_id,on_date,status').eq('student_id', personId).order('on_date', { ascending: false }),
+  ]);
+  const teacherIds = [...new Set((crs || []).map((c) => c.teacher_id).filter(Boolean))];
+  const { data: tch } = teacherIds.length ? await db.from('persons').select('id,full_name').in('id', teacherIds) : none;
+  return {
+    enrollments: enr || [], courses: new Map((crs || []).map((c) => [c.id, c])), meetings: meets || [], exams: exs || [],
+    grades: grades || [], attendance: att || [], teachers: new Map((tch || []).map((t) => [t.id, t.full_name])),
+  };
+}
+
 export const saveGrade = (row) => db.from('grades').upsert(row);
 export const recordAttendance = (row) => db.from('attendance').insert(row);

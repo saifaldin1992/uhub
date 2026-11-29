@@ -9,7 +9,7 @@ import { platformNotes } from '../auth/login.js';
 import { state, adminOf, roleName } from '../../core/state.js';
 import { fmtDate, daysUntil } from '../../core/ui.js';
 
-function restrictionBanner() {
+export function restrictionBanner() {
   const r = state.me.restriction;
   if (r?.level !== 'limited') return '';
   const denied = (r.denied || []).map((c) => CAP_NAMES[c] || esc(c)).join('، ');
@@ -31,14 +31,14 @@ async function subscriptionCard() {
     <p class="small muted">الحد الأقصى: ${plan?.max_students ?? 'غير محدود'} طالب، ${plan?.max_teachers ?? 'غير محدود'} مدرّس.</p></div>`;
 }
 
-async function noticeCards() {
+export async function noticeCards() {
   const { data } = await notices(5, 'title,body,created_at');
   return (data || []).map((n) => `<div class="card notice"><b>${esc(n.title)}</b>
     <p class="small pre">${esc(n.body)}</p><span class="small muted id">${esc(fmtDate(n.created_at))}</span></div>`).join('');
 }
 
 /** Announcements from the person's own institution (row level security returns only those meant for them). */
-async function institutionAnnouncements() {
+export async function institutionAnnouncements() {
   const code = state.me.student?.institution_code || state.me.teacher?.institution_code;
   if (!code) return '';
   const { data } = await announcements(code, 10);

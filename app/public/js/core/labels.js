@@ -45,6 +45,7 @@ export const TEACHER_PERMS = {
   grades: 'إدخال العلامات', attendance: 'تسجيل الغياب', assignments: 'الواجبات', announcements: 'الإعلانات', exams: 'الامتحانات',
 };
 export const STUDENT_CAPS = { view_grades: 'عرض العلامات', edit_profile: 'تعديل البيانات', report: 'الإبلاغ' };
+export const ATTENDANCE = { present: 'حاضر', absent: 'غائب', excused: 'بعذر' };
 export const AUDIENCES = { all: 'الجميع', students: 'الطلاب', teachers: 'المدرّسون' };
 
 /** Institution-level events shown in the institution log. */

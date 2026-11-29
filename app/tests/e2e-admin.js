@@ -27,7 +27,12 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await nav.loaded(page);
     return { ctx, page, errs };
   }
-  const act = async (page, part, click) => { const [r] = await Promise.all([waitFor(page, part), page.click(click)]); await nav.loaded(page); return r; };
+  // after a save the screen re-renders: give it a moment to start, then wait until it has finished loading
+  const act = async (page, part, click) => {
+    const [r] = await Promise.all([waitFor(page, part), page.click(click)]);
+    await page.waitForTimeout(400); await nav.loaded(page);
+    return r;
+  };
 
   let newStudent;
   { const { ctx, page, errs } = await login(ADMIN, PW.admin);
