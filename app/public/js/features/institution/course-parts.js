@@ -40,15 +40,24 @@ export function examsCard(list) {
     <button class="mt-2" id="xAdd">إضافة امتحان</button></div>`;
 }
 
-export function enrollmentsCard(list, people) {
+/** Term picker: the defined academic terms (current one selected), or a free code when none are defined yet. */
+function termField(terms) {
+  if (!terms.length) return `<input id="eSem" dir="ltr" value="${currentSemester()}">`;
+  const current = terms.find((t) => t.is_current) || terms[0];
+  return `<select id="eSem">${options(Object.fromEntries(terms.map((t) => [t.code, `${t.name} (${t.code})`])), current.code)}</select>`;
+}
+
+export function enrollmentsCard(list, people, terms = []) {
+  const termName = new Map(terms.map((t) => [t.code, t.name]));
   const rows = list.map((e) => {
     const p = people.get(e.student_id);
     return `<tr><td>${esc(p?.full_name || '—')}<br><span class="small muted id">${fmtId(p?.uid)}</span></td>
-      <td class="id">${esc(e.semester)}</td><td><button class="ghost" data-unenroll="${e.student_id}|${esc(e.semester)}">إزالة</button></td></tr>`;
+      <td>${esc(termName.get(e.semester) || '')} <span class="id small muted">${esc(e.semester)}</span></td>
+      <td><button class="ghost" data-unenroll="${e.student_id}|${esc(e.semester)}">إزالة</button></td></tr>`;
   });
-  return `<div class="card"><h3>الطلاب المسجلون (${list.length})</h3>${table(['الطالب', 'الفصل', ''], rows)}
+  return `<div class="card"><h3>الطلاب المسجلون (${list.length})</h3>${table(['الطالب', 'الفترة', ''], rows)}
     <div class="grid form mt-2">
       <div><label for="eUid">الرقم الموحد للطالب</label><input id="eUid" inputmode="numeric" dir="ltr"></div>
-      <div><label for="eSem">الفصل</label><input id="eSem" dir="ltr" value="${currentSemester()}"></div></div>
+      <div><label for="eSem">الفترة الدراسية</label>${termField(terms)}</div></div>
     <button class="mt-2" id="eAdd">تسجيل الطالب</button></div>`;
 }

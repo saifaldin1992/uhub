@@ -1,5 +1,5 @@
 // Institution admin: one teacher — permissions (raise or lower), courses, account, restriction.
-import { member, setTeacherPermissions } from '../../data/members.js';
+import { member, setTeacherPermissions, changePosition } from '../../data/members.js';
 import { faculties, courses, departments, setTeacherDepartment } from '../../data/structure.js';
 import { $, esc, qsa, onData } from '../../core/dom.js';
 import { TEACHER_PERMS } from '../../core/labels.js';
@@ -20,6 +20,11 @@ const deptCard = (t, depts) => `<div class="card"><h3>القسم</h3><div class=
   <select id="tDept">${options({ '': '— بدون قسم —', ...Object.fromEntries(depts.map((d) => [d.id, d.name])) }, t.department_id || '')}</select>
   <button class="ghost" id="tDeptSave">حفظ القسم</button></div></div>`;
 
+const positionCard = (n) => `<div class="card"><h3>الموقع الوظيفي</h3>
+  <p class="small muted">النقل إلى الكادر الإداري يبقي الرقم الموحد نفسه، ويحفظ تاريخه التدريسي في السجل، ويسحب منه العمادة
+    أو رئاسة القسم إن وُجدت. ${n ? `<b class="bad">انقل مقرراته (${n}) إلى مدرّس آخر أولاً.</b>` : ''}</p>
+  <button class="ghost" id="toStaff" ${n ? 'disabled' : ''}>نقل إلى الكادر الإداري</button></div>`;
+
 const coursesCard = (list) => `<div class="card"><h3>المقررات المسندة</h3>${table(['الرمز', 'المقرر', ''],
   list.map((c) => `<tr><td class="id">${esc(c.code)}</td><td>${esc(c.name)}</td>
     <td><button class="ghost" data-opencourse="${c.id}">التفاصيل</button></td></tr>`))}</div>`;
@@ -36,7 +41,7 @@ export async function view() {
     ${parts.header(m.person, `مدرّس · ${esc(fac?.name || m.faculty_code)} · منذ ${esc(m.hire_year)}`)}
     <button class="ghost" id="backList">كل المدرّسين</button><div class="mt-2"></div>
     ${permissionsCard(m)}${deptCard(m, (depts || []).filter((d) => d.faculty_code === m.faculty_code))}
-    ${coursesCard((crs || []).filter((c) => c.teacher_id === id))}
+    ${coursesCard((crs || []).filter((c) => c.teacher_id === id))}${positionCard((crs || []).filter((c) => c.teacher_id === id).length)}
     ${parts.contactCard(m.person)}${parts.passwordCard()}${parts.restrictionCard(m.person, {}, m.denials)}${parts.historyCard(m.log)}`;
 }
 
@@ -45,6 +50,12 @@ export function bind() {
   if (!state.param || !$('permSave')) return;
   parts.bindPersonActions(state.param, adminOf()[0]);
   onData('opencourse', (cid) => navigate('course', cid));
+  $('toStaff').onclick = async (e) => {
+    const btn = e.currentTarget;
+    if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد النقل إلى الكادر الإداري'; btn.className = 'danger'; return; }
+    const { error } = await changePosition(adminOf()[0], state.param, 'staff');
+    if (error) $('memberMsg').innerHTML = errText(error); else navigate('staff');
+  };
   $('tDeptSave').onclick = async () => {
     const { data, error } = await setTeacherDepartment(state.param, $('tDept').value);
     if (error || !data?.length) $('memberMsg').innerHTML = errText(error || { message: 'لم يُحفظ التغيير.' }); else render();

@@ -65,5 +65,9 @@ export const staffList = (code) => rpc('admin_institution_staff', { p_inst: code
 export const setStaffRole = (code, personId, role, on) =>
   rpc('admin_set_staff_role', { p_inst: code, p_person: personId, p_role: role, p_on: on });
 
+/** Moves a person between teaching ('teacher', with a faculty) and administration ('staff'); the number stays. */
+export const changePosition = (code, personId, to, fac) =>
+  rpc('admin_change_position', { p_inst: code, p_person: personId, p_to: to, p_fac: fac || null });
+
 export const resetMemberPassword = (code, personId) =>
   invoke('institution-accounts', { action: 'reset', institution_code: code, person_id: personId });

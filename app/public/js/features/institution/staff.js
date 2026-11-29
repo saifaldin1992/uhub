@@ -1,6 +1,8 @@
 // Institution admin: administrative staff (registration office) — create employees, grant the role to teachers,
 // reset passwords and withdraw the role.
-import { staffList, setStaffRole, teachers, createMember, resetMemberPassword } from '../../data/members.js';
+import { staffList, setStaffRole, teachers, createMember, resetMemberPassword, changePosition } from '../../data/members.js';
+import { faculties } from '../../data/structure.js';
+import { navigate } from '../../app/router.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { adminOf } from '../../core/state.js';
@@ -10,13 +12,17 @@ import { showAccount } from './person-parts.js';
 
 const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة' };
 
+let facOptions = {};
+
 function row(s) {
   const pending = s.must_change_password ? '<br><span class="small muted">بانتظار تغيير كلمة المرور</span>' : '';
   return `<tr><td><b>${esc(s.full_name)}</b><br><span class="small muted id">${fmtId(String(s.uid).trim())}</span>${pending}</td>
     <td class="small">${(s.roles || []).map((r) => ROLE_NAMES[r] || esc(r)).join('، ')}${s.is_teacher ? '<br><span class="pill">مدرّس أيضاً</span>' : ''}</td>
     <td class="small id">${esc(fmtDate(s.since))}</td>
     <td><button class="ghost" data-staffreset="${s.person_id}">إعادة تعيين كلمة المرور</button>
-      <button class="ghost mt-1" data-staffoff="${s.person_id}">سحب الدور</button></td></tr>`;
+      <button class="ghost mt-1" data-staffoff="${s.person_id}">سحب الدور</button>
+      ${s.is_teacher ? '' : `<select class="mt-1" data-posfac="${s.person_id}">${options(facOptions)}</select>
+      <button class="ghost mt-1" data-toteach="${s.person_id}">نقل إلى التدريس</button>`}</td></tr>`;
 }
 
 const createCard = `<div class="card"><h3>إضافة موظف إداري</h3>
@@ -32,7 +38,8 @@ const grantCard = (opts) => `<div class="card"><h3>منح الدور لمدرّ�
 
 export async function view() {
   const code = adminOf()[0];
-  const [{ data, error }, { data: tch }] = await Promise.all([staffList(code), teachers(code)]);
+  const [{ data, error }, { data: tch }, { data: facs }] = await Promise.all([staffList(code), teachers(code), faculties(code)]);
+  facOptions = Object.fromEntries((facs || []).map((f) => [f.code, f.name]));
   if (error) return errText(error);
   const staffIds = new Set((data || []).map((s) => s.person_id));
   const opts = Object.fromEntries((tch || []).filter((t) => !staffIds.has(t.person_id)).map((t) => [t.person_id, t.person.full_name]));
@@ -63,6 +70,10 @@ export function bind() {
     if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد سحب الدور'; btn.className = 'danger mt-1'; return; }
     const { error } = await setStaffRole(code, id, 'registrar', false);
     if (error) fail(error); else render();
+  });
+  onData('toteach', async (id) => {
+    const { error } = await changePosition(code, id, 'teacher', document.querySelector(`[data-posfac="${id}"]`).value);
+    if (error) fail(error); else navigate('teacher', id);
   });
   onData('staffreset', async (id, btn) => {
     btn.disabled = true;

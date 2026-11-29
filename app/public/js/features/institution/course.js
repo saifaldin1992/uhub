@@ -14,8 +14,8 @@ export async function view() {
   const code = officeInst();
   const { data: c } = id ? await st.course(id) : { data: null };
   if (!c) return `${errText({ message: 'اختر مقرراً من القائمة.' })}<button id="backList">المقررات</button>`;
-  const [{ data: tch }, { data: stu }, { data: meets }, { data: exs }, { data: enr }, { data: depts }] = await Promise.all([
-    teachers(code), students(code), st.meetings(id), st.exams(id), st.enrollments(id), st.departments(code),
+  const [{ data: tch }, { data: stu }, { data: meets }, { data: exs }, { data: enr }, { data: depts }, { data: termList }] = await Promise.all([
+    teachers(code), students(code), st.meetings(id), st.exams(id), st.enrollments(id), st.departments(code), st.terms(code),
   ]);
   const deptOpts = { '': '— بدون قسم —', ...Object.fromEntries((depts || []).filter((d) => d.faculty_code === c.faculty_code).map((d) => [d.id, d.name])) };
   studentsByUid = new Map((stu || []).map((s) => [s.person.uid, s.person]));
@@ -23,7 +23,8 @@ export async function view() {
   const tOpts = { '': 'بدون مدرّس', ...Object.fromEntries((tch || []).map((t) => [t.person_id, t.person.full_name])) };
   document.getElementById('pageTitle').textContent = c.name;
   return `<p id="courseMsg" class="small"></p><button class="ghost" id="backList">كل المقررات</button><div class="mt-2"></div>
-    ${parts.infoCard(c, tOpts, deptOpts)}${parts.meetingsCard(meets || [])}${parts.examsCard(exs || [])}${parts.enrollmentsCard(enr || [], people)}`;
+    ${parts.infoCard(c, tOpts, deptOpts)}${parts.meetingsCard(meets || [])}${parts.examsCard(exs || [])}
+    ${parts.enrollmentsCard(enr || [], people, termList || [])}`;
 }
 
 const report = ({ data, error }) => {

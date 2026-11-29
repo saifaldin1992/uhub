@@ -5,11 +5,17 @@ import { settings } from '../../data/platform.js';
 import { esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { state } from '../../core/state.js';
-import { weightedAverage, rating, absenceStats, absenceLevel, pct, ABSENCE_WARN } from '../../core/academic.js';
+import { weightedAverage, rating, absenceStats, absenceLevel, pct, ABSENCE_WARN, gpa, earnedCredits } from '../../core/academic.js';
 import { navigate } from '../../app/router.js';
 import { platformNotes } from '../auth/login.js';
 import { restrictionBanner, institutionAnnouncements, noticeCards } from '../home/home.js';
-import { stat, whenText, upcomingExams, meetingLine, nextTeachingDay, dayLabel } from './parts.js';
+import { stat, whenText, upcomingExams, meetingLine, nextTeachingDay, dayLabel, studySystem } from './parts.js';
+
+/** Credit-hours system: GPA out of 4 with the credits earned so far. */
+function creditStat(graded) {
+  const g = gpa(graded);
+  return stat(g === null ? '—' : g.toFixed(2), `المعدل من 4 · ${earnedCredits(graded)} وحدة منجزة`, '', 'grades');
+}
 
 function hero(s, facultyName) {
   const { person, uid } = state.me;
@@ -48,8 +54,8 @@ function attendanceWarnings(o) {
 
 export async function view() {
   const s = state.me.student;
-  const [o, { data: facs }, platform, ann, notices] = await Promise.all([
-    studentOverview(state.me.person.id), faculties(s.institution_code), settings(), institutionAnnouncements(), noticeCards(),
+  const [o, { data: facs }, platform, ann, notices, { system }] = await Promise.all([
+    studentOverview(state.me.person.id), faculties(s.institution_code), settings(), institutionAnnouncements(), noticeCards(), studySystem(),
   ]);
   const fac = (facs || []).find((f) => f.code === s.faculty_code);
   const graded = o.grades.filter((g) => g.score !== null).map((g) => ({ score: g.score, credits: o.courses.get(g.course_id)?.credits }));
@@ -58,7 +64,7 @@ export async function view() {
   const nextExam = upcomingExams(o.exams)[0];
   return `${platformNotes(platform).maint}${restrictionBanner()}${hero(s, fac?.name || s.faculty_code)}
     <div class="grid">${stat(o.courses.size, 'مقرراتي', '', 'mycourses')}
-      ${stat(avg === null ? '—' : pct(avg), avg === null ? 'المعدل' : `المعدل · ${rating(avg)}`, '', 'grades')}
+      ${system === 'credit' ? creditStat(graded) : stat(avg === null ? '—' : pct(avg), avg === null ? 'المعدل' : `المعدل · ${rating(avg)}`, '', 'grades')}
       ${stat(pct(att.rate), 'نسبة الغياب', absenceLevel(att.rate), 'myattendance')}
       ${stat(nextExam ? whenText(nextExam.exam_date) : '—', 'أقرب امتحان', '', 'exams')}</div>
     ${attendanceWarnings(o)}${todayCard(o)}${examsCard(o)}${ann}${notices}`;

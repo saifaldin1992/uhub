@@ -38,7 +38,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
     await nav.go(page, 'العلامات وكشف الدرجات');
     const grades = await text(page);
-    check(`${mode}: transcript shows the cumulative average and rating`, grades.includes('كشف الدرجات') && grades.includes('المعدل التراكمي'));
+    check(`${mode}: transcript shows the study system, the average and rating`, grades.includes('كشف الدرجات') && grades.includes('النظام الدراسي') && grades.includes('المعدل'));
 
     await nav.go(page, 'الحضور والغياب');
     check(`${mode}: attendance shows the per-course summary and the record`,

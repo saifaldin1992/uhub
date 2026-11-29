@@ -27,3 +27,23 @@ export function absenceStats(records) {
 
 export const absenceLevel = (rate) => (rate >= ABSENCE_DANGER ? 'bad' : rate >= ABSENCE_WARN ? 'warn' : 'ok');
 export const pct = (n) => `${Math.round(n)}%`;
+
+/* ---------- study systems ---------- */
+export const STUDY_SYSTEMS = { annual: 'سنوي', semester: 'فصلي (كورسات)', credit: 'مقررات (ساعات معتمدة)' };
+export const TERM_KINDS = { year: 'سنة دراسية', semester: 'فصل دراسي', summer: 'فصل صيفي' };
+
+/** The study system in force for a faculty: its own setting, otherwise the institution's. */
+export const systemOf = (institutionSystem, facultySystem) => facultySystem || institutionSystem || 'semester';
+export const termWord = (system) => (system === 'annual' ? 'السنة الدراسية' : 'الفصل');
+
+/** Grade points out of 4 for the credit-hours system (default bands; an institution may confirm its own). */
+const POINTS = [[90, 4], [80, 3], [70, 2], [60, 1.5], [50, 1], [0, 0]];
+export const gradePoints = (score) => POINTS.find(([min]) => Number(score) >= min)[1];
+
+/** GPA out of 4 weighted by credits, and the credits of passed courses. rows = [{ score, credits }]. */
+export function gpa(rows) {
+  const graded = rows.filter((r) => r.score !== null && r.score !== undefined);
+  const credits = graded.reduce((a, r) => a + (Number(r.credits) || 0), 0);
+  return credits ? graded.reduce((a, r) => a + gradePoints(r.score) * (Number(r.credits) || 0), 0) / credits : null;
+}
+export const earnedCredits = (rows) => rows.filter((r) => passed(r.score)).reduce((a, r) => a + (Number(r.credits) || 0), 0);

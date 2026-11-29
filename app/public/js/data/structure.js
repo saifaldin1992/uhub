@@ -6,6 +6,15 @@ export const faculties = (code) => db.from('faculties').select('code,name').eq('
 export const saveFaculty = (code, fac, name) => db.from('faculties').upsert({ institution_code: code, code: fac, name }).select();
 export const deleteFaculty = (code, fac) => db.from('faculties').delete().eq('institution_code', code).eq('code', fac).select();
 
+/* study system and academic terms */
+export const institutionInfo = (code) => db.from('institutions').select('code,name,type,study_system').eq('code', code).maybeSingle();
+export const facultySystems = (code) => db.from('faculties').select('code,name,study_system').eq('institution_code', code).order('code');
+export const setStudySystem = (code, fac, system) => rpc('admin_set_study_system', { p_inst: code, p_fac: fac || null, p_system: system || null });
+export const terms = (code) => db.from('academic_terms').select('*').eq('institution_code', code).order('code', { ascending: false });
+export const addTerm = (t) => db.from('academic_terms').insert(t).select();
+export const deleteTerm = (id) => db.from('academic_terms').delete().eq('id', id).select();
+export const setCurrentTerm = (id) => rpc('set_current_term', { p_term: id });
+
 /* departments (inside a faculty) */
 export const departments = (code) => db.from('departments').select('id,faculty_code,name').eq('institution_code', code).order('name');
 export const addDepartment = (code, fac, name) => db.from('departments').insert({ institution_code: code, faculty_code: fac, name }).select();

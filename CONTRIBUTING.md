@@ -46,6 +46,7 @@ npm run test:admin -- <accounts.json> <screens-dir>     # لوحة المؤسس�
 npm run test:student -- <accounts.json> <screens-dir>   # لوحة الطالب (حاسوب وموبايل)
 npm run test:staff -- <accounts.json> <screens-dir>     # لوحة المدرّس والكادر الإداري
 npm run test:leader -- <accounts.json> <screens-dir>    # العميد ورئيس القسم
+npm run test:systems -- <accounts.json> <screens-dir>   # الأنظمة الدراسية والفترات والنقل الوظيفي
 npm run test:owner-ops -- <accounts.json> <screens-dir> # عمليات المالك: المؤسسة، المسؤولون، المدفوعات، الإعدادات
 ```
 الفحص نفسه يعمل تلقائياً على كل Pull Request وفي كل نشر، ويمنع النشر عند المخالفة.

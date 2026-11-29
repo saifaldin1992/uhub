@@ -54,6 +54,9 @@ export const INSTITUTION_ACTIONS = {
   'person.restriction_changed': 'تغيير تقييد', 'person.capability_changed': 'تغيير صلاحية خدمة',
   'teacher.permissions_changed': 'تغيير صلاحيات مدرّس', 'student.profile_viewed': 'اطلاع على ملف طالب',
   'announcement.posted': 'نشر إعلان', 'announcement.deleted': 'حذف إعلان', 'person.appeal_decided': 'قرار اعتراض',
+  'staff.position_changed': 'تغيير الموقع الوظيفي', 'staff.role_changed': 'تغيير دور إداري',
+  'staff.leader_set': 'تعيين عميد أو رئيس قسم', 'course.teacher_assigned': 'تعيين مدرّس مقرر',
+  'institution.study_system_changed': 'تغيير النظام الدراسي', 'institution.current_term_set': 'تحديد الفترة الحالية',
 };
 
 /** Arabic name of any audit event (falls back to the stored code). */

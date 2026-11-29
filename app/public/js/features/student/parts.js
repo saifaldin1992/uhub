@@ -1,8 +1,10 @@
 // Small building blocks shared by the student screens.
+import { institutionInfo, facultySystems, terms } from '../../data/structure.js';
 import { esc } from '../../core/dom.js';
+import { state } from '../../core/state.js';
 import { DAYS } from '../../core/labels.js';
 import { daysUntil } from '../../core/ui.js';
-import { absenceStats, absenceLevel, pct } from '../../core/academic.js';
+import { absenceStats, absenceLevel, pct, systemOf } from '../../core/academic.js';
 
 export const hhmm = (t) => esc(String(t || '').slice(0, 5));
 export const todayIndex = () => new Date().getDay();   // 0 = Sunday, like class_meetings.day_of_week
@@ -43,4 +45,15 @@ export function absenceBar(records) {
   const level = absenceLevel(s.rate);
   return `<div class="progress ${level}" title="${pct(s.rate)}"><span style="width:${Math.min(100, s.rate * 4)}%"></span></div>
     <span class="small ${level === 'ok' ? 'muted' : level}">${s.absent} غياب من ${s.total} · ${pct(s.rate)}</span>`;
+}
+
+/** The study system of the signed-in student's faculty, and a lookup from term code to term name. */
+export async function studySystem() {
+  const s = state.me.student;
+  const [{ data: inst }, { data: facs }, { data: list }] = await Promise.all([
+    institutionInfo(s.institution_code), facultySystems(s.institution_code), terms(s.institution_code),
+  ]);
+  const fac = (facs || []).find((f) => f.code === s.faculty_code);
+  const names = new Map((list || []).map((t) => [t.code, t.name]));
+  return { system: systemOf(inst?.study_system, fac?.study_system), termName: (code) => names.get(code) || code };
 }
