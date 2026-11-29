@@ -17,6 +17,14 @@
   https://uhub-production.uhubwaw.workers.dev .
 - Edge Functions (`supabase/functions/`) follow the same order: staging first, production after approval.
 
+## Code standards (mandatory)
+- Read `docs/architecture.md` and `docs/standards.md` before changing code; the plan is in `docs/roadmap.md`.
+- Small files: max 200 lines per JS/CSS file, 160 chars per line, one responsibility per file, one screen per file
+  in `app/public/js/features/`. `node app/scripts/check-standards.js` enforces this and runs in every deploy.
+- Brand identity lives only in `app/public/brand/` (name, logo, brand colors). No literal colors outside
+  `css/tokens.css` and `brand/theme.css`; no brand name in code.
+- Layers: `core` imports nothing above it; `shell` never imports `app` or `features`.
+
 ## Database changes
 - Every change is a new numbered file in `migrations/`; never edit an applied file.
 - Changes must stay compatible with the previous app version (add first, remove later), so updates do not

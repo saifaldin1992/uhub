@@ -1,0 +1,11 @@
+/* Brand identity: the ONLY place brand colors live. Changing the brand means editing this folder, not the code.
+   System colors (Apple HIG) stay in css/tokens.css. */
+:root {
+  --brand: #ffcc00;                 /* accent used on the wordmark */
+  --brand-ink: #0f172a;             /* dark brand color (logo background) */
+  --avatar-from: #5ac8fa;           /* account avatar gradient */
+  --avatar-to: #007aff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --brand: #ffd60a; }
+}

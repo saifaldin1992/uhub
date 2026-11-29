@@ -1,0 +1,86 @@
+/* Design system tokens — Apple Human Interface Guidelines.
+   Type: Dynamic Type defaults (34 / 28 / 22 / 20 / 17 / 16 / 15 / 13 / 12). Spacing: 8 pt grid. Touch targets: 44 pt.
+   This file and brand/theme.css are the only places where literal colors are allowed. */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* backgrounds (grouped style) */
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --card-2: #f2f2f7;
+  --bar: rgba(249, 249, 249, 0.78);
+  --sidebar-bg: rgba(246, 246, 248, 0.92);
+  --scrim: rgba(0, 0, 0, 0.32);
+
+  /* labels and fills */
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.6);
+  --label-3: rgba(60, 60, 67, 0.3);
+  --sep: rgba(60, 60, 67, 0.29);
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill-2: rgba(120, 120, 128, 0.2);
+
+  /* system colors */
+  --tint: #007aff;
+  --on-tint: #ffffff;
+  --red: #ff3b30;
+  --green: #34c759;
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --pink: #ff2d55;
+  --indigo: #5856d6;
+  --gray: #8e8e93;
+  --tint-soft: color-mix(in srgb, var(--tint) 12%, transparent);
+
+  /* metrics */
+  --radius: 12px;
+  --radius-sm: 10px;
+  --nav-h: 52px;
+  --sidebar-w: 300px;
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 24px;
+
+  /* elevation and motion */
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.18);
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --card-2: #2c2c2e;
+    --bar: rgba(22, 22, 24, 0.78);
+    --sidebar-bg: rgba(28, 28, 30, 0.94);
+    --label: #ffffff;
+    --label-2: rgba(235, 235, 245, 0.6);
+    --label-3: rgba(235, 235, 245, 0.3);
+    --sep: rgba(84, 84, 88, 0.6);
+    --fill: rgba(118, 118, 128, 0.24);
+    --fill-2: rgba(118, 118, 128, 0.32);
+    --tint: #0a84ff;
+    --red: #ff453a;
+    --green: #30d158;
+    --orange: #ff9f0a;
+    --yellow: #ffd60a;
+    --pink: #ff375f;
+    --indigo: #5e5ce6;
+    --tint-soft: color-mix(in srgb, var(--tint) 18%, transparent);
+    --shadow: none;
+    --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* icon tones used by the side menu */
+.tone-blue { background: var(--tint); }
+.tone-green { background: var(--green); }
+.tone-orange { background: var(--orange); }
+.tone-pink { background: var(--pink); }
+.tone-indigo { background: var(--indigo); }
+.tone-gray { background: var(--gray); }
+.tone-red { background: var(--red); }

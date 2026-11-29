@@ -1,0 +1,51 @@
+/* Page content: layout, grouped cards, statistics, tables, pills. */
+main { max-width: 1080px; margin: 0 auto; padding: 16px 16px calc(env(safe-area-inset-bottom) + 40px); }
+.large-title { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; margin: 4px 4px 16px; }
+
+/* cards = inset grouped sections */
+.card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.card h3 { font-size: 20px; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.02em; }
+.card .title-sm { font-size: 19px; }
+.narrow { max-width: 420px; margin: 48px auto; }
+.narrow.wide { max-width: 520px; }
+.notice { background: color-mix(in srgb, var(--yellow) 16%, var(--card)); }
+.row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.bullets { margin: 0; padding-inline-start: 18px; }
+
+/* statistics */
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 20px; }
+.grid.form { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 0; }
+.grid > .card { margin-bottom: 0; }
+.stat { text-align: start; padding: 14px 16px; }
+.stat .n { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13px; color: var(--label-2); margin-top: 2px; }
+
+/* tables in grouped style */
+.table-wrap { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th {
+  font-size: 13px; font-weight: 600; color: var(--label-2); text-align: start;
+  padding: 8px; border-bottom: 0.5px solid var(--sep); white-space: nowrap;
+}
+td { padding: 10px 8px; border-bottom: 0.5px solid var(--sep); text-align: start; vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td input, td select { font-size: 15px; min-height: 36px; padding: 6px 10px; }
+td button { font-size: 15px; min-height: 36px; padding: 6px 14px; }
+td input[type="checkbox"] { width: 22px; min-height: 22px; }
+
+/* status pills */
+.pill {
+  display: inline-block; padding: 2px 10px; border-radius: 99px;
+  font-size: 13px; font-weight: 600; background: var(--fill); color: var(--label);
+}
+.pill.ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+.pill.bad { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+
+@media (min-width: 1024px) {
+  main { padding-top: 24px; }
+  .large-title { margin-top: 8px; }
+}
+@media (max-width: 560px) {
+  table { font-size: 14px; }
+  td, th { padding: 8px 6px; }
+}

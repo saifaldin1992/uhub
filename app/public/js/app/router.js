@@ -1,0 +1,39 @@
+// Renders the current screen inside the shell.
+import { main } from '../core/dom.js';
+import { state } from '../core/state.js';
+import { pageTitle } from '../core/brand.js';
+import { LOADING, errText } from '../core/ui.js';
+import { allViews } from '../shell/menu.js';
+import { setShell, isDesktop, closeDrawer } from '../shell/drawer.js';
+import { renderSidebar } from '../shell/sidebar.js';
+import { loadNotifications } from '../shell/notifications.js';
+import { SCREENS } from './registry.js';
+
+export async function render() {
+  const views = allViews();
+  if (!views.some((v) => v.view === state.view)) state.view = views[0].view;
+  const current = views.find((v) => v.view === state.view);
+  if (current.group) state.openGroup = state.openGroup ?? current.group;
+
+  setShell(true);
+  renderSidebar();
+  document.getElementById('pageTitle').textContent = current.label;
+  document.title = pageTitle(current.label);
+  loadNotifications();
+
+  const screen = SCREENS[state.view];
+  main.innerHTML = LOADING;
+  try {
+    main.innerHTML = await screen.view();
+    screen.bind?.();
+  } catch (e) {
+    main.innerHTML = errText(e);
+  }
+}
+
+export function navigate(view) {
+  state.view = view;
+  if (!isDesktop()) closeDrawer();
+  render();
+  window.scrollTo(0, 0);
+}

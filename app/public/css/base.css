@@ -1,0 +1,84 @@
+/* Base elements, text styles and form controls. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--label);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+hr { border: 0; border-top: 0.5px solid var(--sep); margin: var(--space-3) 0; }
+.hidden, [hidden] { display: none !important; }
+
+/* text styles */
+.muted { color: var(--label-2); }
+.small { font-size: 13px; }
+.ok { color: var(--green); }
+.bad { color: var(--red); }
+.center { text-align: center; }
+.pre { white-space: pre-line; }
+.id {
+  font-family: var(--font-mono);
+  direction: ltr;
+  unicode-bidi: isolate;
+  letter-spacing: 0.02em;
+  font-size: 0.94em;
+}
+
+/* spacing and width utilities (8 pt grid) */
+.mt-1 { margin-top: var(--space-1); }
+.mt-2 { margin-top: var(--space-2); }
+.w-full { width: 100%; }
+.w-s { width: 96px; }
+.w-m { width: 120px; }
+.w-l { width: 140px; }
+.sr-trap { position: absolute; inset-inline-start: -9999px; }
+
+/* buttons */
+button {
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--tint);
+  color: var(--on-tint);
+  transition: opacity 0.15s, background 0.2s;
+}
+button:hover { opacity: 0.88; }
+button:active { opacity: 0.7; }
+button:disabled { opacity: 0.4; cursor: default; }
+button.ghost { background: var(--tint-soft); color: var(--tint); }
+button.danger { background: var(--red); color: var(--on-tint); }
+:is(button, .nav-item, .nav-sub, .account, input, select, textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tint) 50%, transparent);
+  outline-offset: 2px;
+}
+
+/* inputs */
+label { display: block; font-size: 13px; color: var(--label-2); margin: 14px 4px 6px; }
+input, select, textarea {
+  font: inherit;
+  font-size: 17px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  color: var(--label);
+}
+input::placeholder, textarea::placeholder { color: var(--label-3); }
+input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; accent-color: var(--tint); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

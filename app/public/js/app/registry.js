@@ -1,0 +1,23 @@
+// Every screen that can appear in the side menu. Each module exports view() → HTML and an optional bind().
+import * as home from '../features/home/home.js';
+import * as schedule from '../features/study/schedule.js';
+import * as exams from '../features/study/exams.js';
+import * as grades from '../features/study/grades.js';
+import * as courses from '../features/teaching/courses.js';
+import * as people from '../features/admin/people.js';
+import * as appeals from '../features/admin/appeals.js';
+import * as owner from '../features/owner/dashboard.js';
+import * as institutions from '../features/owner/institutions.js';
+import * as requests from '../features/owner/requests.js';
+import * as subscriptions from '../features/owner/subscriptions.js';
+import * as plans from '../features/owner/plans.js';
+import * as notices from '../features/owner/notices.js';
+import * as platformlog from '../features/owner/platform-log.js';
+import * as profile from '../features/account/profile.js';
+import * as password from '../features/account/password.js';
+
+export const SCREENS = {
+  home, schedule, exams, grades, courses, people, appeals,
+  owner, institutions, requests, subscriptions, plans, notices, platformlog,
+  profile, password,
+};

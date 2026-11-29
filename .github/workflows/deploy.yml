@@ -64,6 +64,8 @@ jobs:
             exit 1
           fi
           echo "Cloudflare token is valid and active."
+      - name: Check code standards (docs/standards.md)
+        run: node scripts/check-standards.js
       - run: npm ci
       - run: npm run build:vendor
       - name: Validate (dry run)
@@ -80,5 +82,7 @@ jobs:
             [ "$i" = 6 ] && { echo "::error::Health check failed at $URL/api/health"; exit 1; }
             sleep 10
           done
-          curl -fsS "$URL/" | grep -q '<title>uhub</title>' && echo "page OK"
+          curl -fsS "$URL/" | grep -q 'src="/js/main.js"' || { echo "::error::The app page did not load at $URL"; exit 1; }
+          curl -fsS "$URL/brand/brand.json" | grep -q '"name"' || { echo "::error::brand/brand.json is missing at $URL"; exit 1; }
+          echo "page OK"
           echo "### Deployed $TARGET: $URL" >> "$GITHUB_STEP_SUMMARY"

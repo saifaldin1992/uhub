@@ -1,0 +1,35 @@
+// Arabic labels for codes stored in the database.
+export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+export const CAP_NAMES = {
+  view_grades: 'عرض العلامات', edit_profile: 'تعديل البيانات', report: 'الإبلاغ',
+  grades: 'إدخال العلامات', attendance: 'تسجيل الغياب', assignments: 'الواجبات',
+  announcements: 'الإعلانات', exams: 'الامتحانات',
+};
+
+export const LEVELS = { normal: 'عادي', limited: 'مقيّد', blocked: 'محظور' };
+
+export const GOV_NAMES = {
+  '01': 'بغداد', '02': 'البصرة', '03': 'نينوى', '04': 'الأنبار', '05': 'بابل',
+  '06': 'كربلاء', '07': 'واسط', '08': 'صلاح الدين', '09': 'ديالى', '10': 'كركوك',
+  '11': 'ميسان', '12': 'ذي قار', '13': 'المثنى', '14': 'القادسية', '15': 'النجف',
+  '16': 'أربيل', '17': 'السليمانية', '18': 'دهوك', '19': 'حلبجة',
+};
+
+export const TYPE_NAMES = { university: 'جامعة', institute: 'معهد', college: 'كلية', school: 'مدرسة' };
+export const STATUS_NAMES = { active: 'نشطة', restricted: 'مقيّدة', suspended: 'معطّلة' };
+export const SUB_STATUS = { trial: 'تجريبي', active: 'فعّال', past_due: 'دفعة متأخرة', cancelled: 'ملغى' };
+export const APPEAL_STATUS = { pending: 'قيد المراجعة', accepted: 'مقبول', rejected: 'مرفوض' };
+
+export const AUDIT_ACTIONS = {
+  'institution.subscription_changed': 'تعديل اشتراك',
+  'institution.updated': 'تعديل بيانات مؤسسة',
+  'platform.plan_changed': 'تعديل خطة',
+  'platform.notice_posted': 'نشر إشعار',
+  'institution.request_approved': 'قبول طلب انضمام',
+  'institution.request_rejected': 'رفض طلب انضمام',
+  'institution.created': 'إنشاء مؤسسة',
+  'institution.status_changed': 'تغيير حالة مؤسسة',
+  'institution.admin_created': 'إنشاء مسؤول مؤسسة',
+  'import.load': 'استيراد بيانات',
+};
