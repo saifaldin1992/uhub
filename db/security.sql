@@ -103,6 +103,10 @@ end $$;
 -- ============================================================
 -- 4. policies
 -- ============================================================
+-- remove legacy policies from schema.sql (they compared persons.id with auth.uid())
+drop policy if exists student_reads_own_grades on grades;
+drop policy if exists student_reads_own_person on persons;
+
 -- institutions
 create policy inst_select on institutions for select using (is_platform_owner() or member_institution(code));
 create policy inst_write  on institutions for all using (is_platform_owner()) with check (is_platform_owner());
