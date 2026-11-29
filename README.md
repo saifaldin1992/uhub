@@ -31,4 +31,4 @@
 ## النشر
 - كل تحديث على `main` يمس `app/` يُنشر تلقائياً إلى **التجربة** (`uhub-staging`).
 - **الإنتاج** يُنشر يدوياً فقط: Actions ← Deploy ← Run workflow ← target: production.
-- يحتاج سرّين في المستودع: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.
+- يحتاج سراً واحداً في المستودع: `CLOUDFLARE_API_TOKEN` (معرّف الحساب موجود في `app/wrangler.toml`).
