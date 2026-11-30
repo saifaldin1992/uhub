@@ -28,7 +28,7 @@ erDiagram
 | البرومت | الجدول | أهم الحقول | قيود |
 |---|---|---|---|
 | Person | `persons` (موجود) + `person_photos` (جديد) | الصورة: مسار التخزين الخاص، تاريخ الاعتماد، من اعتمدها | صورة معتمدة واحدة حالية لكل شخص؛ التاريخ محفوظ |
-| UniversityCard | `cards` | `card_number` (18: المؤسسة 7 + السنة 4 + 9 + تسلسل 5 + Damm — C2)، `issue_no` (1،2،3…)، `person_id`، `record_id`، `kinds[]` (printed/nfc/digital)، `status`، `issued_on`، `expires_on`، `replaces_card_id`، `template_id`، `snapshot jsonb` (ما طُبع)، `issued_by` | فريد: رقم البطاقة؛ بطاقة فعالة واحدة لكل (شخص، سجل) ما لم تسمح الإعدادات (C4) |
+| UniversityCard | `cards` | `card_number` (تسلسل المؤسسة: بادئة + رقم بعدد خانات تحدده المؤسسة — C2)، `issue_no` (1،2،3…)، `person_id`، `record_id`، `kinds[]` (printed/nfc/digital)، `status`، `issued_on`، `expires_on`، `replaces_card_id`، `template_id`، `snapshot jsonb` (ما طُبع)، `issued_by` | فريد: (المؤسسة، رقم البطاقة)؛ بطاقة فعالة واحدة لكل (شخص، سجل) ما لم تسمح الإعدادات (C4) |
 | CardCredential | `card_credentials` | `card_id`، `kind` nfc/digital، `nfc_uid_hash` + آخر 4 أرقام للعرض، `token_version`، `status`، `bound_at`، `revoked_at` | فريد: معرّف NFC فعال واحد في المؤسسة؛ المعرّف الخام لا يُعرض |
 | DigitalCard | ضمن `card_credentials` (kind = digital) | `token_version` يتغير عند الإبطال فتبطل كل الرموز السابقة | الرمز نفسه لا يُخزَّن؛ يُوقَّع عند الطلب |
 | CardIssuanceHistory | `card_events` | `card_id`، `from_status`، `to_status`، `event`، `reason_code`، `note`، `by`، `at` | إضافة فقط — لا تعديل ولا حذف |
@@ -39,6 +39,7 @@ erDiagram
 | AccessEvent | `access_events` | `device_id`، `point_id`، `card_id`، `person_id`، `at`، `direction` (in/out/unknown)، `result`، `deny_reason`، `device_event_id` | فريد (`device_id`, `device_event_id`) لمنع التكرار؛ احتفاظ C5 |
 | Device | `devices` | النوع (قارئ، وحدة أبواب، وحدة مصاعد)، المزوّد، `adapter`، `token_hash`، `last_seen` | |
 | DeviceSyncLog | `device_sync` | لكل جهاز وتغيير: الحالة (queued/sent/acked/failed)، المحاولات، الخطأ | |
+| (إعدادات) | `card_settings` | `institution_code`، `prefix`، `start_no`، `digits`، `last_no`، `allow_two_active` (C4) | صف واحد لكل مؤسسة؛ `last_no` لا ينقص |
 | AuditLog | `audit_events` (موجود) | يُعاد استعماله: المشغلات نفسها تسجل كل جدول جديد | لا يُعدَّل |
 
 ## 3.2 قواعد تمنع الأخطاء في القاعدة نفسها
