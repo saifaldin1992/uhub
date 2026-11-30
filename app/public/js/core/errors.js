@@ -13,6 +13,18 @@ const KNOWN = [
   [/must be an active governorate/, 'اختر محافظة فعّالة (01–18). رمز حلبجة 19 محجوز وغير مفعّل.'],
   [/the English name: 3 to 120/, 'الاسم بالإنجليزية: من 3 إلى 120 حرفاً إنجليزياً، ويُسمح بالمسافة والنقطة والفاصلة العليا والشَّرطة.'],
   [/upload the photo first|row-level security/, 'تعذّر حفظ الصورة: لا تملك صلاحية تعديل ملف هذا الشخص، أو لم يكتمل الرفع.'],
+  [/already has an open card/, 'لهذا السجل بطاقة مفتوحة: استبدلها بدل إصدار بطاقة جديدة.'],
+  [/no approved photo/, 'لا توجد صورة معتمدة: أضفها في ملف الشخص أولاً.'],
+  [/English name is missing/, 'الاسم بالإنجليزية ناقص: أضفه في ملف الشخص أولاً.'],
+  [/a card is issued only for an active record/, 'السجل غير نشط: تُصدر البطاقة وتُفعَّل لسجل نشط فقط.'],
+  [/a closed card stays closed/, 'البطاقة مغلقة (مفقودة أو ملغاة أو منتهية أو مستبدلة) ولا تعود فعالة؛ أصدر بطاقة بديلة.'],
+  [/already replaced or cancelled/, 'استُبدلت هذه البطاقة أو أُلغيت من قبل.'],
+  [/give the reason/, 'اكتب السبب.'],
+  [/this change does not apply to the card/, 'هذا التغيير لا ينطبق على حالة البطاقة الحالية.'],
+  [/prefix and the number of digits are fixed/, 'صدرت بطاقات: البادئة وعدد الخانات ثابتان.'],
+  [/can only move forward/, 'صدرت بطاقات: الرقم التالي يُرفع فقط ولا يُعاد رقم مستخدم.'],
+  [/start number has more digits/, 'رقم البداية أطول من عدد الخانات المحدد.'],
+  [/card numbers of this institution are exhausted/, 'انتهت أرقام البطاقات بعدد الخانات الحالي.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

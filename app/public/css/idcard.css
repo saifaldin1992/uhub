@@ -1,0 +1,24 @@
+/* The university card (85.6 × 54 mm). Colours come from the tokens, so each institution's brand applies. */
+.idcards { display: flex; flex-wrap: wrap; gap: 12px; }
+.idcard { width: 85.6mm; height: 54mm; border-radius: 3.2mm; background: var(--card); color: var(--label);
+  border: 0.3mm solid var(--sep); overflow: hidden; display: flex; flex-direction: column; font-size: 2.6mm; box-sizing: border-box; }
+.idc-band { background: var(--tint); color: var(--on-tint); display: flex; justify-content: space-between; align-items: center;
+  padding: 1.6mm 3mm; font-size: 2.8mm; }
+.idc-body { display: flex; gap: 3mm; padding: 2.5mm 3mm; flex: 1; min-height: 0; }
+.idc-photo { width: 21mm; height: 28mm; border-radius: 1.5mm; overflow: hidden; background: var(--fill); flex: none;
+  display: flex; align-items: center; justify-content: center; }
+.idc-photo img { width: 100%; height: 100%; object-fit: cover; }
+.idc-fields { display: flex; flex-direction: column; gap: 0.8mm; min-width: 0; }
+.idc-name { font-weight: 700; font-size: 3.2mm; }
+.idc-name-en, .idc-unit, .idc-role { color: var(--label-2); }
+.idc-no { font-family: var(--font-mono); font-size: 3.4mm; font-weight: 700; margin-top: auto; }
+.idc-foot { border-top: 0.2mm solid var(--sep); padding: 1.2mm 3mm; font-size: 2.2mm; color: var(--label-2); }
+.idcard.back { padding: 3mm; gap: 1.5mm; font-size: 2.3mm; }
+.idcard.back p { margin: 0; color: var(--label-2); }
+.idc-cardno { display: flex; flex-direction: column; gap: 0.6mm; }
+.idc-cardno b { font-family: var(--font-mono); font-size: 4.2mm; }
+.idc-meta { margin-top: auto; color: var(--label-3); }
+@media print {
+  .idcard { break-inside: avoid; border-color: var(--label-3); }
+  .idcards { gap: 6mm; }
+}

@@ -1,5 +1,5 @@
 // Side-menu structure per role. A group has `children` (an accordion submenu); a leaf has `view`.
-import { state, adminOf, registrarOf, hrOf, auditorOf, isOwner, leadScope } from '../core/state.js';
+import { state, adminOf, registrarOf, hrOf, auditorOf, cardsOf, isOwner, leadScope } from '../core/state.js';
 
 const OWNER_MENU = [
   { view: 'owner', label: 'لوحة المالك', icon: 'gauge', tone: 'blue' },
@@ -45,7 +45,13 @@ const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'pe
 const HR = { id: 'hrgroup', label: 'الموارد البشرية', icon: 'people', tone: 'green',
   children: [['recnumbers', 'إدارة الأرقام'], ['reports', 'الإحصائيات والتقارير']] };
 const AUDIT = { id: 'auditgroup', label: 'التدقيق', icon: 'list', tone: 'gray',
-  children: [['recnumbers', 'الأرقام الصادرة'], ['audit', 'سجل التدقيق'], ['reports', 'الإحصائيات والتقارير']] };
+  children: [['recnumbers', 'الأرقام الصادرة'], ['audit', 'سجل التدقيق'], ['reports', 'الإحصائيات والتقارير'], ['cardlog', 'سجل البطاقات']] };
+// identity cards (docs/cards): the card office; the admin also sets the numbering
+const cardsGroup = (admin) => ({ id: 'cardsgroup', label: 'الهويات والبطاقات', icon: 'person', tone: 'indigo',
+  children: [['cards', 'لوحة البطاقات'], ['cardsearch', 'إصدار البطاقات'], ['cardlist', 'كل البطاقات'], ['cardlog', 'سجل البطاقات'],
+    ...(admin ? [['cardsettings', 'إعدادات البطاقات']] : [])] });
+const CARDS_HIDDEN = [{ view: 'cardperson', label: 'ملف البطاقات', group: 'cardsgroup' },
+  { view: 'cardprint', label: 'طباعة البطاقة', group: 'cardsgroup' }];
 const OFFICE_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'office' },
   { view: 'course', label: 'تفاصيل المقرر', group: 'office' },
@@ -94,6 +100,7 @@ export function menuFor() {
   if (office()) m.push(OFFICE);
   if (!adminOf().length && hrOf().length) m.push(HR);
   if (!adminOf().length && auditorOf().length) m.push(AUDIT);
+  if (adminOf().length || cardsOf().length) m.splice(m.length, 0, cardsGroup(adminOf().length > 0));
   m.push(ACCOUNT);
   return m;
 }
@@ -109,4 +116,5 @@ export const allViews = () => [
   ...(state.me?.teacher ? TEACH_HIDDEN : []),
   ...(leadScope() ? LEAD_HIDDEN : []),
   ...(!adminOf().length && hrOf().length ? HR_HIDDEN : []),
+  ...(adminOf().length || cardsOf().length ? CARDS_HIDDEN : []),
 ];

@@ -23,9 +23,10 @@ export const isAdmin = () => adminOf().length > 0;
 const roleOf = (role) => (state.me?.roles || []).filter((r) => r.role === role && r.scope_type === 'university').map((r) => r.scope_code.trim());
 export const hrOf = () => roleOf('hr');
 export const auditorOf = () => roleOf('auditor');
+export const cardsOf = () => roleOf('card_officer');
 
 /** The institution whose office screens the person uses (admin first, then registration office). */
-export const officeInst = () => adminOf()[0] || registrarOf()[0] || hrOf()[0] || auditorOf()[0];
+export const officeInst = () => adminOf()[0] || registrarOf()[0] || hrOf()[0] || auditorOf()[0] || cardsOf()[0];
 
 /** The leadership post on screen: { role, inst, fac, dept, title } or null. */
 export function leadScope() {
@@ -46,6 +47,7 @@ export function roleName() {
   if (registrarOf().length && !me?.teacher) return 'موظف إداري';
   if (hrOf().length && !me?.teacher) return 'الموارد البشرية';
   if (auditorOf().length && !me?.teacher) return 'مدقق';
+  if (cardsOf().length && !me?.teacher) return 'الهويات والبطاقات';
   if (leadScope()) return leadScope().dept ? 'رئيس قسم' : 'عميد كلية';
   if (me?.teacher) return 'مدرّس';
   if (me?.student) return 'طالب';

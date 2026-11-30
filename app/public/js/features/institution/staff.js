@@ -11,7 +11,7 @@ import { render } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 import { duplicateGate } from './duplicates.js';
 
-const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة', hr: 'الموارد البشرية', auditor: 'المدقق' };
+const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة', hr: 'الموارد البشرية', auditor: 'المدقق', card_officer: 'الهويات والبطاقات' };
 
 let facOptions = {};
 

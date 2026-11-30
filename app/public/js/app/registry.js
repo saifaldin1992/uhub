@@ -65,6 +65,13 @@ import * as recnumbers from '../features/institution/numbers.js';
 import * as audit from '../features/institution/audit.js';
 import * as employee from '../features/institution/employee.js';
 import * as reports from '../features/institution/reports.js';
+import * as cards from '../features/cards/dashboard.js';
+import * as cardsearch from '../features/cards/search.js';
+import * as cardperson from '../features/cards/person.js';
+import * as cardprint from '../features/cards/print.js';
+import * as cardlist from '../features/cards/list.js';
+import * as cardlog from '../features/cards/log.js';
+import * as cardsettings from '../features/cards/settings.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -75,4 +82,5 @@ export const SCREENS = {
   invoice, profile, password, mfa, appearance,
   myrequests, discipline, clearance, actions, advisor, fees, progress, expected, myassign, srequests, advisees,
   instnumbers, instcard, recnumbers, audit, employee, reports,
+  cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings,
 };

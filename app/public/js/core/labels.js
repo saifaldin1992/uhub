@@ -92,3 +92,11 @@ export const CHANNELS = { central: 'قبول مركزي', parallel: 'تعليم 
   transfer_in: 'انتقال وارد', other: 'أخرى' };
 export const RANKS = { '': '—', assistant_lecturer: 'مدرس مساعد', lecturer: 'مدرس', assistant_professor: 'أستاذ مساعد', professor: 'أستاذ' };
 export const CONTRACTS = { permanent: 'ملاك دائم', contract: 'عقد', external: 'محاضر خارجي', secondment: 'تنسيب' };
+
+/* university cards (docs/cards) */
+export const CARD_STATUS = { pending: 'قيد الإصدار', active: 'فعالة', suspended: 'موقوفة مؤقتاً', lost: 'مفقودة', cancelled: 'ملغاة',
+  expired: 'منتهية', replaced: 'مستبدلة' };
+export const CARD_TONE = { pending: 'warn', active: 'ok', suspended: 'warn', lost: 'bad', cancelled: 'bad', expired: '', replaced: '' };
+export const CARD_KINDS = { printed: 'مطبوعة', nfc: 'NFC', digital: 'رقمية' };
+export const CARD_EVENTS = { ISSUED: 'إصدار', ACTIVATED: 'تفعيل', SUSPENDED: 'إيقاف مؤقت', RESUMED: 'إعادة تفعيل', LOST: 'إبلاغ فقدان',
+  CANCELLED: 'إلغاء', EXPIRED: 'انتهاء', REPLACED: 'استبدال', RENEWED: 'تجديد', AUTO_SUSPENDED: 'إيقاف تلقائي (انتهاء السجل)' };
