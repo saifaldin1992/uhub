@@ -52,7 +52,7 @@ const cardsGroup = (admin) => ({ id: 'cardsgroup', label: 'الهويات وال
     ...(admin ? [['cardsettings', 'إعدادات البطاقات']] : [])] });
 // access control: zones, devices, policies, exceptions, events (the admin edits; the card office registers exceptions)
 const ACCESS = { id: 'accessgroup', label: 'الدخول والأجهزة', icon: 'list', tone: 'green',
-  children: [['accesszones', 'المناطق ونقاط الوصول'], ['accesspolicies', 'سياسات الدخول'], ['accessgrants', 'الاستثناءات'],
+  children: [['accesszones', 'المناطق ونقاط الوصول'], ['accesspolicies', 'سياسات الدخول'], ['accessgrants', 'الاستثناءات'], ['accesselevators', 'المصاعد'],
     ['accessdevices', 'الأجهزة والمزامنة'], ['accessevents', 'أحداث الدخول']] };
 const CARDS_HIDDEN = [{ view: 'cardperson', label: 'ملف البطاقات', group: 'cardsgroup' },
   { view: 'cardprint', label: 'طباعة البطاقة', group: 'cardsgroup' }];

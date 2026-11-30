@@ -78,6 +78,7 @@ import * as accesspolicies from '../features/access/policies.js';
 import * as accessgrants from '../features/access/grants.js';
 import * as accessdevices from '../features/access/devices.js';
 import * as accessevents from '../features/access/events.js';
+import * as accesselevators from '../features/access/elevators.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -89,5 +90,5 @@ export const SCREENS = {
   myrequests, discipline, clearance, actions, advisor, fees, progress, expected, myassign, srequests, advisees,
   instnumbers, instcard, recnumbers, audit, employee, reports,
   cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings, mycard,
-  accesszones, accesspolicies, accessgrants, accessdevices, accessevents,
+  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators,
 };

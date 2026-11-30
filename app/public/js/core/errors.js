@@ -35,6 +35,10 @@ const KNOWN = [
   [/no active record in this institution/, 'ليس للشخص سجل نشط في هذه المؤسسة.'],
   [/access_zones_institution_code_code_key/, 'رمز المنطقة مستخدم.'],
   [/access_grants_check|access_rules_check|from_time/, 'وقت البداية يجب أن يسبق وقت النهاية، وتاريخ النهاية بعد البداية.'],
+  [/a cancelled exception is not renewed/, 'لا يُجدَّد استثناء ملغى: سجّل استثناءً جديداً.'],
+  [/the new end date must be later/, 'تاريخ النهاية الجديد يجب أن يكون بعد الحالي.'],
+  [/name who approved the renewal/, 'اكتب الجهة التي وافقت على التجديد.'],
+  [/upload the document first/, 'ارفع المستند أولاً.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

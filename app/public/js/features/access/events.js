@@ -11,6 +11,7 @@ import { render } from '../../app/router.js';
 let f = { result: '', text: '' };
 let shown = [];
 const DIR = { in: 'دخول', out: 'خروج', unknown: 'تمرير' };
+const floor = (e) => (e.floor_code ? ` <span class="small">· طابق ${esc(e.floor_code)}</span>` : '');
 
 export async function view() {
   const code = officeInst();
@@ -19,7 +20,7 @@ export async function view() {
   const point = Object.fromEntries((ps || []).map((p) => [p.id, p.name]));
   shown = (data || []).filter((e) => (!f.result || e.result === f.result)
     && (!f.text || `${e.person?.full_name || ''} ${e.card?.card_number || ''} ${point[e.point_id] || ''}`.includes(f.text)));
-  const rows = shown.map((e) => `<tr><td class="id small">${esc(fmtDateTime(e.at))}</td><td>${esc(point[e.point_id] || '—')}</td>
+  const rows = shown.map((e) => `<tr><td class="id small">${esc(fmtDateTime(e.at))}</td><td>${esc(point[e.point_id] || '—')}${floor(e)}</td>
     <td>${esc(e.person?.full_name || '—')}</td><td class="id small" dir="ltr">${esc(e.card?.card_number || '')}</td><td>${DIR[e.direction]}</td>
     <td>${e.result === 'allow' ? '<span class="pill ok">مسموح</span>' : `<span class="pill bad">مرفوض</span>
       <span class="small">${esc(DENY_REASONS[e.deny_reason] || e.deny_reason || '')}</span>`}</td></tr>`);

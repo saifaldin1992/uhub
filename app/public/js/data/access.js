@@ -11,7 +11,7 @@ export const rules = (code) => db.from('access_rules').select('*').eq('instituti
 export const grants = (code) => db.from('access_grants').select('*,person:persons!person_id(full_name)')
   .eq('institution_code', code).order('created_at', { ascending: false }).limit(500);
 export const events = (code) => db.from('access_events')
-  .select('id,at,direction,result,deny_reason,point_id,device_id,person:persons!person_id(full_name),card:cards!card_id(card_number)')
+  .select('id,at,direction,result,deny_reason,floor_code,point_id,device_id,person:persons!person_id(full_name),card:cards!card_id(card_number)')
   .eq('institution_code', code).order('at', { ascending: false }).limit(1000);
 
 export const saveZone = (code, z) => rpc('access_zone_save', { p_inst: code, p_parent: z.parent || null, p_kind: z.kind, p_code: z.code,
@@ -29,3 +29,18 @@ export const addGrant = (code, g) => rpc('access_grant_add', { p_inst: code, p_p
   p_valid_to: g.to, p_days: g.days, p_from: g.fromTime || null, p_to: g.toTime || null, p_reason: g.reason,
   p_approved_by: g.approvedBy, p_ref: g.ref || null });
 export const revokeGrant = (id) => rpc('access_grant_revoke', { p_grant: id });
+export const renewGrant = (id, to, approvedBy, ref) => rpc('access_grant_renew', { p_grant: id, p_to: to, p_approved_by: approvedBy, p_ref: ref || null });
+export const expiring = (code) => rpc('access_expiring', { p_inst: code });
+
+/** A supporting document (PDF or image) kept privately with the exception; only the admin and the card office read it. */
+export async function attachGrantDoc(grantId, file) {
+  const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z]/g, '') || 'pdf';
+  const path = `${grantId}/${Date.now().toString(36)}.${ext}`;
+  const { error } = await db.storage.from('access-docs').upload(path, file, { contentType: file.type, upsert: false });
+  if (error) return { data: null, error };
+  return rpc('access_grant_set_doc', { p_grant: grantId, p_path: path });
+}
+export async function grantDocLink(path) {
+  const { data, error } = await db.storage.from('access-docs').createSignedUrl(path, 120);
+  return { data: data?.signedUrl || null, error };
+}

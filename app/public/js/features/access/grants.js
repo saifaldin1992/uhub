@@ -1,15 +1,16 @@
 // Access control (docs/cards 04.3, screen 10): individual exceptions — a person, a zone (a door area or an elevator), dates,
 // days and hours, a reason CODE only (never a diagnosis), who approved it and the reference. They end automatically.
-import { zones, grants, addGrant, revokeGrant } from '../../data/access.js';
+import { zones, grants, addGrant } from '../../data/access.js';
 import { people } from '../../data/cards.js';
-import { $, esc, onData } from '../../core/dom.js';
+import { $, esc } from '../../core/dom.js';
 import { officeInst } from '../../core/state.js';
 import { GRANT_REASONS, ZONE_KINDS, DAYS } from '../../core/labels.js';
-import { table, errText, options, fmtDate, today } from '../../core/ui.js';
+import { grantRow } from './grant-parts.js';
+import { bindGrantActions } from './grant-actions.js';
+import { table, errText, options, today } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 
 let found = [];
-const STATUS = { active: 'فعال', revoked: 'ملغى', expired: 'منتهٍ' };
 
 export async function view() {
   const code = officeInst();
@@ -19,12 +20,9 @@ export async function view() {
   const zoneOpts = Object.fromEntries((zs || []).map((z) => [z.id, `${z.name_ar} (${ZONE_KINDS[z.kind]})`]));
   const who = { '': found.length ? '— اختر —' : '— ابحث أولاً —',
     ...Object.fromEntries(found.map((p) => [p.person_id, `${p.full_name} · ${p.record_number}`])) };
-  const rows = (gs || []).map((g) => `<tr><td>${esc(g.person?.full_name || '')}</td><td>${esc(zone[g.zone_id]?.name_ar || '')}</td>
-    <td class="small">${esc(fmtDate(g.valid_from))} ← ${esc(fmtDate(g.valid_to))}</td><td>${GRANT_REASONS[g.reason_code]}</td>
-    <td class="small">${esc(g.approved_by)}${g.approval_ref ? ` · ${esc(g.approval_ref)}` : ''}</td><td>${STATUS[g.status]}</td>
-    <td>${g.status === 'active' ? `<button class="ghost" data-grantoff="${g.id}">إلغاء</button>` : ''}</td></tr>`);
+  const rows = (gs || []).map((g) => grantRow(g, zone[g.zone_id]?.name_ar || ''));
   return `<div class="card"><h3>استثناء جديد</h3>
-      <p class="small muted">يُسجَّل رمز السبب فقط، بلا أي تشخيص. المستند الداعم يُحفظ لدى الجهة الموافقة.</p>
+      <p class="small muted">يُسجَّل رمز السبب فقط، بلا أي تشخيص. يمكن إرفاق مستند داعم يُحفظ مخفياً ولا يراه إلا المسؤول وموظف البطاقات.</p>
       <div class="row"><input id="gFind" placeholder="اسم الشخص أو رقمه"><button class="ghost" id="gFindGo">بحث</button></div>
       <div class="grid form">
         <div><label for="gPerson">الشخص</label><select id="gPerson">${options(who)}</select></div>
@@ -39,7 +37,7 @@ export async function view() {
       <div class="row mt-1">${Object.entries(DAYS).map(([d, l]) => `<label class="row"><input type="checkbox" data-gday="${d}" checked>
         ${l}</label>`).join('')}</div>
       <button class="mt-2" id="gSave">تسجيل الاستثناء</button><p id="gMsg" class="small"></p></div>
-    <div class="card"><h3>الاستثناءات</h3>${table(['الشخص', 'المنطقة', 'المدة', 'السبب', 'الموافقة', 'الحالة', ''], rows)}</div>`;
+    <div class="card"><h3>الاستثناءات</h3>${table(['الشخص', 'المنطقة', 'المدة', 'السبب', 'الموافقة', 'الحالة', 'إجراءات'], rows)}</div>`;
 }
 
 export function bind() {
@@ -53,5 +51,5 @@ export function bind() {
       days: [...document.querySelectorAll('[data-gday]:checked')].map((x) => Number(x.dataset.gday)) });
     if (error) say(error); else { found = []; render(); }
   };
-  onData('grantoff', async (id) => { const { error } = await revokeGrant(id); if (error) say(error); else render(); });
+  bindGrantActions();
 }
