@@ -1,7 +1,7 @@
 // The signed-in person's own profile and contact details.
 import { updateContact } from '../../data/people.js';
 import { $, esc } from '../../core/dom.js';
-import { fmtId } from '../../core/ids.js';
+import { uniNo, fmtNational } from '../../core/ids.js';
 import { CAP_NAMES } from '../../core/labels.js';
 import { state } from '../../core/state.js';
 import { table, errText } from '../../core/ui.js';
@@ -9,13 +9,12 @@ import { table, errText } from '../../core/ui.js';
 function rows() {
   const { person: p, student: s, teacher: t } = state.me;
   return [
-    ['الرقم الموحد', `<span class="id">${fmtId(p.uid)}</span>`],
+    uniNo(p.uid) && ['الرقم الجامعي (للدخول)', `<span class="id">${uniNo(p.uid)}</span>`],
+    ['الرقم الوطني الموحد', `<span class="id">${fmtNational(p.uid)}</span>`],
+    state.me.institution && ['المؤسسة', `${esc(state.me.institution.name)} · <span class="id">${esc(state.me.institution.number || '')}</span>`],
     ['الاسم', esc(p.full_name)],
-    s && ['المؤسسة', esc(s.institution_code)],
     s && ['الكلية / المرحلة', esc(s.faculty_code)],
     s && ['سنة التسجيل', esc(s.enrollment_year)],
-    s?.grade && ['الصف', esc(s.grade)],
-    t && ['المؤسسة', esc(t.institution_code)],
     t && ['الصلاحيات', (t.permissions || []).map((c) => CAP_NAMES[c] || esc(c)).join('، ')],
   ].filter(Boolean);
 }

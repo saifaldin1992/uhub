@@ -16,7 +16,11 @@ export const GOV_NAMES = {
   '16': 'أربيل', '17': 'السليمانية', '18': 'دهوك', '19': 'حلبجة',
 };
 
-export const TYPE_NAMES = { university: 'جامعة', institute: 'معهد', college: 'كلية', school: 'مدرسة' };
+export const TYPE_NAMES = { university: 'جامعة', technical_university: 'جامعة تقنية', college: 'كلية مستقلة', institute: 'معهد مستقل' };
+/** Units inside an institution (stored in the faculties table), study shift and degree (Iraqi higher education). */
+export const UNIT_KINDS = { college: 'كلية', institute: 'معهد', center: 'مركز' };
+export const SHIFTS = { morning: 'صباحي', evening: 'مسائي' };
+export const DEGREES = { technical_diploma: 'دبلوم تقني', bachelor: 'بكالوريوس', higher_diploma: 'دبلوم عالي', master: 'ماجستير', phd: 'دكتوراه' };
 export const STATUS_NAMES = { active: 'نشطة', restricted: 'مقيّدة', suspended: 'معطّلة' };
 export const SUB_STATUS = { trial: 'تجريبي', active: 'فعّال', past_due: 'دفعة متأخرة', cancelled: 'ملغى' };
 export const APPEAL_STATUS = { pending: 'قيد المراجعة', accepted: 'مقبول', rejected: 'مرفوض' };

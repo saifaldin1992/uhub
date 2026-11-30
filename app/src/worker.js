@@ -37,6 +37,10 @@ export default {
     if (url.pathname === '/api/health') {
       return withHeaders(Response.json({ ok: true, env: env.UHUB_ENV }), env);
     }
+    // an institution link (/<link name> or /<institution number>): the app reads the link and shows that institution's sign-in
+    if (/^\/[a-z0-9][a-z0-9-]{2,29}\/?$/.test(url.pathname)) {
+      return withHeaders(await env.ASSETS.fetch(new Request(new URL('/', url), request)), env);
+    }
     return withHeaders(await env.ASSETS.fetch(request), env);
   },
 };

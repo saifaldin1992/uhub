@@ -62,10 +62,14 @@ Deno.serve(async (req) => {
   if (instErr) { console.error("institution lookup failed:", instErr.message); return json({ error: "could not read the institution" }, 500, origin); }
   if (!inst) return json({ error: "institution not found" }, 404, origin);
 
-  // 3. unified staff number: 9 | year | governorate | institution | 00 (administration) | sequence | check
+  // 3. staff number: institution number (7) | year (2) | 00 (presidency) | sequence 9000-9999 | check
   const year = new Date().getUTCFullYear();
-  const { data: uid, error: uidErr } = await admin.rpc("next_uid", { p_kind: "staff", p_year: year, p_gov: inst.gov, p_uni: code, p_fac: "00" });
-  if (uidErr || !uid) { console.error("next_uid failed:", uidErr?.message); return json({ error: "could not issue a unified number" }, 500, origin); }
+  const { data: uid, error: uidErr } = await admin.rpc("next_uid_v2", { p_kind: "staff", p_year: year, p_inst: code, p_unit: "00" });
+  if (uidErr || !uid) {
+    console.error("next_uid_v2 failed:", uidErr?.message);
+    const unactivated = /activate the institution number/.test(uidErr?.message ?? "");
+    return json({ error: unactivated ? "activate the institution number first" : "could not issue a unified number" }, unactivated ? 409 : 500, origin);
+  }
   const unified = String(uid).trim();
 
   // 4. auth user with a temporary password

@@ -2,7 +2,7 @@
 import { member, viewStudentProfile, studentRecord, updateStudent } from '../../data/members.js';
 import { faculties, courses, departments, institutionInfo } from '../../data/structure.js';
 import { $, esc } from '../../core/dom.js';
-import { STUDENT_STATUS, STUDENT_CAPS } from '../../core/labels.js';
+import { STUDENT_STATUS, STUDENT_CAPS, SHIFTS, DEGREES } from '../../core/labels.js';
 import { state, officeInst, isAdmin } from '../../core/state.js';
 import { table, errText, options } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
@@ -20,7 +20,8 @@ function studyCard(s, facNames, depts) {
   return `<div class="card"><h3>البيانات الدراسية</h3><div class="grid form">
     <div><label for="stFac">الكلية</label><select id="stFac">${options(facNames, s.faculty_code)}</select></div>
     <div><label for="stLevel">المرحلة</label><input id="stLevel" type="number" min="1" max="8" value="${esc(s.level)}"></div>
-    <div><label for="stGrade">الصف (للمدارس)</label><input id="stGrade" type="number" min="1" max="12" value="${esc(s.grade ?? '')}"></div>
+    <div><label for="stShift">الدراسة</label><select id="stShift">${options(SHIFTS, s.shift || 'morning')}</select></div>
+    <div><label for="stDegree">الشهادة</label><select id="stDegree">${options(DEGREES, s.degree || 'bachelor')}</select></div>
     <div><label for="stStatus">الحالة</label><select id="stStatus">${options(STUDENT_STATUS, s.status)}</select></div>
     <div><label for="stSection">الشعبة</label><input id="stSection" maxlength="10" value="${esc(s.section || '')}"></div>
     <div><label for="stDept">القسم</label><select id="stDept">${options(deptOptions(depts, s.faculty_code), s.department_id || '')}</select></div>
@@ -67,10 +68,9 @@ export function bind() {
   if (isAdmin()) parts.bindPersonActions(state.param, officeInst());
   bindFile(file.s, file.inst);
   $('stSave').onclick = async () => {
-    const grade = $('stGrade').value;
     const { data, error } = await updateStudent(state.param, {
       faculty_code: $('stFac').value, level: Number($('stLevel').value),
-      grade: grade === '' ? null : Number(grade), status: $('stStatus').value, section: $('stSection').value.trim() || null,
+      shift: $('stShift').value, degree: $('stDegree').value, status: $('stStatus').value, section: $('stSection').value.trim() || null,
       department_id: $('stFac').value === studentFac ? $('stDept').value || null : null,
     });
     if (error || !data?.length) $('memberMsg').innerHTML = errText(error || { message: 'لم يُحفظ التغيير.' });

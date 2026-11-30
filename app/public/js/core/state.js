@@ -5,6 +5,7 @@ export const state = {
   openGroup: null,   // side-menu group whose submenu is open
   param: null,       // argument of the current screen (e.g. an institution code)
   lead: 0,           // which leadership post is shown (a person may lead more than one)
+  tenant: null,      // the institution of the link the app was opened from: { code, number, slug, name, ... }
 };
 
 export const adminOf = () => (state.me?.roles || [])

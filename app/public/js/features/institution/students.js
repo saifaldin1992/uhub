@@ -4,7 +4,7 @@ import { faculties } from '../../data/structure.js';
 import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
-import { STUDENT_STATUS, LEVELS } from '../../core/labels.js';
+import { STUDENT_STATUS, LEVELS, SHIFTS, DEGREES } from '../../core/labels.js';
 import { officeInst, isAdmin } from '../../core/state.js';
 import { table, errText, options, moreButton, PAGE_SIZE } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
@@ -28,7 +28,8 @@ const addForm = () => `<div class="card"><h3>إضافة طالب</h3>
     <div><label for="nsYear">سنة القبول</label><input id="nsYear" type="number" value="${new Date().getFullYear()}"></div>
     <div><label for="nsLevel">المرحلة</label><input id="nsLevel" type="number" min="1" max="8" value="1"></div>
     <div><label for="nsSection">الشعبة</label><input id="nsSection" maxlength="10" placeholder="أ"></div>
-    <div><label for="nsGrade">الصف (للمدارس فقط)</label><input id="nsGrade" type="number" min="1" max="12"></div>
+    <div><label for="nsShift">الدراسة</label><select id="nsShift">${options(SHIFTS, 'morning')}</select></div>
+    <div><label for="nsDegree">الشهادة</label><select id="nsDegree">${options(DEGREES, 'bachelor')}</select></div>
   </div>
   <p class="small muted">يصدر رقم موحد ثابت تلقائياً، مع كلمة مرور مؤقتة تظهر مرة واحدة.</p>
   <button id="nsSave">إنشاء حساب الطالب</button><p id="nsMsg" class="small"></p></div>`;
@@ -76,10 +77,9 @@ export function bind() {
   if (!isAdmin()) return;   // only the university admin creates accounts
   $('nsSave').onclick = async () => {
     $('nsSave').disabled = true;
-    const grade = $('nsGrade').value;
     const { data, error } = await createMember(officeInst(), {
       kind: 'student', full_name: $('nsName').value, faculty_code: $('nsFac').value,
-      year: Number($('nsYear').value), level: Number($('nsLevel').value), grade: grade === '' ? null : Number(grade),
+      year: Number($('nsYear').value), level: Number($('nsLevel').value), shift: $('nsShift').value, degree: $('nsDegree').value,
       section: $('nsSection').value.trim() || null,
     });
     $('nsSave').disabled = false;

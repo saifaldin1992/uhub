@@ -13,9 +13,10 @@ export async function loadProfile(uid) {
     db.from('role_assignments').select('role,scope_type,scope_code').eq('person_id', person.id).is('revoked_at', null),
     myLeadership(),
   ]);
-  const code = student?.institution_code || teacher?.institution_code;
+  const code = student?.institution_code || teacher?.institution_code
+    || (roles || []).find((r) => r.scope_type === 'university' && r.role !== 'platform_owner')?.scope_code;
   const { data: institution } = code
-    ? await db.from('institutions').select('code,name,type,ownership').eq('code', code).maybeSingle() : { data: null };
+    ? await db.from('institutions').select('code,name,type,ownership,number,slug').eq('code', code).maybeSingle() : { data: null };
   return { person, student, teacher, roles: roles || [], leadership, institution };
 }
 

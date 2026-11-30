@@ -1,31 +1,38 @@
-// Sign-in with the unified 16-digit number.
+// Sign-in. On an institution link: the 9-digit university number (the institution number completes it);
+// on the platform's own address: the full 16-digit number.
 import { signIn } from '../../data/auth.js';
 import { settings } from '../../data/platform.js';
 import { $, main, esc } from '../../core/dom.js';
 import { validUid } from '../../core/ids.js';
+import { state } from '../../core/state.js';
+import { fullNumber } from '../../core/tenant.js';
+import { TYPE_NAMES } from '../../core/labels.js';
 import { pageTitle } from '../../core/brand.js';
 import { setShell } from '../../shell/drawer.js';
 import { loadMe } from '../../app/session.js';
 import { renderRequestForm } from './request-form.js';
 
-const formHtml = (msg) => `<div class="card narrow">
+const tenantHead = (t) => `<h2 class="center">${esc(t.name)}</h2>
+  <p class="small muted center">${esc(TYPE_NAMES[t.type] || '')} · رقم المؤسسة <span class="id">${esc(t.number)}</span></p>`;
+
+const formHtml = (msg, t) => `<div class="card narrow">${t ? tenantHead(t) : ''}
   <h3 class="center">تسجيل الدخول</h3>
   <form id="loginForm">
-    <label for="uid">الرقم الموحد</label>
+    <label for="uid">${t ? 'الرقم الجامعي (9 أرقام)' : 'الرقم الموحد'}</label>
     <input id="uid" inputmode="numeric" autocomplete="username" required>
     <label for="pw">كلمة المرور</label>
     <input id="pw" type="password" autocomplete="current-password" required>
     <button class="w-full mt-2" type="submit">دخول</button>
   </form>
   <p id="loginMsg" class="bad small">${esc(msg)}</p>
-  <hr>
-  <button class="ghost w-full" id="toRequest">طلب فتح حساب لمؤسسة تعليمية</button></div>`;
+  ${t ? '' : '<hr><button class="ghost w-full" id="toRequest">طلب فتح حساب لمؤسسة تعليمية</button>'}</div>`;
 
 async function submit(e) {
   e.preventDefault();
-  const uid = $('uid').value.replace(/\s+/g, '');
+  const t = state.tenant;
+  const uid = fullNumber($('uid').value, t?.number);
   if (!validUid(uid)) {
-    $('loginMsg').textContent = 'الرقم الموحد غير صالح (16 خانة مع خانة تحقق صحيحة).';
+    $('loginMsg').textContent = t ? 'الرقم الجامعي غير صالح (9 أرقام).' : 'الرقم الموحد غير صالح (16 خانة مع خانة تحقق صحيحة).';
     return;
   }
   e.submitter.disabled = true;
@@ -44,9 +51,9 @@ export function platformNotes(s) {
 
 export async function renderLogin(msg = '') {
   setShell(false);
-  document.title = pageTitle();
+  document.title = pageTitle(state.tenant?.name);
   const notes = platformNotes(await settings());
-  main.innerHTML = notes.maint + formHtml(msg) + notes.support;
-  $('toRequest').onclick = renderRequestForm;
+  main.innerHTML = notes.maint + formHtml(msg, state.tenant) + notes.support;
+  if ($('toRequest')) $('toRequest').onclick = renderRequestForm;
   $('loginForm').onsubmit = submit;
 }

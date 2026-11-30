@@ -1,0 +1,16 @@
+/* Printable cards: the institution card (and, later, the university ID). Colors come from tokens only. */
+a.button { display: inline-flex; align-items: center; min-height: 36px; padding: 8px 16px; border-radius: var(--radius-sm);
+  background: var(--tint); color: var(--on-tint); font-weight: 600; text-decoration: none; }
+.inst-card { max-width: 560px; margin-inline: auto; background: var(--card); border-radius: 18px; overflow: hidden;
+  box-shadow: var(--shadow-pop); border: 0.5px solid var(--sep); }
+.inst-card-head { background: var(--tint); color: var(--on-tint); padding: 18px 20px; }
+.inst-card-head h2 { margin: 4px 0 8px; font-size: 22px; }
+.inst-card-number { font-size: 30px; font-weight: 700; letter-spacing: 0.12em; }
+.inst-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; padding: 16px 20px 4px; margin: 0; }
+.inst-card dt { color: var(--label-2); font-size: 14px; }
+.inst-card dd { margin: 0; overflow-wrap: anywhere; }
+.inst-card > p { padding: 0 20px 16px; }
+@media print {
+  .inst-card { box-shadow: none; border: 1px solid var(--sep); break-inside: avoid; }
+  .inst-card-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

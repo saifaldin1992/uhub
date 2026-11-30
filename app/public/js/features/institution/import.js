@@ -13,7 +13,7 @@ const ALIASES = {
   faculty_code: ['faculty_code', 'faculty', 'الكلية', 'رمز الكلية'],
   year: ['year', 'السنة', 'سنة القبول', 'سنة التعيين'],
   level: ['level', 'المرحلة'],
-  grade: ['grade', 'الصف'],
+  shift: ['shift', 'الدراسة', 'نوع الدراسة'],
   section: ['section', 'الشعبة'],
 };
 const KINDS = { student: 'طلاب', teacher: 'مدرّسون' };
@@ -31,7 +31,8 @@ function validate(r, kind) {
 }
 
 const rowFor = (r, kind) => ({ kind, full_name: r.full_name, faculty_code: (r.faculty_code || '').padStart(2, '0'),
-  year: Number(r.year) || undefined, level: Number(r.level) || undefined, grade: r.grade ? Number(r.grade) : null, section: r.section || null });
+  year: Number(r.year) || undefined, level: Number(r.level) || undefined, section: r.section || null,
+  shift: /مسائي|evening/i.test(r.shift || '') ? 'evening' : 'morning' });
 
 const facList = (facs) => (facs || []).map((f) => `<span class="id">${esc(f.code)}</span> ${esc(f.name)}`).join('، ');
 
@@ -40,7 +41,7 @@ export async function view() {
   facCodes = new Set((facs || []).map((f) => f.code));
   return `<div class="card"><h3>استيراد من ملف</h3>
     <p class="small muted">احفظ الملف من Excel بصيغة <b>CSV UTF-8</b>. الأعمدة: الاسم، رمز الكلية، سنة القبول (أو التعيين)، المرحلة،
-      الصف (للمدارس)، الشعبة. يُفحص كل صف قبل الإنشاء، ولا يُنشأ شيء قبل موافقتك.</p>
+      الشعبة، الدراسة (صباحي أو مسائي). يُفحص كل صف قبل الإنشاء، ولا يُنشأ شيء قبل موافقتك.</p>
     <div class="grid form"><div><label for="impKind">النوع</label><select id="impKind">${options(KINDS, 'student')}</select></div>
       <div><label for="impFile">الملف</label><input id="impFile" type="file" accept=".csv,text/csv"></div></div>
     <div class="row mt-2"><button class="ghost" id="impTemplate">تنزيل نموذج فارغ</button></div>

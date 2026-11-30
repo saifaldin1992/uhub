@@ -1,7 +1,7 @@
 // uhub: an institution admin creates student / teacher accounts and resets their passwords.
 // Runs on the server with the service key (never sent to the browser). Every request is checked against the
 // caller's own session: the caller must be the active university admin of the institution concerned.
-//   POST { action: "create", institution_code, kind: "student"|"teacher", full_name, faculty_code, year?, level?, grade? }
+//   POST { action: "create", institution_code, kind: "student"|"teacher", full_name, faculty_code, year?, level?, section?, shift?, degree? }
 //   POST { action: "create", institution_code, kind: "staff", full_name }   (administrative employee: registration office)
 //   POST { action: "create_many", institution_code, rows: [ same fields as "create" ] }   (import, up to 50 rows per call)
 //   POST { action: "reset", institution_code, person_id }
@@ -15,6 +15,7 @@ const ALLOWED_ORIGINS = [
   "http://localhost:8787",
 ];
 const EMAIL_DOMAIN = "accounts.uhub.example";
+const DEGREES = ["technical_diploma", "bachelor", "higher_diploma", "master", "phd"];
 
 const cors = (origin: string | null) => ({
   "access-control-allow-origin": origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
@@ -32,7 +33,7 @@ function tempPassword() {
 
 type Body = {
   action?: string; institution_code?: string; kind?: string; full_name?: string; faculty_code?: string;
-  year?: number; level?: number; grade?: number | null; section?: string | null; person_id?: string; rows?: Body[];
+  year?: number; level?: number; section?: string | null; shift?: string; degree?: string; person_id?: string; rows?: Body[];
 };
 type Fail = { error: string; status: number };
 
@@ -50,9 +51,14 @@ async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: 
     if (!faculty) return { error: "faculty not found in this institution", status: 404 };
   }
 
-  const { data: uid, error: uidErr } = await admin.rpc("next_uid",
-    { p_kind: kind === "student" ? "student" : "staff", p_year: year, p_gov: gov, p_uni: code, p_fac: fac });
-  if (uidErr || !uid) { console.error("next_uid failed:", uidErr?.message); return { error: "could not issue a unified number", status: 500 }; }
+  // number: institution number (7) | year (2) | unit (2) | sequence (0001-8999 students, 9000-9999 staff) | check
+  const { data: uid, error: uidErr } = await admin.rpc("next_uid_v2",
+    { p_kind: kind === "student" ? "student" : "staff", p_year: year, p_inst: code, p_unit: fac });
+  if (uidErr || !uid) {
+    console.error("next_uid_v2 failed:", uidErr?.message);
+    if (/activate the institution number/.test(uidErr?.message ?? "")) return { error: "activate the institution number first", status: 409 };
+    return { error: "could not issue a unified number", status: 500 };
+  }
   const unified = String(uid).trim();
   const password = tempPassword();
   const { data: created, error: authErr } = await admin.auth.admin.createUser({
@@ -72,7 +78,8 @@ async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: 
   if (kind === "staff") return finish(admin, person.id, role, code, actor, unified, name, kind, password);
   const row = kind === "student"
     ? { person_id: person.id, institution_code: code, faculty_code: fac, enrollment_year: year,
-        level: Number(b.level) || 1, grade: b.grade ?? null, section: (b.section ?? '').toString().trim() || null }
+        level: Number(b.level) || 1, section: (b.section ?? '').toString().trim() || null,
+        shift: b.shift === "evening" ? "evening" : "morning", degree: DEGREES.includes(b.degree ?? "") ? b.degree : "bachelor" }
     : { person_id: person.id, institution_code: code, faculty_code: fac, hire_year: year, permissions: ["grades", "attendance"] };
   const { error: rowErr } = await admin.from(kind === "student" ? "students" : "teachers").insert(row);
   if (rowErr) {

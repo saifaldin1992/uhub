@@ -5,6 +5,7 @@ import { settings } from '../../data/platform.js';
 import { esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { state } from '../../core/state.js';
+import { SHIFTS } from '../../core/labels.js';
 import { weightedAverage, rating, absenceStats, absenceLevel, pct, ABSENCE_WARN, gpa, earnedCredits } from '../../core/academic.js';
 import { navigate } from '../../app/router.js';
 import { platformNotes } from '../auth/login.js';
@@ -20,7 +21,7 @@ function creditStat(graded) {
 
 function hero(s, facultyName) {
   const { person, uid } = state.me;
-  const grade = s.grade ? ` · الصف ${esc(s.grade)}` : '';
+  const grade = ` · ${SHIFTS[s.shift] || ''}`;
   return `<div class="card hero"><div class="avatar" aria-hidden="true">${esc(person.full_name.trim()[0] || '')}</div>
     <div><h3>أهلاً، ${esc(person.full_name)}</h3>
     <span class="small muted">${esc(facultyName)} · المرحلة ${esc(s.level)}${grade}</span><br>

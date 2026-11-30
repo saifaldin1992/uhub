@@ -1,12 +1,13 @@
 // Reusable HTML fragments. Every value passed in as text is escaped here or by the caller.
 import { esc } from './dom.js';
 import { STATUS_NAMES } from './labels.js';
+import { arabicError } from './errors.js';
 
 export const printButton = (label = 'طباعة') => `<button class="ghost no-print" data-print>${label}</button>`;
 
 export const LOADING = '<p class="muted">جارٍ التحميل…</p>';
 
-export const errText = (e) => `<p class="bad small">${esc(e?.message || 'حدث خطأ')}</p>`;
+export const errText = (e) => `<p class="bad small">${esc(arabicError(e?.message) || 'حدث خطأ')}</p>`;
 export const okText = (msg) => `<span class="ok">${esc(msg)}</span>`;
 export const badText = (msg) => `<span class="bad">${esc(msg)}</span>`;
 

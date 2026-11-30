@@ -3,6 +3,8 @@ import { signOut, myRestriction, myAccountStatus, assurance } from '../data/auth
 import { loadProfile } from '../data/people.js';
 import { $, main } from '../core/dom.js';
 import { state, isOwner } from '../core/state.js';
+import { memberOf } from '../core/membership.js';
+import { setHomeInstitution } from '../core/ids.js';
 import { LOADING } from '../core/ui.js';
 import { setShell } from '../shell/drawer.js';
 import { render } from './router.js';
@@ -31,6 +33,12 @@ export async function loadMe() {
   if (status.must_change_password) return renderForcedPassword(uid);
 
   state.me = { uid, restriction, ...(await loadProfile(uid)) };
+  setHomeInstitution(state.me.institution?.number);
+  if (state.tenant && !isOwner() && !memberOf(state.me, state.tenant.code)) {   // signed in on another institution's link
+    await signOut();
+    state.me = null;
+    return renderLogin('هذا الحساب لا ينتمي إلى هذه المؤسسة. ادخل من رابط مؤسستك.');
+  }
   if (isOwner() && !state.me.student && !state.me.teacher && state.view === 'home') state.view = 'owner';
   state.openGroup = null;
   return render();

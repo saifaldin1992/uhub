@@ -2,8 +2,8 @@
 import { db, rpc } from './client.js';
 
 /* faculties */
-export const faculties = (code) => db.from('faculties').select('code,name').eq('institution_code', code).order('code');
-export const saveFaculty = (code, fac, name) => db.from('faculties').upsert({ institution_code: code, code: fac, name }).select();
+export const faculties = (code) => db.from('faculties').select('code,name,kind').eq('institution_code', code).order('code');
+export const saveFaculty = (code, fac, name, kind) => db.from('faculties').upsert({ institution_code: code, code: fac, name, kind }).select();
 export const deleteFaculty = (code, fac) => db.from('faculties').delete().eq('institution_code', code).eq('code', fac).select();
 
 /* study system and academic terms */

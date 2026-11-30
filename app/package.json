@@ -18,7 +18,8 @@
     "test:tools": "node tests/e2e-tools.js",
     "test:experience": "node tests/e2e-experience.js",
     "test:platform": "node tests/e2e-platform.js",
-    "test:services": "node tests/e2e-services.js"
+    "test:services": "node tests/e2e-services.js",
+    "test:tenant": "node tests/e2e-tenant.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

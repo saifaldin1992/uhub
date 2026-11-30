@@ -46,3 +46,12 @@ export async function settings() {
 export const updateSettings = (s) => rpc('owner_update_settings', {
   p_join_open: s.joinOpen, p_email: s.email, p_phone: s.phone, p_maintenance: s.maintenance, p_grace: s.graceDays,
 });
+
+/* institution numbers (7 digits) and links */
+export const institutionNumbers = () => db.from('institutions')
+  .select('code,name,type,ownership,gov,status,number,slug,activated_at').order('number', { ascending: true, nullsFirst: true });
+export const suggestNumber = (code) => rpc('owner_suggest_institution_number', { p_inst: code });
+export const activateInstitution = (code, number, slug) => rpc('owner_activate_institution', { p_inst: code, p_number: number, p_slug: slug });
+export const institutionCardData = (code) => db.from('institutions')
+  .select('code,name,type,ownership,gov,status,number,slug,activated_at,study_system,contact_name,contact_phone,contact_email')
+  .eq('code', code).maybeSingle();
