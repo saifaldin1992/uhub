@@ -9,6 +9,7 @@ import { adminOf } from '../../core/state.js';
 import { table, errText, options, moreButton, PAGE_SIZE } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
+import { duplicateGate, resetGate } from './duplicates.js';
 
 let rows = [];
 let limit = PAGE_SIZE;
@@ -59,11 +60,16 @@ export function bind() {
   $('tSearch').oninput = () => { limit = PAGE_SIZE; draw(); };
   $('ntSave').onclick = async () => {
     $('ntSave').disabled = true;
+    if (!(await duplicateGate(adminOf()[0], $('ntName').value, $('ntSave'), 'ntMsg', $('ntSave').textContent))) {
+      $('ntSave').disabled = false; return;
+    }
     const { data, error } = await createMember(adminOf()[0],
       { kind: 'teacher', full_name: $('ntName').value, faculty_code: $('ntFac').value, year: Number($('ntYear').value) });
     $('ntSave').disabled = false;
     if (error) { $('ntMsg').innerHTML = errText(error); return; }
+    if ($('ntMsg')) $('ntMsg').innerHTML = '';
+    if ($('ntSave')) resetGate($('ntSave'));
+    if ($('ntName')) $('ntName').value = '';
     showAccount(data, 'تم إنشاء حساب المدرّس');
-    $('ntName').value = '';
   };
 }

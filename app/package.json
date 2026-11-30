@@ -24,7 +24,8 @@
     "test:sis-numbers": "node tests/e2e-sis-numbers.js",
     "test:sis-lifecycle": "node tests/e2e-sis-lifecycle.js",
     "test:sis-employment": "node tests/e2e-sis-employment.js",
-    "test:sis-reports": "node tests/e2e-sis-reports.js"
+    "test:sis-reports": "node tests/e2e-sis-reports.js",
+    "test:sis-phase8": "node tests/e2e-sis-phase8.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

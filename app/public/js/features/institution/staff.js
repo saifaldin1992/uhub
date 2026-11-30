@@ -9,6 +9,7 @@ import { adminOf } from '../../core/state.js';
 import { table, errText, options, fmtDate } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
+import { duplicateGate } from './duplicates.js';
 
 const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة', hr: 'الموارد البشرية', auditor: 'المدقق' };
 
@@ -56,6 +57,9 @@ export function bind() {
   const fail = (error) => { $('staffMsg').innerHTML = errText(error); window.scrollTo(0, 0); };
   $('nsfSave').onclick = async () => {
     $('nsfSave').disabled = true;
+    if (!(await duplicateGate(code, $('nsfName').value, $('nsfSave'), 'nsfMsg', 'إنشاء حساب الموظف'))) {
+      $('nsfSave').disabled = false; return;
+    }
     const { data, error } = await createMember(code, { kind: 'staff', full_name: $('nsfName').value });
     $('nsfSave').disabled = false;
     if (error) { $('nsfMsg').innerHTML = errText(error); return; }

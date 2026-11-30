@@ -9,6 +9,7 @@ import { officeInst, isAdmin } from '../../core/state.js';
 import { table, errText, options, moreButton, PAGE_SIZE } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
+import { duplicateGate, resetGate } from './duplicates.js';
 
 let rows = [];
 let limit = PAGE_SIZE;
@@ -79,6 +80,9 @@ export function bind() {
   if (!isAdmin()) return;   // only the university admin creates accounts
   $('nsSave').onclick = async () => {
     $('nsSave').disabled = true;
+    if (!(await duplicateGate(officeInst(), $('nsName').value, $('nsSave'), 'nsMsg', 'إنشاء حساب الطالب'))) {
+      $('nsSave').disabled = false; return;
+    }
     const { data, error } = await createMember(officeInst(), {
       kind: 'student', full_name: $('nsName').value, faculty_code: $('nsFac').value,
       year: Number($('nsYear').value), level: Number($('nsLevel').value), shift: $('nsShift').value, degree: $('nsDegree').value,
@@ -87,7 +91,9 @@ export function bind() {
     });
     if ($('nsSave')) $('nsSave').disabled = false;   // the page may have changed while waiting
     if (error) { $('nsMsg').innerHTML = errText(error); return; }
+    if ($('nsMsg')) $('nsMsg').innerHTML = '';
+    if ($('nsSave')) resetGate($('nsSave'));
+    if ($('nsName')) $('nsName').value = '';
     showAccount(data, 'تم إنشاء حساب الطالب');
-    $('nsName').value = '';
   };
 }

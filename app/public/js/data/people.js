@@ -39,3 +39,6 @@ export const personRecords = (personId) => db.from('person_records')
   .select('id,record_number,full_number,category,status,issue_reason,issued_at,ended_on,end_reason,cancel_reason,previous_record_id')
   .eq('person_id', personId).order('issued_at');
 export const recordReasons = () => db.from('record_reasons').select('code,kind,name_ar').eq('active', true);
+/** F-PER-2: people of the institution who may be the same person (same name, and the same or unknown birth date). */
+export const possibleDuplicates = (code, name, birth = null, mother = null) =>
+  rpc('sis_possible_duplicates', { p_inst: code, p_full_name: name, p_birth: birth || null, p_mother: mother || null });
