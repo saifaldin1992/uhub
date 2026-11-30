@@ -24,7 +24,11 @@ owner-reset-admin وinstitution-accounts كانت على التجريبي بنس
 واختُبرت (المالك 37/37، المسؤول 26/26 ومنها إعادة تعيين كلمة المرور).
 
 ### التطبيق
-`git push origin 229eb10:production` — سير «Release to production» ينتظر موافقة المالك على GitHub (قاعدة حماية بيئة الإنتاج).
+`git push origin 229eb10:production` — وافق المالك على GitHub، ونجح سير «Release to production» بكل خطواته (فحص المعايير، Damm، النشر،
+اختبار الدخان) في 2026-11-30 18:42 UTC. التطبيق يتصل بقاعدة الإنتاج `pgjfjxscjfzmpqwtshkj`.
 
 ### حساب المالك
-الرقم المقترح 9000000000000019 (16 رقماً، Luhn صحيح). كلمة المرور يختارها المالك في لوحة Supabase ولا تُرسل في المحادثة.
+الرقم 9000000000000019. أنشأ المالك حساب الدخول بنفسه في لوحة Supabase بكلمة مرور لم تُرسل في المحادثة، ثم رُبط بدور
+`platform_owner`. تحقق SQL بجلسته: is_platform_owner = true، my_account_status يعمل، owner_platform_stats يعمل.
+
+**رابط الإنتاج:** https://uhub-production.uhubwaw.workers.dev
