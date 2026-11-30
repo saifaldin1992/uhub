@@ -34,6 +34,8 @@ import * as staffdash from '../features/staff/dashboard.js';
 import * as staff from '../features/institution/staff.js';
 import * as faculty from '../features/institution/faculty.js';
 import * as studysys from '../features/institution/study-system.js';
+import * as importScreen from '../features/institution/import.js';
+import * as corrections from '../features/institution/corrections.js';
 import * as leaddash from '../features/leader/dashboard.js';
 import * as leadstudents from '../features/leader/students.js';
 import * as leadstudent from '../features/leader/student.js';
@@ -44,7 +46,8 @@ import * as profile from '../features/account/profile.js';
 import * as password from '../features/account/password.js';
 
 export const SCREENS = {
-  home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse, staffdash, staff, faculty, studysys, appeals,
+  home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
+  staffdash, staff, faculty, studysys, corrections, import: importScreen, appeals,
   leaddash, leadstudents, leadstudent, leadteachers, leadcourses, leadann,
   instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
   owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,

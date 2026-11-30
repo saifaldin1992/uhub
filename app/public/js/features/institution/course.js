@@ -8,6 +8,7 @@ import { render, navigate } from '../../app/router.js';
 import * as parts from './course-parts.js';
 
 let studentsByUid = new Map();
+let group = [];   // active students of the course's faculty, for group enrolment
 
 export async function view() {
   const id = state.param;
@@ -19,12 +20,14 @@ export async function view() {
   ]);
   const deptOpts = { '': '— بدون قسم —', ...Object.fromEntries((depts || []).filter((d) => d.faculty_code === c.faculty_code).map((d) => [d.id, d.name])) };
   studentsByUid = new Map((stu || []).map((s) => [s.person.uid, s.person]));
+  group = (stu || []).filter((s) => s.faculty_code === c.faculty_code && s.status === 'active');
   const people = new Map((stu || []).map((s) => [s.person_id, s.person]));
   const tOpts = { '': 'بدون مدرّس', ...Object.fromEntries((tch || []).map((t) => [t.person_id, t.person.full_name])) };
   document.getElementById('pageTitle').textContent = c.name;
   return `<p id="courseMsg" class="small"></p><button class="ghost" id="backList">كل المقررات</button><div class="mt-2"></div>
     ${parts.infoCard(c, tOpts, deptOpts)}${parts.meetingsCard(meets || [])}${parts.examsCard(exs || [])}
-    ${parts.enrollmentsCard(enr || [], people, termList || [])}`;
+    ${parts.enrollmentsCard(enr || [], people, termList || [])}
+    ${parts.bulkCard([...new Set(group.map((s) => s.section).filter(Boolean))].sort(), termList || [])}`;
 }
 
 const report = ({ data, error }) => {
@@ -55,6 +58,19 @@ function bindTimetable(id) {
   onData('delexam', async (xid) => report(await st.deleteExam(xid)));
 }
 
+function bindBulk(id) {
+  $('bAdd').onclick = async () => {
+    const level = Number($('bLevel').value), section = $('bSection').value, sem = $('bSem').value.trim();
+    const rows = group.filter((s) => s.level === level && (!section || s.section === section))
+      .map((s) => ({ student_id: s.person_id, course_id: id, semester: sem }));
+    if (!rows.length) { report({ error: { message: 'لا يوجد طلاب مستمرون بهذه المرحلة والشعبة في كلية المقرر.' } }); return; }
+    const { error } = await st.enrollMany(rows);
+    if (error) { report({ error }); return; }
+    await render();
+    $('courseMsg').innerHTML = `<span class="ok">تم تسجيل المجموعة (${rows.length} طالب، ومن كان مسجلاً تُجووز).</span>`;
+  };
+}
+
 function bindEnrollments(id) {
   $('eAdd').onclick = async () => {
     const p = studentsByUid.get($('eUid').value.replace(/\s+/g, ''));
@@ -76,4 +92,5 @@ export function bind() {
   bindInfo(id);
   bindTimetable(id);
   bindEnrollments(id);
+  bindBulk(id);
 }

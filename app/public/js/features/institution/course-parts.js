@@ -41,10 +41,10 @@ export function examsCard(list) {
 }
 
 /** Term picker: the defined academic terms (current one selected), or a free code when none are defined yet. */
-function termField(terms) {
-  if (!terms.length) return `<input id="eSem" dir="ltr" value="${currentSemester()}">`;
+function termField(terms, id = 'eSem') {
+  if (!terms.length) return `<input id="${id}" dir="ltr" value="${currentSemester()}">`;
   const current = terms.find((t) => t.is_current) || terms[0];
-  return `<select id="eSem">${options(Object.fromEntries(terms.map((t) => [t.code, `${t.name} (${t.code})`])), current.code)}</select>`;
+  return `<select id="${id}">${options(Object.fromEntries(terms.map((t) => [t.code, `${t.name} (${t.code})`])), current.code)}</select>`;
 }
 
 export function enrollmentsCard(list, people, terms = []) {
@@ -60,4 +60,17 @@ export function enrollmentsCard(list, people, terms = []) {
       <div><label for="eUid">الرقم الموحد للطالب</label><input id="eUid" inputmode="numeric" dir="ltr"></div>
       <div><label for="eSem">الفترة الدراسية</label>${termField(terms)}</div></div>
     <button class="mt-2" id="eAdd">تسجيل الطالب</button></div>`;
+}
+
+/** Enrol a whole group at once: every active student of the course's faculty at a level (optionally a section). */
+export function bulkCard(sections, terms) {
+  const levels = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [String(n), `المرحلة ${n}`]));
+  const sectionOpts = { '': 'كل الشعب', ...Object.fromEntries(sections.map((x) => [x, x])) };
+  return `<div class="card"><h3>تسجيل مجموعة</h3>
+    <p class="small muted">يُسجَّل كل طالب مستمر في كلية المقرر بالمرحلة المختارة، ويُتجاوز من سُجّل سابقاً لنفس الفترة.</p>
+    <div class="grid form">
+      <div><label for="bLevel">المرحلة</label><select id="bLevel">${options(levels, '1')}</select></div>
+      <div><label for="bSection">الشعبة</label><select id="bSection">${options(sectionOpts, '')}</select></div>
+      <div><label for="bSem">الفترة الدراسية</label>${termField(terms, 'bSem')}</div></div>
+    <button class="mt-2" id="bAdd">تسجيل المجموعة</button></div>`;
 }

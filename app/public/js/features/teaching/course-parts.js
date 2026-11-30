@@ -12,13 +12,20 @@ const person = (p) => `${esc(p?.full_name || '—')}<br><span class="small muted
 const segment = (sid) => `<div class="seg" role="radiogroup">${Object.entries(ATTENDANCE).map(([v, l]) => `<label>
   <input type="radio" name="a-${sid}" value="${v}" ${v === 'present' ? 'checked' : ''}><span class="${v}">${l}</span></label>`).join('')}</div>`;
 
-export function attendanceCard(students, recorded, date, allowed) {
+/** Recorded entry: its status and either the correction request button or the request's state. */
+function recordedCell(done, pending) {
+  const pill = `<span class="pill ${done.status === 'absent' ? 'bad' : 'ok'}">${ATTENDANCE[done.status]}</span>`;
+  const action = pending ? `<span class="small muted">طلب تصحيح إلى «${ATTENDANCE[pending]}» قيد المراجعة</span>`
+    : `<button class="ghost" data-corr="${done.id}|${done.status}">طلب تصحيح</button>`;
+  return `${pill} ${action}`;
+}
+
+/** `recorded`: student id → { id, status }; `pending`: attendance id → requested status. */
+export function attendanceCard(students, recorded, date, allowed, pending = new Map()) {
   if (!allowed) return '<div class="card"><h3>الحضور</h3><p class="muted">لا تملك صلاحية تسجيل الغياب. راجع إدارة مؤسستك.</p></div>';
   const rows = students.map(({ id, p }) => {
     const done = recorded.get(id);
-    return `<tr><td>${person(p)}</td><td>${done
-      ? `<span class="pill ${done === 'absent' ? 'bad' : 'ok'}">${ATTENDANCE[done]}</span> <span class="small muted">مسجّل</span>`
-      : segment(id)}</td></tr>`;
+    return `<tr><td>${person(p)}</td><td>${done ? recordedCell(done, pending.get(done.id)) : segment(id)}</td></tr>`;
   });
   const left = students.filter(({ id }) => !recorded.has(id)).length;
   return `<div class="card"><h3>الحضور</h3>
@@ -26,8 +33,17 @@ export function attendanceCard(students, recorded, date, allowed) {
       <span class="small muted">سُجّل ${students.length - left} من ${students.length}</span></div>
     ${table(['الطالب', 'الحالة'], rows)}
     ${left ? `<div class="row mt-2"><button class="ghost" id="attAll">الكل حاضر</button><button id="attSave">حفظ الحضور</button></div>` : ''}
-    <p class="small muted">الحضور المسجّل لا يُعدَّل، حفاظاً على السجل. للتصحيح راجع إدارة المؤسسة.</p>
-    <p id="attMsg" class="small"></p></div>`;
+    <p class="small muted">الحضور المسجّل لا يُعدَّل مباشرة: اطلب تصحيحه، وتقرّه إدارة المؤسسة ويبقى الأصل في السجل.</p>
+    <div id="corrBox"></div><p id="attMsg" class="small"></p></div>`;
+}
+
+/** The small form that asks for a correction of one recorded entry. */
+export function correctionForm(current) {
+  const choices = Object.entries(ATTENDANCE).filter(([v]) => v !== current).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  return `<div class="card notice mt-2"><h3>طلب تصحيح الحضور</h3>
+    <label for="corrStatus">الحالة الصحيحة</label><select id="corrStatus">${choices}</select>
+    <label for="corrReason">السبب</label><input id="corrReason" maxlength="500" placeholder="مثلاً: سُجّل غائباً بالخطأ">
+    <button class="mt-2" id="corrSend">إرسال الطلب</button></div>`;
 }
 
 export function gradesCard(enrollments, people, grades, allowed) {

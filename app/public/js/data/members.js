@@ -49,6 +49,8 @@ export const setCapability = (id, cap, denied, reason) =>
   rpc('set_capability_denial', { p_person: id, p_cap: cap, p_denied: denied, p_reason: reason });
 
 /** Creates a student or teacher account; returns { data: { uid, temporary_password, ... } } once. */
+/** Import: up to 50 accounts per call; returns { data: { results: [{ row, uid, temporary_password } | { row, error }] } }. */
+export const createMembers = (code, rows) => invoke('institution-accounts', { action: 'create_many', institution_code: code, rows });
 export const createMember = (code, m) => invoke('institution-accounts', { action: 'create', institution_code: code, ...m });
 /** Administrative staff of the institution (admin only). */
 export const staffList = (code) => rpc('admin_institution_staff', { p_inst: code });

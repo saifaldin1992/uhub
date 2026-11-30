@@ -1,5 +1,5 @@
 // Courses, timetable, exams, grades and attendance.
-import { db } from './client.js';
+import { db, rpc } from './client.js';
 
 /** Courses the teacher teaches, or the student is enrolled in. */
 export async function myCourseIds(me) {
@@ -75,11 +75,17 @@ export async function teacherOverview(personId) {
 
 /** Attendance of one course on one day. */
 export const attendanceOn = (courseId, date) =>
-  db.from('attendance').select('student_id,status').eq('course_id', courseId).eq('on_date', date);
+  db.from('attendance').select('id,student_id,status').eq('course_id', courseId).eq('on_date', date);
 
 /** Attendance is append-only: rows are inserted, never changed. */
 export const recordAttendanceMany = (rows) => db.from('attendance').insert(rows).select();
 export const saveGrades = (rows) => db.from('grades').upsert(rows).select();
+
+/** The teacher asks the administration to correct a recorded attendance entry. */
+export const requestCorrection = (attendanceId, status, reason) =>
+  rpc('request_attendance_correction', { p_attendance: attendanceId, p_status: status, p_reason: reason });
+export const myCorrections = (courseId) => db.from('attendance_corrections').select('attendance_id,status,new_status')
+  .eq('course_id', courseId).order('created_at', { ascending: false });
 
 export const saveGrade = (row) => db.from('grades').upsert(row);
 export const recordAttendance = (row) => db.from('attendance').insert(row);

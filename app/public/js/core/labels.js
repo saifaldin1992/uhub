@@ -57,6 +57,7 @@ export const INSTITUTION_ACTIONS = {
   'staff.position_changed': 'تغيير الموقع الوظيفي', 'staff.role_changed': 'تغيير دور إداري',
   'staff.leader_set': 'تعيين عميد أو رئيس قسم', 'course.teacher_assigned': 'تعيين مدرّس مقرر',
   'institution.study_system_changed': 'تغيير النظام الدراسي', 'institution.current_term_set': 'تحديد الفترة الحالية',
+  'attendance.correction_requested': 'طلب تصحيح حضور', 'attendance.correction_decided': 'قرار تصحيح حضور',
 };
 
 /** Arabic name of any audit event (falls back to the stored code). */

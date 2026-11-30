@@ -42,6 +42,9 @@ export const deleteExam = (id) => db.from('exams').delete().eq('id', id).select(
 export const enrollments = (id) => db.from('enrollments').select('student_id,semester').eq('course_id', id);
 export const enroll = (studentId, courseId, semester) =>
   db.from('enrollments').insert({ student_id: studentId, course_id: courseId, semester }).select();
+/** Enrolls many students at once; students already enrolled for the term are skipped. */
+export const enrollMany = (rows) => db.from('enrollments')
+  .upsert(rows, { onConflict: 'student_id,course_id,semester', ignoreDuplicates: true }).select();
 export const unenroll = (studentId, courseId, semester) => db.from('enrollments').delete()
   .eq('student_id', studentId).eq('course_id', courseId).eq('semester', semester).select();
 
@@ -55,3 +58,8 @@ export const deleteAnnouncement = (id) => rpc('admin_delete_announcement', { p_i
 /* institution activity log (the admin sees its own institution only) */
 export const institutionLog = (code) => db.from('audit_log').select('at,action,target,details')
   .eq('institution_code', code).order('at', { ascending: false }).limit(150);
+
+/* attendance corrections (the institution administration decides) */
+export const corrections = (code) => db.from('attendance_corrections').select('*')
+  .eq('institution_code', code).order('created_at', { ascending: false }).limit(200);
+export const decideCorrection = (id, accept, note) => rpc('decide_attendance_correction', { p_id: id, p_accept: accept, p_note: note });

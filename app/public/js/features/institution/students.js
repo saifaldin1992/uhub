@@ -26,6 +26,7 @@ const addForm = () => `<div class="card"><h3>إضافة طالب</h3>
     <div><label for="nsFac">الكلية</label><select id="nsFac">${options(facNames)}</select></div>
     <div><label for="nsYear">سنة القبول</label><input id="nsYear" type="number" value="${new Date().getFullYear()}"></div>
     <div><label for="nsLevel">المرحلة</label><input id="nsLevel" type="number" min="1" max="8" value="1"></div>
+    <div><label for="nsSection">الشعبة</label><input id="nsSection" maxlength="10" placeholder="أ"></div>
     <div><label for="nsGrade">الصف (للمدارس فقط)</label><input id="nsGrade" type="number" min="1" max="12"></div>
   </div>
   <p class="small muted">يصدر رقم موحد ثابت تلقائياً، مع كلمة مرور مؤقتة تظهر مرة واحدة.</p>
@@ -35,7 +36,7 @@ function row(s) {
   const p = s.person;
   const level = p.restriction === 'normal' ? '' : `<br><span class="small bad">${LEVELS[p.restriction]}</span>`;
   return `<tr><td><b>${esc(p.full_name)}</b><br><span class="small muted id">${fmtId(p.uid)}</span></td>
-    <td>${esc(facNames[s.faculty_code] || s.faculty_code)}</td><td>${esc(s.level)}</td>
+    <td>${esc(facNames[s.faculty_code] || s.faculty_code)}</td><td>${esc(s.level)}${s.section ? ` / ${esc(s.section)}` : ''}</td>
     <td>${STUDENT_STATUS[s.status] || esc(s.status)}${level}</td>
     <td><button class="ghost" data-openstudent="${s.person_id}">الملف</button></td></tr>`;
 }
@@ -77,6 +78,7 @@ export function bind() {
     const { data, error } = await createMember(officeInst(), {
       kind: 'student', full_name: $('nsName').value, faculty_code: $('nsFac').value,
       year: Number($('nsYear').value), level: Number($('nsLevel').value), grade: grade === '' ? null : Number(grade),
+      section: $('nsSection').value.trim() || null,
     });
     $('nsSave').disabled = false;
     if (error) { $('nsMsg').innerHTML = errText(error); return; }

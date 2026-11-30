@@ -1,13 +1,13 @@
 // Teacher: one course workspace — attendance sheet for a chosen day and the grade book.
-import { teacherOverview, attendanceOn, recordAttendanceMany, saveGrades } from '../../data/study.js';
+import { teacherOverview, attendanceOn, recordAttendanceMany, saveGrades, requestCorrection, myCorrections } from '../../data/study.js';
 import { personsById } from '../../data/people.js';
-import { $, esc, qs, qsa } from '../../core/dom.js';
+import { $, esc, qs, qsa, onData } from '../../core/dom.js';
 import { DAYS } from '../../core/labels.js';
 import { state } from '../../core/state.js';
 import { errText, today } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import { hhmm, whenText, upcomingExams } from '../student/parts.js';
-import { attendanceCard, gradesCard, gradeKey } from './course-parts.js';
+import { attendanceCard, gradesCard, gradeKey, correctionForm } from './course-parts.js';
 
 let attDate = today();
 let current = null;   // { course, enrollments, students }
@@ -27,14 +27,15 @@ export async function view() {
   if (!course) { current = null; return `${errText({ message: 'اختر مقرراً من مقرراتك.' })}<button id="backList">مقرراتي</button>`; }
   const enrollments = o.enrollments.filter((e) => e.course_id === id);
   const ids = [...new Set(enrollments.map((e) => e.student_id))];
-  const [people, { data: att }] = await Promise.all([personsById(ids), attendanceOn(id, attDate)]);
+  const [people, { data: att }, { data: corr }] = await Promise.all([personsById(ids), attendanceOn(id, attDate), myCorrections(id)]);
+  const pending = new Map((corr || []).filter((c) => c.status === 'pending').map((c) => [c.attendance_id, c.new_status]));
   const students = ids.map((sid) => ({ id: sid, p: people.get(sid) })).sort((a, b) => (a.p?.full_name || '').localeCompare(b.p?.full_name || '', 'ar'));
   const grades = new Map(o.grades.filter((g) => g.course_id === id).map((g) => [gradeKey(g), g]));
   const perms = state.me.teacher.permissions || [];
   current = { course, enrollments, students };
   document.getElementById('pageTitle').textContent = course.name;
   return `${header(course, { meetings: o.meetings.filter((m) => m.course_id === id), exams: o.exams.filter((x) => x.course_id === id) })}
-    ${attendanceCard(students, new Map((att || []).map((a) => [a.student_id, a.status])), attDate, perms.includes('attendance'))}
+    ${attendanceCard(students, new Map((att || []).map((a) => [a.student_id, a])), attDate, perms.includes('attendance'), pending)}
     ${gradesCard(enrollments, people, grades, perms.includes('grades'))}`;
 }
 
@@ -71,6 +72,16 @@ export function bind() {
   if ($('attDate')) $('attDate').onchange = () => { attDate = $('attDate').value || today(); render(); };
   if ($('attAll')) $('attAll').onclick = () => qsa('.seg input[value="present"]').forEach((el) => { el.checked = true; });
   if ($('attSave')) $('attSave').onclick = saveAttendance;
+  onData('corr', (value) => {
+    const [attId, status] = value.split('|');
+    $('corrBox').innerHTML = correctionForm(status);
+    $('corrSend').onclick = async () => {
+      const { error } = await requestCorrection(Number(attId), $('corrStatus').value, $('corrReason').value);
+      if (error) { $('attMsg').innerHTML = errText(error); return; }
+      await render();
+      $('attMsg').innerHTML = '<span class="ok">أُرسل طلب التصحيح إلى إدارة المؤسسة.</span>';
+    };
+  });
   if ($('gradesSave')) $('gradesSave').onclick = () => storeGrades(false);
   if ($('gradesPublish')) $('gradesPublish').onclick = () => storeGrades(true);
 }

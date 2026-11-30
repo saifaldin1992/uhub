@@ -3,6 +3,7 @@
 // caller's own session: the caller must be the active university admin of the institution concerned.
 //   POST { action: "create", institution_code, kind: "student"|"teacher", full_name, faculty_code, year?, level?, grade? }
 //   POST { action: "create", institution_code, kind: "staff", full_name }   (administrative employee: registration office)
+//   POST { action: "create_many", institution_code, rows: [ same fields as "create" ] }   (import, up to 50 rows per call)
 //   POST { action: "reset", institution_code, person_id }
 // The temporary password is returned ONCE and must be changed at the next sign-in.
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -31,7 +32,7 @@ function tempPassword() {
 
 type Body = {
   action?: string; institution_code?: string; kind?: string; full_name?: string; faculty_code?: string;
-  year?: number; level?: number; grade?: number | null; person_id?: string;
+  year?: number; level?: number; grade?: number | null; section?: string | null; person_id?: string; rows?: Body[];
 };
 type Fail = { error: string; status: number };
 
@@ -71,7 +72,7 @@ async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: 
   if (kind === "staff") return finish(admin, person.id, role, code, actor, unified, name, kind, password);
   const row = kind === "student"
     ? { person_id: person.id, institution_code: code, faculty_code: fac, enrollment_year: year,
-        level: Number(b.level) || 1, grade: b.grade ?? null }
+        level: Number(b.level) || 1, grade: b.grade ?? null, section: (b.section ?? '').toString().trim() || null }
     : { person_id: person.id, institution_code: code, faculty_code: fac, hire_year: year, permissions: ["grades", "attendance"] };
   const { error: rowErr } = await admin.from(kind === "student" ? "students" : "teachers").insert(row);
   if (rowErr) {
@@ -88,6 +89,18 @@ async function finish(admin: SupabaseClient, personId: string, role: string, cod
   await admin.from("audit_log").insert({ actor_id: actor, action: "person.created", target: unified,
     details: { kind, name }, institution_code: code });
   return { uid: unified, full_name: name, kind, temporary_password: password };
+}
+
+/** Import: creates each row on its own, so one bad row does not stop the others. */
+async function createMany(admin: SupabaseClient, b: Body, code: string, gov: string, actor: string): Promise<object | Fail> {
+  const rows = Array.isArray(b.rows) ? b.rows : [];
+  if (!rows.length || rows.length > 50) return { error: "send between 1 and 50 rows", status: 400 };
+  const results = [];
+  for (const [i, row] of rows.entries()) {
+    const r = await createAccount(admin, row, code, gov, actor);
+    results.push("error" in r ? { row: i + 1, error: (r as Fail).error } : { row: i + 1, ...r });
+  }
+  return { results };
 }
 
 async function resetPassword(admin: SupabaseClient, b: Body, code: string, actor: string): Promise<object | Fail> {
@@ -134,6 +147,7 @@ Deno.serve(async (req) => {
   if (!inst) return json({ error: "institution not found" }, 404, origin);
 
   const result = b.action === "create" ? await createAccount(admin, b, code, inst.gov, actor)
+    : b.action === "create_many" ? await createMany(admin, b, code, inst.gov, actor)
     : b.action === "reset" ? await resetPassword(admin, b, code, actor)
     : { error: "unknown action", status: 400 };
   if ("error" in result) return json({ error: result.error }, (result as Fail).status, origin);
