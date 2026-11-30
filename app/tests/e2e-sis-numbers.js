@@ -49,7 +49,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     // T13: a second record for the same person (readmission keeps the first)
     const row = page.locator('tr', { hasText: `طالب المعيار ${RUN}` }).first();
     await row.locator('[data-newrec]').click();
-    await page.selectOption('#nrWhy', 'READMISSION_AFTER_WITHDRAWAL');
+    await page.selectOption('#nrWhy', 'NEW_PROGRAM');   // a separate program (D5); readmission needs an ended record
     const [r2] = await Promise.all([page.waitForResponse((x) => x.url().includes('/functions/v1/sis-accounts'), { timeout: 30000 }),
       page.click('#nrSave')]);
     acc.second = await r2.json();

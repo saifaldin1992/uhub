@@ -51,7 +51,8 @@ export const setCapability = (id, cap, denied, reason) =>
 /* Accounts by the numbering standard (docs/sis): kind → record category, faculty → unit, level → stage. */
 const CATEGORY = { student: 1, teacher: 2, staff: 3, external: 4 };
 const toRow = (m) => ({ category: CATEGORY[m.kind], full_name: m.full_name, unit: m.faculty_code || '00', stage: m.level,
-  section: m.section, shift: m.shift, degree: m.degree, job_title: m.job_title, rank: m.rank, department: m.department });
+  section: m.section, shift: m.shift, degree: m.degree, job_title: m.job_title, rank: m.rank, department: m.department,
+  channel: m.channel, decision_number: m.decision_number });
 const fromResult = (r) => (r && !r.error ? { ...r, uid: r.full_number } : r);
 
 /** Creates an account; returns { data: { uid (18 digits), record_number, temporary_password, ... } } once. */

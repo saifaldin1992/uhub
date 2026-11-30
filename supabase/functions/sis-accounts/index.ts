@@ -2,7 +2,8 @@
 // WITH THE CALLER'S SESSION, so every permission rule applies (registration office: students; HR: staff). Then, when the
 // person has no login yet, a login is created with a temporary password that is returned once.
 //   POST { action: "create", institution_code, category: 1|2|3|4, full_name, unit?, department?, stage?, section?,
-//          shift?, degree?, job_title?, rank?, reason?, person_id?, previous_record?, birth_date?, gender?, mother_name? }
+//          shift?, degree?, job_title?, rank?, reason?, person_id?, previous_record?, birth_date?, gender?, mother_name?,
+//          channel?, academic_year?, decision_number?, decision_date? }   (the last four record the admission decision)
 //   POST { action: "create_many", institution_code, rows: [ same fields ] }   (up to 50 rows)
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -40,6 +41,11 @@ async function createOne(asCaller: SupabaseClient, admin: SupabaseClient, inst: 
   });
   if (error || !data?.[0]) return { ok: false, error: error?.message ?? "could not create the member" };
   const m = data[0];
+  if (Number(r.category) === 1 && r.channel) {   // the admission decision behind the record (docs/sis/05)
+    const { error: admErr } = await asCaller.rpc("sis_record_admission", { p_record: m.record_id, p_channel: String(r.channel),
+      p_academic_year: r.academic_year ?? null, p_decision_number: r.decision_number ?? null, p_decision_date: r.decision_date ?? null });
+    if (admErr) console.error("admission not recorded:", admErr.message);
+  }
   const out: Row = { person_id: m.person_id, record_id: m.record_id, full_number: String(m.full_number).trim(),
     uid: String(m.full_number).trim(),
     record_number: String(m.full_number).trim().slice(7), full_name: r.full_name };

@@ -88,3 +88,5 @@ export const OWNERSHIP = { public: 'حكومية', private: 'أهلية' };
 export const RECORD_CATEGORY = { 1: 'طالب', 2: 'هيئة تدريسية', 3: 'موظف إداري', 4: 'محاضر خارجي / متعاقد' };
 export const RECORD_STATUS = { active: 'نشط', suspended: 'موقوف مؤقتاً', ended: 'منتهٍ', cancelled: 'ملغى' };
 export const RECORD_TONE = { active: 'ok', suspended: 'warn', ended: '', cancelled: 'bad' };
+export const CHANNELS = { central: 'قبول مركزي', parallel: 'تعليم موازي', evening: 'دراسة مسائية', postgraduate: 'دراسات عليا',
+  transfer_in: 'انتقال وارد', other: 'أخرى' };

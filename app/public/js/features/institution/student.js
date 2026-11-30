@@ -8,6 +8,7 @@ import { table, errText, options } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import * as parts from './person-parts.js';
 import { fileCards, bindFile } from './student-file.js';
+import { lifecycleCards, bindLifecycle } from './student-lifecycle.js';
 
 let studentFac = null;   // the faculty shown: a department belongs to one faculty, so changing faculty clears it
 let file = null;        // { s, inst } for the student-file cards
@@ -57,7 +58,8 @@ export async function view() {
   return `<div id="accountResult"></div><p id="memberMsg" class="small"></p>
     ${parts.header(m.person, `طالب · ${esc(facNames[m.faculty_code] || m.faculty_code)}`)}
     <button class="ghost" id="backList">كل الطلاب</button><div class="mt-2"></div>
-    ${studyCard(m, facNames, depts)}${await fileCards(m, file.inst)}${recordCard(rec, new Map((crs || []).map((c) => [c.id, c])))}
+    ${studyCard(m, facNames, depts)}${await lifecycleCards(id, code)}
+    ${await fileCards(m, file.inst)}${recordCard(rec, new Map((crs || []).map((c) => [c.id, c])))}
     ${isAdmin() ? `${parts.contactCard(m.person)}${parts.passwordCard()}${parts.restrictionCard(m.person, STUDENT_CAPS, m.denials)}
     ${parts.historyCard(m.log)}` : ''}`;
 }
@@ -67,6 +69,7 @@ export function bind() {
   if (!state.param || !$('stSave')) return;
   if (isAdmin()) parts.bindPersonActions(state.param, officeInst());
   bindFile(file.s, file.inst);
+  bindLifecycle();
   $('stSave').onclick = async () => {
     const { data, error } = await updateStudent(state.param, {
       faculty_code: $('stFac').value, level: Number($('stLevel').value),
