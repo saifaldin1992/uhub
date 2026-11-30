@@ -12,7 +12,7 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(/;
 // layer -> layers it must never import from
 const FORBIDDEN_IMPORTS = { core: ['data', 'shell', 'app', 'features'], data: ['shell', 'app', 'features'], shell: ['app', 'features'] };
 // only js/data/ may talk to the backend service, so the service can be replaced by rewriting js/data/ alone
-const BACKEND_IMPORT = /from '(\/vendor\/|.*data\/client\.js')/;
+const BACKEND_IMPORT = /from '(\/vendor\/supabase\.js|.*data\/client\.js)'/;   // the backend client only; other vendor code (e.g. QR) is not backend
 
 function walk(dir) {
   if (!fs.existsSync(dir)) return [];

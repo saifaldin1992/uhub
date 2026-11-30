@@ -79,7 +79,8 @@ const ADMIN_HIDDEN = [
 ];
 const HR_HIDDEN = [{ view: 'employee', label: 'الملف الوظيفي', group: 'hrgroup' }];
 const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'gray',
-  children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور'], ['mfa', 'التحقق بخطوتين'], ['appearance', 'المظهر']] };
+  children: [['profile', 'الملف الشخصي'], ['mycard', 'بطاقتي'], ['password', 'كلمة المرور'], ['mfa', 'التحقق بخطوتين'],
+    ['appearance', 'المظهر']] };
 
 const office = () => registrarOf().length > 0 && !adminOf().length;
 

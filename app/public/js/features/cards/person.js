@@ -1,6 +1,7 @@
 // Card office (docs/cards 3–5, 13): one person's card file. The person's data and photo are read from their own file
 // (never edited here); the checks, a live preview, issuing, and every card with its history.
-import { preview, cardsOfRecord, cardEvents, issueCard, setStatus, replaceCard, photoLink } from '../../data/cards.js';
+import { preview, cardsOfRecord, cardEvents, issueCard, setStatus, replaceCard, photoLink, chips, bindNfc, releaseNfc, renewQr }
+  from '../../data/cards.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { state } from '../../core/state.js';
 import { RECORD_CATEGORY, RECORD_STATUS, CARD_KINDS } from '../../core/labels.js';
@@ -17,7 +18,9 @@ export async function view() {
   document.getElementById('pageTitle').textContent = s.full_name;
   const photo = await photoLink(s.photo);
   const list = cards || [];
-  const { data: events } = list.length ? await cardEvents(list.map((c) => c.id)) : { data: [] };
+  const ids = list.map((c) => c.id);
+  const [{ data: events }, { data: chipRows }] = list.length ? await Promise.all([cardEvents(ids), chips(ids)]) : [{ data: [] }, { data: [] }];
+  const chipOf = (id) => (chipRows || []).find((x) => x.card_id === id && x.status === 'active') || null;
   const num = Object.fromEntries(list.map((c) => [c.id, c.card_number]));
   const ck = checks(p);
   const draft = { snapshot: s, card_number: p.next_number, issue_no: p.next_issue, issued_on: new Date(), expires_on: p.expires_on };
@@ -31,7 +34,7 @@ export async function view() {
         data-kind="${k}" ${k === 'printed' ? 'checked' : ''}> ${l}</label>`).join('')}</div>
         <p class="small muted">المعاينة — الرقم يُثبَّت عند الإصدار:</p>${cardFaces(draft, p.institution, photo)}
         <button class="mt-2" id="cpIssue">إصدار البطاقة</button>` : ''}<p id="cpMsg" class="small"></p></div>
-    ${list.map(cardRow).join('')}
+    ${list.map((c) => cardRow(c, chipOf(c.id))).join('')}
     ${list.length ? `<div class="card"><h3>تاريخ البطاقات</h3>${historyTable(events || [], (id) => num[id] || '')}</div>` : ''}`;
 }
 
@@ -51,4 +54,8 @@ export function bind() {
     if (res.error) $(`cmsg-${id}`).innerHTML = errText(res.error); else render();
   });
   onData('cardprint', (id) => navigate('cardprint', id));
+  const done = (id) => (res) => (res.error ? ($(`cmsg-${id}`).innerHTML = errText(res.error)) : render());
+  onData('nfcbind', async (id) => done(id)(await bindNfc(id, $(`nfc-${id}`).value)));
+  onData('nfcfree', async (id) => done(id)(await releaseNfc(id, $(`why-${id}`)?.value.trim())));
+  onData('qrnew', async (id) => done(id)(await renewQr(id, $(`why-${id}`)?.value.trim())));
 }

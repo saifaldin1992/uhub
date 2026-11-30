@@ -5,7 +5,7 @@
     "dev": "wrangler dev --env staging",
     "deploy:staging": "wrangler deploy --env staging",
     "deploy:production": "wrangler deploy --env production",
-    "build:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --platform=browser --minify --outfile=public/vendor/supabase.js",
+    "build:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --platform=browser --minify --outfile=public/vendor/supabase.js && esbuild src/vendor-qr.js --bundle --format=esm --platform=browser --minify --outfile=public/vendor/qrcode.js",
     "check": "node scripts/check-standards.js && node tests/unit-numbering.js",
     "test:e2e": "node tests/e2e.js",
     "test:owner": "node tests/e2e-owner.js",
@@ -27,11 +27,13 @@
     "test:sis-reports": "node tests/e2e-sis-reports.js",
     "test:sis-phase8": "node tests/e2e-sis-phase8.js",
     "test:cards-phase0": "node tests/e2e-cards-phase0.js",
-    "test:cards-phase1": "node tests/e2e-cards-phase1.js"
+    "test:cards-phase1": "node tests/e2e-cards-phase1.js",
+    "test:cards-phase2": "node tests/e2e-cards-phase2.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",
     "esbuild": "^0.25.5",
+    "qrcode-generator": "^1.4.4",
     "wrangler": "4.20.0"
   },
   "engines": {

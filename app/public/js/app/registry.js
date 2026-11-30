@@ -72,6 +72,7 @@ import * as cardprint from '../features/cards/print.js';
 import * as cardlist from '../features/cards/list.js';
 import * as cardlog from '../features/cards/log.js';
 import * as cardsettings from '../features/cards/settings.js';
+import * as mycard from '../features/account/mycard.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -82,5 +83,5 @@ export const SCREENS = {
   invoice, profile, password, mfa, appearance,
   myrequests, discipline, clearance, actions, advisor, fees, progress, expected, myassign, srequests, advisees,
   instnumbers, instcard, recnumbers, audit, employee, reports,
-  cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings,
+  cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings, mycard,
 };

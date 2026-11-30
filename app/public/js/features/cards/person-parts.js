@@ -26,8 +26,18 @@ const ACTIONS = {
   expired: [['renew', 'تجديد']],
 };
 
+/** NFC chip of an open card: the bound chip (last 4 characters only) or a field to bind one; and renewing the QR code. */
+function chipPart(c, chip) {
+  if (!['pending', 'active'].includes(c.status)) return '';
+  const bound = chip ? `<span class="pill ok">شريحة NFC …${esc(chip.uid_last4)}</span>
+      <button class="ghost mt-1" data-nfcfree="${c.id}">فك الشريحة</button>`
+    : `<input id="nfc-${c.id}" dir="ltr" maxlength="40" placeholder="معرّف الشريحة، مثل 04:A1:B2:C3:D4:E5:F6">
+      <button class="ghost mt-1" data-nfcbind="${c.id}">ربط شريحة NFC</button>`;
+  return `<div class="row mt-1">${bound}<button class="ghost mt-1" data-qrnew="${c.id}">تجديد رمز QR</button></div>`;
+}
+
 /** One card with its actions; changes that close or suspend a card ask for the reason. */
-export function cardRow(c) {
+export function cardRow(c, chip = null) {
   const acts = (ACTIONS[c.status] || []).map(([to, label]) => `<button class="${['cancelled', 'lost'].includes(to) ? 'danger' : 'ghost'} mt-1"
     data-cardact="${c.id}" data-to="${to}">${label}</button>`).join(' ');
   const open = ['pending', 'active', 'suspended'].includes(c.status);
@@ -35,8 +45,9 @@ export function cardRow(c) {
       <span class="small muted">الإصدار ${esc(c.issue_no)} · ${(c.kinds || []).map((k) => CARD_KINDS[k]).join('، ')}
       · صدرت ${esc(fmtDate(c.issued_on))}${c.expires_on ? ` · تنتهي ${esc(fmtDate(c.expires_on))}` : ''}</span></div>
       <span class="pill ${CARD_TONE[c.status]}">${CARD_STATUS[c.status]}</span></div>
-    ${acts ? `<div class="mt-2"><input id="why-${c.id}" maxlength="300" placeholder="السبب (مطلوب للإيقاف والفقدان والإلغاء والاستبدال)">
+    ${acts ? `<div class="mt-2"><input id="why-${c.id}" maxlength="300" placeholder="السبب (للإيقاف والفقدان والإلغاء والاستبدال وفك الشريحة وتجديد الرمز)">
       ${acts}</div>` : ''}
+    ${chipPart(c, chip)}
     ${open ? `<button class="ghost mt-1" data-cardprint="${c.id}">معاينة وطباعة</button>` : ''}
     <p id="cmsg-${c.id}" class="small"></p></div>`;
 }

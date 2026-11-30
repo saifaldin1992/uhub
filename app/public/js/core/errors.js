@@ -25,6 +25,11 @@ const KNOWN = [
   [/can only move forward/, 'صدرت بطاقات: الرقم التالي يُرفع فقط ولا يُعاد رقم مستخدم.'],
   [/start number has more digits/, 'رقم البداية أطول من عدد الخانات المحدد.'],
   [/card numbers of this institution are exhausted/, 'انتهت أرقام البطاقات بعدد الخانات الحالي.'],
+  [/chip is already bound/, 'هذه الشريحة مربوطة ببطاقة فعالة أخرى.'],
+  [/already has a chip/, 'للبطاقة شريحة مربوطة: فكّها أولاً.'],
+  [/the chip identifier: 8 to 20/, 'معرّف الشريحة: من 8 إلى 20 خانة سداسية (0–9، A–F).'],
+  [/NFC is bound only to/, 'تُربط الشريحة ببطاقة قيد الإصدار أو فعالة فقط.'],
+  [/the card has no chip/, 'لا توجد شريحة مربوطة بهذه البطاقة.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

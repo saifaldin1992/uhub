@@ -41,6 +41,9 @@ wireShell();
 showEnvironment();
 if (!isConfigured()) {
   main.innerHTML = '<p class="bad">إعدادات الاتصال غير موجودة.</p>';
+} else if (new URLSearchParams(location.search).get('verify')) {
+  // a scanned card QR code: public verification, no sign-in (docs/cards 7)
+  (await import('./features/public/verify.js')).renderVerify(new URLSearchParams(location.search).get('verify'));
 } else {
   const link = linkFromPath();
   state.tenant = link ? (await institutionByLink(link)).data : null;

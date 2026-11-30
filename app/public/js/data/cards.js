@@ -36,3 +36,10 @@ export async function photoLink(path) {
   return data?.signedUrl || null;
 }
 export const preview = (recordId) => rpc('card_preview', { p_record: recordId });
+export const qrToken = (id) => rpc('card_qr_token', { p_card: id });
+export const renewQr = (id, reason) => rpc('card_renew_qr', { p_card: id, p_reason: reason });
+export const bindNfc = (id, uid) => rpc('card_bind_nfc', { p_card: id, p_uid: uid });
+export const releaseNfc = (id, reason) => rpc('card_release_nfc', { p_card: id, p_reason: reason });
+export const chips = (cardIds) => db.from('card_credentials').select('card_id,uid_last4,status,bound_at,revoked_at,revoke_reason')
+  .in('card_id', cardIds).order('bound_at', { ascending: false });
+export const myDigitalCards = () => rpc('my_digital_cards');
