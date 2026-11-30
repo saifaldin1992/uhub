@@ -16,6 +16,21 @@ export const EMAIL_DOMAIN = 'accounts.uhub.example';
 /** Calls a server-side database function. Result contract for every data function: { data, error }. */
 export const rpc = (name, args) => db.rpc(name, args);
 
+/** Reads every row of a query in pages (the server returns at most 1000 rows per request).
+ *  `make` builds a fresh query each time; returns { data, error } like any other call. */
+export async function fetchAll(make, page = 1000) {
+  const rows = [];
+  for (let from = 0; ; from += page) {
+    const { data, error } = await make().range(from, from + page - 1);
+    if (error) return { data: rows, error };
+    rows.push(...(data || []));
+    if (!data || data.length < page) return { data: rows, error: null };
+  }
+}
+
+/** Splits a long list of ids into chunks, so a request URL never grows past the server's limit. */
+export const chunks = (list, size = 150) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
 /** Calls a server-side function; returns { data, error } with the server's own error message when it has one. */
 export async function invoke(name, body) {
   const { data, error } = await db.functions.invoke(name, { body });

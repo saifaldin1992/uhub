@@ -5,11 +5,12 @@ import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { LEVELS, TEACHER_PERMS } from '../../core/labels.js';
 import { adminOf } from '../../core/state.js';
-import { table, errText, options } from '../../core/ui.js';
+import { table, errText, options, moreButton, PAGE_SIZE } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 
 let rows = [];
+let limit = PAGE_SIZE;
 let facNames = {};
 
 const addForm = () => `<div class="card"><h3>إضافة مدرّس</h3>
@@ -33,7 +34,8 @@ function row(t) {
 function draw() {
   const q = $('tSearch').value.trim();
   const shown = rows.filter((t) => !q || t.person.full_name.includes(q) || t.person.uid.includes(q.replace(/\s+/g, '')));
-  $('tList').innerHTML = table(['المدرّس', 'الكلية', 'الصلاحيات', ''], shown.map(row));
+  $('tList').innerHTML = table(['المدرّس', 'الكلية', 'الصلاحيات', ''], shown.slice(0, limit).map(row)) + moreButton(limit, shown.length);
+  if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
   $('tCount').textContent = `${shown.length} من ${rows.length}`;
   onData('openteacher', (id) => navigate('teacher', id));
 }
@@ -50,8 +52,9 @@ export async function view() {
 }
 
 export function bind() {
+  limit = PAGE_SIZE;
   draw();
-  $('tSearch').oninput = draw;
+  $('tSearch').oninput = () => { limit = PAGE_SIZE; draw(); };
   $('ntSave').onclick = async () => {
     $('ntSave').disabled = true;
     const { data, error } = await createMember(adminOf()[0],

@@ -5,11 +5,12 @@ import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { STUDENT_STATUS, LEVELS } from '../../core/labels.js';
 import { officeInst, isAdmin } from '../../core/state.js';
-import { table, errText, options } from '../../core/ui.js';
+import { table, errText, options, moreButton, PAGE_SIZE } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 
 let rows = [];
+let limit = PAGE_SIZE;
 let facNames = {};
 const ALL = { '': 'الكل' };
 
@@ -49,7 +50,8 @@ function matches(s) {
 
 function draw() {
   const shown = rows.filter(matches);
-  $('sList').innerHTML = table(['الطالب', 'الكلية', 'المرحلة', 'الحالة', ''], shown.map(row));
+  $('sList').innerHTML = table(['الطالب', 'الكلية', 'المرحلة', 'الحالة', ''], shown.slice(0, limit).map(row)) + moreButton(limit, shown.length);
+  if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
   $('sCount').textContent = `${shown.length} من ${rows.length}`;
   onData('openstudent', (id) => navigate('student', id));
 }
@@ -65,8 +67,9 @@ export async function view() {
 }
 
 export function bind() {
+  limit = PAGE_SIZE;
   draw();
-  ['sSearch', 'sFac', 'sStatus', 'sLevel'].forEach((id) => { $(id).oninput = draw; });
+  ['sSearch', 'sFac', 'sStatus', 'sLevel'].forEach((id) => { $(id).oninput = () => { limit = PAGE_SIZE; draw(); }; });
   if (!isAdmin()) return;   // only the university admin creates accounts
   $('nsSave').onclick = async () => {
     $('nsSave').disabled = true;

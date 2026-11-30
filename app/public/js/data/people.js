@@ -1,5 +1,5 @@
 // Persons: the signed-in profile, people lookups and appeals.
-import { db, rpc } from './client.js';
+import { db, rpc, chunks } from './client.js';
 import { myLeadership } from './leader.js';
 
 const byId = (rows) => new Map((rows || []).map((p) => [p.id, p]));
@@ -19,8 +19,8 @@ export async function loadProfile(uid) {
 /** Map id → { id, uid, full_name, ...extra } for the given person ids. */
 export async function personsById(ids, extra = '') {
   if (!ids.length) return new Map();
-  const { data } = await db.from('persons').select(`id,uid,full_name${extra}`).in('id', ids);
-  return byId(data);
+  const parts = await Promise.all(chunks(ids).map((c) => db.from('persons').select(`id,uid,full_name${extra}`).in('id', c)));
+  return byId(parts.flatMap((p) => p.data || []));
 }
 
 /** Returns { data } with the updated rows; an empty list means the change was not allowed. */

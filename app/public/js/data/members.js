@@ -1,5 +1,5 @@
 // Institution members (students and teachers) as seen by the institution admin.
-import { db, rpc, invoke } from './client.js';
+import { db, rpc, invoke, fetchAll } from './client.js';
 
 const PERSON_COLS = 'id,uid,full_name,email,phone,restriction,must_change_password,is_active,created_at';
 
@@ -8,34 +8,24 @@ export const summary = async (code) => {
   return { data: data?.[0] || null, error };
 };
 
-async function withPersons(rows) {
-  const ids = (rows || []).map((r) => r.person_id);
-  if (!ids.length) return [];
-  const { data } = await db.from('persons').select(PERSON_COLS).in('id', ids);
-  const map = new Map((data || []).map((p) => [p.id, p]));
-  return rows.map((r) => ({ ...r, person: map.get(r.person_id) })).filter((r) => r.person);
-}
+// students / teachers with their person joined in the same request (no long id lists in the URL)
+const WITH_PERSON = `*, person:persons(${PERSON_COLS})`;
+const keepVisible = ({ data, error }) => ({ data: error ? [] : (data || []).filter((r) => r.person), error });
 
-export async function students(code) {
-  const { data, error } = await db.from('students').select('*').eq('institution_code', code);
-  return { data: error ? [] : await withPersons(data), error };
-}
-
-export async function teachers(code) {
-  const { data, error } = await db.from('teachers').select('*').eq('institution_code', code);
-  return { data: error ? [] : await withPersons(data), error };
-}
+export const students = async (code) =>
+  keepVisible(await fetchAll(() => db.from('students').select(WITH_PERSON).eq('institution_code', code).order('person_id')));
+export const teachers = async (code) =>
+  keepVisible(await fetchAll(() => db.from('teachers').select(WITH_PERSON).eq('institution_code', code).order('person_id')));
 
 /** One member with restriction history and capability denials. `kind` is 'students' or 'teachers'. */
 export async function member(kind, personId) {
-  const { data: row, error } = await db.from(kind).select('*').eq('person_id', personId).maybeSingle();
-  if (error || !row) return { data: null, error: error || { message: 'غير موجود' } };
-  const [[withPerson], { data: log }, { data: denials }] = await Promise.all([
-    withPersons([row]),
+  const { data: row, error } = await db.from(kind).select(WITH_PERSON).eq('person_id', personId).maybeSingle();
+  if (error || !row?.person) return { data: null, error: error || { message: 'غير موجود' } };
+  const [{ data: log }, { data: denials }] = await Promise.all([
     db.from('person_restriction_log').select('*').eq('person_id', personId).order('at', { ascending: false }).limit(30),
     db.from('person_capability_denials').select('capability').eq('person_id', personId),
   ]);
-  return { data: { ...withPerson, log: log || [], denials: (denials || []).map((d) => d.capability) }, error: null };
+  return { data: { ...row, log: log || [], denials: (denials || []).map((d) => d.capability) }, error: null };
 }
 
 /** Reading a student's full profile is written to the institution's audit log (the student is not notified). */

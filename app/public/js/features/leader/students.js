@@ -3,11 +3,12 @@ import { leaderStudents } from '../../data/leader.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { STUDENT_STATUS } from '../../core/labels.js';
-import { table, errText } from '../../core/ui.js';
+import { table, errText, moreButton, PAGE_SIZE } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { scope, scopeHeader, score, absence, atRisk } from './parts.js';
 
 let rows = [];
+let limit = PAGE_SIZE;
 
 const row = (s) => `<tr><td><b>${esc(s.full_name)}</b><br><span class="small muted id">${fmtId(String(s.uid).trim())}</span></td>
   <td>${esc(s.level)}</td><td class="small">${STUDENT_STATUS[s.status] || esc(s.status)}</td><td>${score(s.avg_score)}</td>
@@ -18,7 +19,9 @@ function draw() {
   const q = $('lsSearch').value.trim();
   const risk = $('lsRisk').checked;
   const shown = rows.filter((s) => (!q || s.full_name.includes(q) || String(s.uid).includes(q)) && (!risk || atRisk(s)));
-  $('lsList').innerHTML = table(['الطالب', 'المرحلة', 'الحالة', 'المعدل', 'رسوب', 'الغياب', ''], shown.map(row));
+  $('lsList').innerHTML = table(['الطالب', 'المرحلة', 'الحالة', 'المعدل', 'رسوب', 'الغياب', ''], shown.slice(0, limit).map(row))
+    + moreButton(limit, shown.length);
+  if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
   $('lsCount').textContent = `${shown.length} من ${rows.length}`;
   onData('openlead', (id) => navigate('leadstudent', id));
 }
@@ -35,7 +38,8 @@ export async function view() {
 }
 
 export function bind() {
+  limit = PAGE_SIZE;
   draw();
-  $('lsSearch').oninput = draw;
-  $('lsRisk').onchange = draw;
+  $('lsSearch').oninput = () => { limit = PAGE_SIZE; draw(); };
+  $('lsRisk').onchange = () => { limit = PAGE_SIZE; draw(); };
 }

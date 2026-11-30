@@ -23,6 +23,11 @@ export const options = (map, selected, fmt = (v, l) => l) => Object.entries(map)
   .map(([v, l]) => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(fmt(v, l))}</option>`)
   .join('');
 
+/** Long lists are drawn 100 rows at a time; this returns the "show more" button (id showMore) when rows remain. */
+export const PAGE_SIZE = 100;
+export const moreButton = (shown, total) => (total > shown
+  ? `<div class="center mt-2"><button class="ghost" id="showMore">عرض المزيد (${total - shown} متبقٍ)</button></div>` : '');
+
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('ar-IQ') : '—');
 export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('ar-IQ') : '—');
 export const today = () => new Date().toISOString().slice(0, 10);
