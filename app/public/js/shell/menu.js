@@ -40,11 +40,12 @@ const STAFF_HOME = { view: 'staffdash', label: 'الرئيسية', icon: 'home',
 const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'people', tone: 'indigo',
   children: [['students', 'الطلاب'], ['instcourses', 'المقررات والجداول'], ['faculties', 'الكليات والأقسام'],
     ['studysys', 'الفترات الدراسية'], ['calendar', 'التقويم الأكاديمي'], ['srequests', 'طلبات الطلاب'],
-    ['corrections', 'تصحيح الحضور'], ['recnumbers', 'إدارة الأرقام']] };
+    ['corrections', 'تصحيح الحضور'], ['recnumbers', 'إدارة الأرقام'], ['reports', 'الإحصائيات والتقارير']] };
 // human resources and the auditor (information system roles, docs/sis/08)
-const HR = { id: 'hrgroup', label: 'الموارد البشرية', icon: 'people', tone: 'green', children: [['recnumbers', 'إدارة الأرقام']] };
+const HR = { id: 'hrgroup', label: 'الموارد البشرية', icon: 'people', tone: 'green',
+  children: [['recnumbers', 'إدارة الأرقام'], ['reports', 'الإحصائيات والتقارير']] };
 const AUDIT = { id: 'auditgroup', label: 'التدقيق', icon: 'list', tone: 'gray',
-  children: [['recnumbers', 'الأرقام الصادرة'], ['audit', 'سجل التدقيق']] };
+  children: [['recnumbers', 'الأرقام الصادرة'], ['audit', 'سجل التدقيق'], ['reports', 'الإحصائيات والتقارير']] };
 const OFFICE_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'office' },
   { view: 'course', label: 'تفاصيل المقرر', group: 'office' },
@@ -61,7 +62,7 @@ const ADMIN_MENU = [
   { id: 'instcomm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['announcements', 'الإعلانات']] },
   { id: 'follow', label: 'المتابعة', icon: 'list', tone: 'orange',
     children: [['srequests', 'طلبات الطلاب'], ['appeals', 'الاعتراضات'], ['corrections', 'تصحيح الحضور'],
-      ['instlog', 'سجل المؤسسة'], ['audit', 'سجل التدقيق']] },
+      ['instlog', 'سجل المؤسسة'], ['audit', 'سجل التدقيق'], ['reports', 'الإحصائيات والتقارير']] },
 ];
 const ADMIN_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'people' },

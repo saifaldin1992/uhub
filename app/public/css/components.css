@@ -107,7 +107,9 @@ td .id, td.id { white-space: nowrap; }
 }
 
 /* printing: only the page content, without the app frame or buttons */
+.print-only { display: none; }
 @media print {
+  .print-only { display: block !important; }
   .navbar, .sidebar, .backdrop, .popover, .no-print, button, select, #showMore { display: none !important; }
   body, main { background: var(--card); }
   main { margin: 0 !important; max-width: none; padding: 0; }

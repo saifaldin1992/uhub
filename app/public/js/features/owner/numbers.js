@@ -3,6 +3,7 @@
 //   + governorate (2) + sequence inside that type and governorate (4). The link name can change.
 import { institutionNumbers, suggestNumber, activateInstitution } from '../../data/platform.js';
 import { numberingOverview } from '../../data/records.js';
+import { platformCard } from './platform-stats.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { TYPE_NAMES, GOV_NAMES, OWNERSHIP, RECORD_CATEGORY } from '../../core/labels.js';
 import { institutionLink } from '../../core/tenant.js';
@@ -51,7 +52,7 @@ export async function view() {
   return `<div class="card"><h3>أرقام المؤسسات وروابطها</h3>${RULE}
       <p class="small">بلا اسم رابط: <b>${list.filter((i) => !i.slug).length}</b> من <b>${list.length}</b></p>
       <p id="numMsg" class="small"></p>
-      ${table(['المؤسسة', 'الرقم', 'اسم الرابط', '', 'رابط الدخول'], rows)}</div>${await usageCard()}`;
+      ${table(['المؤسسة', 'الرقم', 'اسم الرابط', '', 'رابط الدخول'], rows)}</div>${await platformCard()}${await usageCard()}`;
 }
 
 export function bind() {
