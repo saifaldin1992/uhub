@@ -46,10 +46,10 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   { const { ctx, page, errs } = await login(ADMIN, PW.admin);
     await nav.go(page, 'الكادر الإداري');
     await page.fill('#nsfName', `موظف تسجيل ${RUN}`);
-    const [rc] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('#nsfSave')]);
+    const [rc] = await Promise.all([waitFor(page, '/functions/v1/sis-accounts'), page.click('#nsfSave')]);
     employee = await rc.json().catch(() => ({}));
     await page.waitForSelector('#tmpPw', { timeout: 20000 }).catch(() => {});
-    check('admin creates an administrative employee (staff number)', rc.status() === 200 && /^1010001\d{4}9\d{4}$/.test(employee.uid || ''),
+    check('admin creates an administrative employee (staff number)', rc.status() === 200 && /^1010001\d{4}3\d{6}$/.test(employee.uid || ''),
       `HTTP ${rc.status()} ${employee.error || ''}`);
     check('the employee is listed with the registration role', (await text(page)).includes(`موظف تسجيل ${RUN}`) && (await text(page)).includes('التسجيل وشؤون الطلبة'));
     await page.selectOption('#grantTeacher', { label: 'د. سامر (تجريبي)' }).catch(() => {});

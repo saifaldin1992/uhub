@@ -1,6 +1,8 @@
-// Unified 16-digit numbers.
-// Current format: institution number (7) | YY | unit (2) | SSSS (9000+ staff) | C — the last 9 digits are the university number.
-// Older format:   Student YYYY GG UUU FF SSSS C, Staff 9 YYYY GG UUU FF SSS C. (C = Luhn check digit)
+import { dammValid } from './damm.js';
+
+// Person numbers.
+// Standard (docs/sis/07): 18 digits = institution number (7) + record number (11: year 4, category 1, sequence 5, Damm check 1).
+// Earlier staging formats (16 digits, Luhn): institution (7) | YY | unit | SSSS | C, or YYYY GG UUU FF SSSS C / 9 YYYY GG UUU FF SSS C.
 
 export function luhn(payload) {
   let sum = 0;
@@ -14,23 +16,29 @@ export function luhn(payload) {
   return String((10 - (sum % 10)) % 10);
 }
 
-export const validUid = (u) => /^\d{16}$/.test(u) && luhn(u.slice(0, 15)) === u[15];
+export const validUid = (u) => (/^\d{16}$/.test(u) && luhn(u.slice(0, 15)) === u[15]) || dammValid(u);
 
 const STAFF = /^(\d)(\d{4})(\d{2})(\d{3})(\d{2})(\d{3})(\d)$/;
 const STUDENT = /^(\d{4})(\d{2})(\d{3})(\d{2})(\d{4})(\d)$/;
 
 const UNI = /^(\d{2})(\d{2})(\d{4})(\d)$/;
+const RECORD = /^(\d{4})(\d)(\d{5})(\d)$/;
 let homeNumber = '';   // the institution number of the signed-in person (set once after sign-in)
 export const setHomeInstitution = (n) => { homeNumber = String(n || '').trim(); };
 
-/** The 9-digit university number of a full number of the person's own institution, grouped; '' for other numbers. */
+/** The number a person signs in with inside their own institution, grouped: the 11-digit record number of an 18-digit
+ *  number (or the 9-digit number of the earlier 16-digit format); '' for numbers of other institutions. */
 export const uniNo = (s) => {
   const u = String(s || '').trim();
-  return homeNumber && u.length === 16 && u.startsWith(homeNumber) ? u.slice(7).replace(UNI, '$1 $2 $3 $4') : '';
+  if (!homeNumber || !u.startsWith(homeNumber)) return '';
+  if (u.length === 18) return u.slice(7).replace(RECORD, '$1 $2 $3 $4');
+  return u.length === 16 ? u.slice(7).replace(UNI, '$1 $2 $3 $4') : '';
 };
 
-/** Groups the digits for display; the stored value never changes. Own institution: the 9-digit university number. */
-export const fmtId = (s) => uniNo(s) || (s?.[0] === '9'
+const fmt18 = (s) => (String(s || '').trim().length === 18 ? `${s.slice(0, 7)} ${s.slice(7).replace(RECORD, '$1 $2 $3 $4')}` : '');
+
+/** Groups the digits for display; the stored value never changes. Own institution: the number used to sign in. */
+export const fmtId = (s) => uniNo(s) || fmt18(s) || (s?.[0] === '9'
   ? s.replace(STAFF, '$1 $2 $3 $4 $5 $6 $7')
   : (s || '').replace(STUDENT, '$1 $2 $3 $4 $5 $6'));
 

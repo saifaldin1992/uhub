@@ -64,7 +64,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   { const { ctx, page, errs } = await login(ADMIN, PW.admin);
     await nav.go(page, 'الكادر الإداري');
     await page.fill('#nsfName', `موظف للنقل ${RUN}`);
-    const [rc] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('#nsfSave')]);
+    const [rc] = await Promise.all([waitFor(page, '/functions/v1/sis-accounts'), page.click('#nsfSave')]);
     emp = await rc.json().catch(() => ({}));
     await page.waitForTimeout(600); await nav.loaded(page);
     const row = page.locator('tr', { hasText: `موظف للنقل ${RUN}` });

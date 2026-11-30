@@ -48,10 +48,22 @@ export const setRestriction = (id, level, reason) => rpc('set_person_restriction
 export const setCapability = (id, cap, denied, reason) =>
   rpc('set_capability_denial', { p_person: id, p_cap: cap, p_denied: denied, p_reason: reason });
 
-/** Creates a student or teacher account; returns { data: { uid, temporary_password, ... } } once. */
+/* Accounts by the numbering standard (docs/sis): kind → record category, faculty → unit, level → stage. */
+const CATEGORY = { student: 1, teacher: 2, staff: 3, external: 4 };
+const toRow = (m) => ({ category: CATEGORY[m.kind], full_name: m.full_name, unit: m.faculty_code || '00', stage: m.level,
+  section: m.section, shift: m.shift, degree: m.degree, job_title: m.job_title, rank: m.rank, department: m.department });
+const fromResult = (r) => (r && !r.error ? { ...r, uid: r.full_number } : r);
+
+/** Creates an account; returns { data: { uid (18 digits), record_number, temporary_password, ... } } once. */
+export async function createMember(code, m) {
+  const { data, error } = await invoke('sis-accounts', { action: 'create', institution_code: code, ...toRow(m) });
+  return { data: fromResult(data), error };
+}
 /** Import: up to 50 accounts per call; returns { data: { results: [{ row, uid, temporary_password } | { row, error }] } }. */
-export const createMembers = (code, rows) => invoke('institution-accounts', { action: 'create_many', institution_code: code, rows });
-export const createMember = (code, m) => invoke('institution-accounts', { action: 'create', institution_code: code, ...m });
+export async function createMembers(code, rows) {
+  const { data, error } = await invoke('sis-accounts', { action: 'create_many', institution_code: code, rows: rows.map(toRow) });
+  return { data: data && { results: (data.results || []).map(fromResult) }, error };
+}
 /** Administrative staff of the institution (admin only). */
 export const staffList = (code) => rpc('admin_institution_staff', { p_inst: code });
 export const setStaffRole = (code, personId, role, on) =>

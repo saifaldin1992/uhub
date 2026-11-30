@@ -52,10 +52,10 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     // create a student account
     await nav.go(page, 'الطلاب');
     await page.fill('#nsName', `طالب اختبار ${RUN}`); await page.selectOption('#nsFac', '22'); await page.fill('#nsLevel', '2');
-    const rc = await (async () => { const [r] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('#nsSave')]); return r; })();
+    const rc = await (async () => { const [r] = await Promise.all([waitFor(page, '/functions/v1/sis-accounts'), page.click('#nsSave')]); return r; })();
     newStudent = await rc.json().catch(() => ({}));
     await page.waitForSelector('#tmpPw', { timeout: 15000 }).catch(() => {});
-    check('admin creates a student account with a unified number', rc.status() === 200 && /^1010001\d{4}[0-8]\d{4}$/.test(newStudent.uid || '')
+    check('admin creates a student account with a unified number', rc.status() === 200 && /^1010001\d{4}1\d{6}$/.test(newStudent.uid || '')
       && (await page.textContent('#accountResult')).includes(newStudent.temporary_password || '###'), `HTTP ${rc.status()} ${newStudent.error || ''}`);
 
     // search and open the student's file
@@ -82,9 +82,9 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     // teacher account and permissions
     await nav.go(page, 'المدرّسون');
     await page.fill('#ntName', `مدرّس اختبار ${RUN}`); await page.selectOption('#ntFac', '22');
-    const [rt] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('#ntSave')]);
+    const [rt] = await Promise.all([waitFor(page, '/functions/v1/sis-accounts'), page.click('#ntSave')]);
     const teacher = await rt.json().catch(() => ({}));
-    check('admin creates a teacher account (staff number)', rt.status() === 200 && /^1010001\d{4}9\d{4}$/.test(teacher.uid || ''), `HTTP ${rt.status()}`);
+    check('admin creates a teacher account (staff number)', rt.status() === 200 && /^1010001\d{4}2\d{6}$/.test(teacher.uid || ''), `HTTP ${rt.status()}`);
     await nav.go(page, 'المدرّسون');
     await page.fill('#tSearch', teacher.uid || 'x'); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
     await page.check('[data-perm="exams"]');

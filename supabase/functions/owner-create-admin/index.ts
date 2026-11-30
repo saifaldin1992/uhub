@@ -1,7 +1,7 @@
 // uhub: the platform owner creates the first admin account of an institution.
 // Runs on the server with the service key (never sent to the browser).
 // Checks that the caller is the platform owner, creates the Supabase Auth user with a random
-// temporary password, links it to a person with a unified staff number, grants university_admin,
+// temporary password, links it to a person with a staff record number (18 digits, docs/sis/07), grants university_admin,
 // writes the audit log, and returns the number and temporary password ONCE.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -58,43 +58,46 @@ Deno.serve(async (req) => {
   if (fullName.length < 3 || fullName.length > 120) return json({ error: "full name is required (3 to 120 characters)" }, 400, origin);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const { data: inst, error: instErr } = await admin.from("institutions").select("code, gov, status").eq("code", code).maybeSingle();
+  const { data: inst, error: instErr } = await admin.from("institutions").select("code, gov, status, number").eq("code", code).maybeSingle();
   if (instErr) { console.error("institution lookup failed:", instErr.message); return json({ error: "could not read the institution" }, 500, origin); }
   if (!inst) return json({ error: "institution not found" }, 404, origin);
+  if (!inst.number) return json({ error: "activate the institution number first" }, 409, origin);
 
-  // 3. staff number: institution number (7) | year (2) | 00 (presidency) | sequence 9000-9999 | check
-  const year = new Date().getUTCFullYear();
-  const { data: uid, error: uidErr } = await admin.rpc("next_uid_v2", { p_kind: "staff", p_year: year, p_inst: code, p_unit: "00" });
-  if (uidErr || !uid) {
-    console.error("next_uid_v2 failed:", uidErr?.message);
-    const unactivated = /activate the institution number/.test(uidErr?.message ?? "");
-    return json({ error: unactivated ? "activate the institution number first" : "could not issue a unified number" }, unactivated ? 409 : 500, origin);
+  // 3. the person and the staff record number by the standard (docs/sis/07): category 3, issue reason APPOINTMENT_STAFF
+  const { data: person, error: personErr } = await admin.from("persons")
+    .insert({ full_name: fullName, institution_code: code, password_hash: "external-auth", must_change_password: true })
+    .select("id").single();
+  if (personErr || !person) {
+    console.error("person insert failed:", personErr?.message);
+    return json({ error: "could not create the person record" }, 500, origin);
   }
-  const unified = String(uid).trim();
+  const { data: rec, error: recErr } = await admin.rpc("sis_issue_internal",
+    { p_inst: code, p_person: person.id, p_category: 3, p_reason: "APPOINTMENT_STAFF" });
+  if (recErr || !rec?.[0]) {
+    console.error("record issue failed:", recErr?.message);
+    const unactivated = /activate the institution number/.test(recErr?.message ?? "");
+    return json({ error: unactivated ? "activate the institution number first" : "could not issue a record number" }, unactivated ? 409 : 500, origin);
+  }
+  const unified = String(rec[0].full_number).trim();
+  await admin.from("persons").update({ uid: unified }).eq("id", person.id);
+  const { data: unit } = await admin.from("org_units").select("id").eq("institution_code", code).eq("code", "00").maybeSingle();
+  if (unit) await admin.from("employment_assignments").insert({ institution_code: code, record_id: rec[0].record_id, unit_id: unit.id,
+    job_title: "مسؤول المؤسسة", position: "university_admin" });
 
   // 4. auth user with a temporary password
   const password = tempPassword();
   const { data: created, error: authErr } = await admin.auth.admin.createUser({
-    email: `${unified}@${EMAIL_DOMAIN}`, password, email_confirm: true, user_metadata: { uid: unified },
+    email: `p-${person.id}@${EMAIL_DOMAIN}`, password, email_confirm: true, user_metadata: { person_id: person.id },
   });
   if (authErr || !created?.user) return json({ error: `could not create the login: ${authErr?.message ?? "unknown"}` }, 500, origin);
+  await admin.from("persons").update({ auth_user_id: created.user.id }).eq("id", person.id);
 
-  // 5. person + role, undo the auth user if anything fails
-  const { data: person, error: personErr } = await admin.from("persons")
-    .insert({ uid: unified, full_name: fullName, auth_user_id: created.user.id, must_change_password: true })
-    .select("id").single();
-  if (personErr || !person) {
-    console.error("person insert failed:", personErr?.message);
-    await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: "could not create the person record" }, 500, origin);
-  }
+  // 5. the admin role (the person and the record number stay even if this fails; they are never deleted)
   const { error: roleErr } = await admin.from("role_assignments").insert({
     person_id: person.id, role: "university_admin", scope_type: "university", scope_code: code, granted_by: ownerPersonId,
   });
   if (roleErr) {
     console.error("role insert failed:", roleErr.message);
-    await admin.from("persons").delete().eq("id", person.id);
-    await admin.auth.admin.deleteUser(created.user.id);
     return json({ error: "could not grant the admin role" }, 500, origin);
   }
 

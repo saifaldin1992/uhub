@@ -11,7 +11,7 @@ import { render } from '../../app/router.js';
 /** Shows a new or reset temporary password once, at the top of the page. */
 export function showAccount(data, title) {
   $('accountResult').innerHTML = `<div class="card notice"><h3>${esc(title)}</h3>
-    <p>${esc(data.full_name)} — ${uniNo(data.uid) ? 'الرقم الجامعي' : 'الرقم الموحد'}: <b class="id">${fmtId(data.uid)}</b></p>
+    <p>${esc(data.full_name)} — ${String(data.uid).length === 18 ? 'رقم السجل (للدخول)' : uniNo(data.uid) ? 'الرقم الجامعي' : 'الرقم الموحد'}: <b class="id">${fmtId(data.uid)}</b></p>
     ${state.me.institution?.number ? `<p class="small">رابط الدخول: <b class="id">${esc(institutionLink(state.me.institution))}</b></p>` : ''}
     <p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
     <p class="small bad">تظهر مرة واحدة فقط. سلّمها لصاحب الحساب بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.</p></div>`;

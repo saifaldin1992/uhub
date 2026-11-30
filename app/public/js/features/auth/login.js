@@ -1,6 +1,6 @@
 // Sign-in. On an institution link: the 9-digit university number (the institution number completes it);
 // on the platform's own address: the full 16-digit number.
-import { signIn } from '../../data/auth.js';
+import { signIn, signInWithRecord } from '../../data/auth.js';
 import { settings } from '../../data/platform.js';
 import { $, main, esc } from '../../core/dom.js';
 import { validUid } from '../../core/ids.js';
@@ -18,7 +18,7 @@ const tenantHead = (t) => `<h2 class="center">${esc(t.name)}</h2>
 const formHtml = (msg, t) => `<div class="card narrow">${t ? tenantHead(t) : ''}
   <h3 class="center">تسجيل الدخول</h3>
   <form id="loginForm">
-    <label for="uid">${t ? 'الرقم الجامعي (9 أرقام)' : 'الرقم الموحد'}</label>
+    <label for="uid">${t ? 'رقم السجل (11 رقماً)' : 'الرقم الكامل (18 خانة)'}</label>
     <input id="uid" inputmode="numeric" autocomplete="username" required>
     <label for="pw">كلمة المرور</label>
     <input id="pw" type="password" autocomplete="current-password" required>
@@ -32,11 +32,13 @@ async function submit(e) {
   const t = state.tenant;
   const uid = fullNumber($('uid').value, t?.number);
   if (!validUid(uid)) {
-    $('loginMsg').textContent = t ? 'الرقم الجامعي غير صالح (9 أرقام).' : 'الرقم الموحد غير صالح (16 خانة مع خانة تحقق صحيحة).';
+    $('loginMsg').textContent = t ? 'رقم السجل غير صالح (11 رقماً).' : 'الرقم غير صالح (18 خانة مع خانة تحقق صحيحة).';
     return;
   }
   e.submitter.disabled = true;
-  const { error } = await signIn(uid, $('pw').value);
+  // 18 digits: a record number by the standard, checked on the server; 16 digits: an account of the earlier format
+  const link = t ? (t.slug || String(t.number).trim()) : uid.slice(0, 7);
+  const { error } = uid.length === 18 ? await signInWithRecord(link, uid, $('pw').value) : await signIn(uid, $('pw').value);
   e.submitter.disabled = false;
   if (error) { $('loginMsg').textContent = 'بيانات الدخول غير صحيحة.'; return; }
   await loadMe();

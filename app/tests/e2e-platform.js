@@ -67,7 +67,7 @@ function totp(secret, offset = 0) {
   { const { ctx, page } = await open(ADMIN, PW.admin); await nav.loaded(page);
     await nav.go(page, 'الكادر الإداري');
     await page.fill('#nsfName', `موظف تحقق ${RUN}`);
-    const [r] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('#nsfSave')]);
+    const [r] = await Promise.all([waitFor(page, '/functions/v1/sis-accounts'), page.click('#nsfSave')]);
     emp = await r.json();
     await page.waitForTimeout(600);
     await ctx.close(); }

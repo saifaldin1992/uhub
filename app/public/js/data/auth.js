@@ -1,8 +1,15 @@
 // Authentication and the signed-in account's status.
-import { db, rpc, EMAIL_DOMAIN } from './client.js';
+import { db, rpc, invoke, EMAIL_DOMAIN } from './client.js';
 
 export const signIn = (uid, password) => db.auth.signInWithPassword({ email: `${uid}@${EMAIL_DOMAIN}`, password });
 export const signOut = () => db.auth.signOut();
+
+/** Sign-in on an institution link with a record number (11 digits, or the full 18): the server checks it and returns a session. */
+export async function signInWithRecord(link, number, password) {
+  const { data, error } = await invoke('record-sign-in', { link, number, password });
+  if (error || !data?.access_token) return { error: error || { message: 'invalid credentials' } };
+  return db.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+}
 
 export async function hasSession() {
   const { data } = await db.auth.getSession();

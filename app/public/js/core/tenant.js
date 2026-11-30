@@ -8,10 +8,12 @@ export function linkFromPath(path = location.pathname) {
   return m ? m[1].toLowerCase() : null;
 }
 
-/** The full 16-digit number from what the person typed: 9 digits on an institution link, or all 16. */
+/** The full number from what the person typed on an institution link: 11 digits (record number) → 18,
+ *  9 digits (earlier format) → 16; a full number is kept as typed. */
 export function fullNumber(typed, institutionNumber) {
   const digits = String(typed || '').replace(/\D/g, '');
-  if (digits.length === 9 && institutionNumber) return String(institutionNumber).trim() + digits;
+  const n = String(institutionNumber || '').trim();
+  if (n && (digits.length === 11 || digits.length === 9)) return n + digits;
   return digits;
 }
 

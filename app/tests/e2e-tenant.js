@@ -55,41 +55,46 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('units show their kind (college / institute / center)', (await text(page)).includes('الكليات والمعاهد والمراكز'));
     await nav.go(page, 'الطلاب');
     await page.fill('#nsName', `طالب رابط ${RUN}`); await page.selectOption('#nsShift', 'evening');
-    const [r] = await Promise.all([page.waitForResponse((x) => x.url().includes('/functions/v1/institution-accounts')
+    const [r] = await Promise.all([page.waitForResponse((x) => x.url().includes('/functions/v1/sis-accounts')
       && x.request().method() === 'POST', { timeout: 30000 }), page.click('#nsSave')]);
     acc = await r.json();
-    check('new student number = institution number + 9 digits', /^1010001\d{9}$/.test(acc.uid || ''), acc.uid || JSON.stringify(acc));
+    const year = String(new Date().getFullYear());
+    check('new student number = institution number + record number (year, category 1, sequence, Damm)',
+      new RegExp(`^1010001${year}1\\d{6}$`).test(acc.uid || ''), acc.uid || JSON.stringify(acc));
     await page.waitForTimeout(500);
     const shown = await text(page);
-    check('the admin is shown the 9-digit university number and the sign-in link', shown.includes('الرقم الجامعي') && shown.includes(`/${INST.slug}`));
+    check('the admin is shown the 11-digit record number and the sign-in link', shown.includes('رقم السجل') && shown.includes(`/${INST.slug}`));
     check('admin: no browser errors', errs.length === 0, errs.join(' | '));
     await ctx.close(); }
-  const nine = acc.uid.slice(7);
+  const record = acc.uid.slice(7);   // the 11-digit record number
 
   // ---- the student signs in on the institution's own link with 9 digits ----
   { const { ctx, page, errs } = await openAt(`/${INST.slug}`, null);
     const login = await text(page);
-    check('the institution link shows its name and asks for the 9-digit number', login.includes('جامعة تجريبية') && login.includes('الرقم الجامعي'));
-    await page.fill('#uid', nine); await page.fill('#pw', acc.temporary_password); await page.click('#loginForm button[type=submit]');
+    check('the institution link shows its name and asks for the record number', login.includes('جامعة تجريبية') && login.includes('رقم السجل'));
+    await page.fill('#uid', record); await page.fill('#pw', acc.temporary_password); await page.click('#loginForm button[type=submit]');
     await page.waitForSelector('#pwForm', { timeout: 20000 });
     const pw = 'Tn-' + Math.random().toString(36).slice(2, 12) + 'X7';
     await page.fill('#pw1', pw); await page.fill('#pw2', pw); await page.click('#pwForm button[type=submit]');
     await page.waitForSelector('#sidebar .nav-item', { state: 'attached', timeout: 20000 }); await nav.loaded(page);
-    check('student signs in with the 9-digit university number', !!(await page.$('#sidebar .nav-item')));
+    check('student signs in with the 11-digit record number', !!(await page.$('#sidebar .nav-item')));
     await nav.go(page, 'الملف الشخصي');
     const prof = await text(page);
-    check('profile shows the university number and the national number', prof.includes('الرقم الجامعي') && prof.includes('الرقم الوطني') && prof.includes('1010001'));
+    check('profile shows the record number, the national number and the records list', prof.includes('رقم السجل')
+      && prof.includes('الرقم الوطني') && prof.includes('أرقامي في المؤسسة') && prof.includes('قبول جديد'));
     check('student: no browser errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
     acc.pw = pw; }
 
   // ---- the same person on another institution's link is refused ----
-  { const { ctx, page } = await openAt(`/${OTHER}`, nine, acc.pw);
+  { const { ctx, page } = await openAt(`/${OTHER}`, record, acc.pw);
     const msg = await page.textContent('#loginMsg');   // refused locally (check digit) or by the server
-    check('9 digits on another institution link do not sign in', (msg.includes('غير صالح') || msg.includes('غير صحيحة')) && !(await page.$('#sidebar .nav-item')), msg);
+    check('the record number on another institution link does not sign in', (msg.includes('غير صالح') || msg.includes('غير صحيحة')) && !(await page.$('#sidebar .nav-item')), msg);
     await page.fill('#uid', acc.uid); await page.fill('#pw', acc.pw); await page.click('#loginForm button[type=submit]');
-    await page.waitForFunction(() => document.querySelector('#loginMsg')?.textContent.includes('لا ينتمي'), null, { timeout: 20000 }).catch(() => {});
-    check('the full number of another institution is refused on this link', ((await page.textContent('#loginMsg')) || '').includes('لا ينتمي'));
+    await page.waitForFunction(() => /لا ينتمي|غير صحيحة/.test(document.querySelector('#loginMsg')?.textContent || ''), null, { timeout: 20000 })
+      .catch(() => {});
+    check('the full number of another institution is refused on this link', /لا ينتمي|غير صحيحة/.test((await page.textContent('#loginMsg')) || '')
+      && !(await page.$('#sidebar .nav-item')));
     await ctx.close(); }
   { const { ctx, page } = await openAt('/no-such-inst', null);
     check('an unknown link says the link is wrong', (await text(page)).includes('الرابط غير صحيح'));

@@ -63,7 +63,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.waitForSelector('#adminResult .notice, #instMsg .bad', { timeout: 20000 });
     const body = await r3.json().catch(() => ({}));
     newAdmin = body;
-    check('owner creates the institution admin account', r3.status() === 200 && /^[1-5]\d{8}009\d{4}$/.test(body.uid || '') && (body.temporary_password || '').length >= 12,
+    check('owner creates the institution admin account', r3.status() === 200 && /^[1-5]\d{10}3\d{6}$/.test(body.uid || '') && (body.temporary_password || '').length >= 12,
       `HTTP ${r3.status()} ${body.error || ''}`);
     check('temporary password shown once on screen', (await page.textContent('#adminResult')).includes(body.temporary_password || '###'));
 

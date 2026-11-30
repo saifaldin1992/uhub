@@ -45,7 +45,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.setInputFiles('#impFile', csv);
     await page.waitForSelector('#impPreview h3', { timeout: 15000 });
     check('import preview checks every row (2 valid of 3)', (await page.textContent('#impPreview h3')).includes('2 صالح من 3'));
-    const [r] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('#impRun')]);
+    const [r] = await Promise.all([waitFor(page, '/functions/v1/sis-accounts'), page.click('#impRun')]);
     await page.waitForSelector('#impDownload', { timeout: 60000 });
     check('import creates the valid accounts', r.status() === 200 && (await page.textContent('#impResult')).includes('تم إنشاء 2 حساب'));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#impDownload')]);

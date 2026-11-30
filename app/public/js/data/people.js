@@ -33,3 +33,9 @@ export const updateContact = (personId, changes) => db.from('persons').update(ch
 export const appeals = () => db.from('restriction_appeals').select('*').order('created_at', { ascending: false });
 export const decideAppeal = (id, accept) => rpc('decide_appeal', { p_appeal: id, p_accept: accept });
 export const submitAppeal = (message) => rpc('submit_appeal', { p_message: message });
+
+/** Every record number of a person (oldest first), with the reason it was issued and its state. */
+export const personRecords = (personId) => db.from('person_records')
+  .select('id,record_number,full_number,category,status,issue_reason,issued_at,ended_on,end_reason,cancel_reason,previous_record_id')
+  .eq('person_id', personId).order('issued_at');
+export const recordReasons = () => db.from('record_reasons').select('code,kind,name_ar').eq('active', true);

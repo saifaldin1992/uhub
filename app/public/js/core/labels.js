@@ -83,3 +83,8 @@ export const REQUEST_TONE = { pending: '', in_progress: 'warn', ready: 'ok', don
 export const RECORD_CATEGORIES = { discipline: 'الانضباط', custody: 'العهد', action: 'الحركات الأكاديمية', advisor_note: 'ملاحظات المرشد' };
 export const FEE_KINDS = { fee: 'قسط مستحق', discount: 'تخفيض', payment: 'دفعة مسددة', refund: 'مبلغ مسترد' };
 export const OWNERSHIP = { public: 'حكومية', private: 'أهلية' };
+
+/* record numbers (docs/sis/06-07) */
+export const RECORD_CATEGORY = { 1: 'طالب', 2: 'هيئة تدريسية', 3: 'موظف إداري', 4: 'محاضر خارجي / متعاقد' };
+export const RECORD_STATUS = { active: 'نشط', suspended: 'موقوف مؤقتاً', ended: 'منتهٍ', cancelled: 'ملغى' };
+export const RECORD_TONE = { active: 'ok', suspended: 'warn', ended: '', cancelled: 'bad' };
