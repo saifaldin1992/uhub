@@ -28,7 +28,7 @@ erDiagram
 | البرومت | الجدول | أهم الحقول | قيود |
 |---|---|---|---|
 | Person | `persons` (موجود) + `person_photos` (جديد) | الصورة: مسار التخزين الخاص، تاريخ الاعتماد، من اعتمدها | صورة معتمدة واحدة حالية لكل شخص؛ التاريخ محفوظ |
-| UniversityCard | `cards` | `card_number` (16، Q2)، `issue_no` (1،2،3…)، `person_id`، `record_id`، `kinds[]` (printed/nfc/digital)، `status`، `issued_on`، `expires_on`، `replaces_card_id`، `template_id`، `snapshot jsonb` (ما طُبع)، `issued_by` | فريد: رقم البطاقة؛ بطاقة فعالة واحدة لكل (شخص، سجل) ما لم تسمح الإعدادات (Q4) |
+| UniversityCard | `cards` | `card_number` (18: المؤسسة 7 + السنة 4 + 9 + تسلسل 5 + Damm — C2)، `issue_no` (1،2،3…)، `person_id`، `record_id`، `kinds[]` (printed/nfc/digital)، `status`، `issued_on`، `expires_on`، `replaces_card_id`، `template_id`، `snapshot jsonb` (ما طُبع)، `issued_by` | فريد: رقم البطاقة؛ بطاقة فعالة واحدة لكل (شخص، سجل) ما لم تسمح الإعدادات (C4) |
 | CardCredential | `card_credentials` | `card_id`، `kind` nfc/digital، `nfc_uid_hash` + آخر 4 أرقام للعرض، `token_version`، `status`، `bound_at`، `revoked_at` | فريد: معرّف NFC فعال واحد في المؤسسة؛ المعرّف الخام لا يُعرض |
 | DigitalCard | ضمن `card_credentials` (kind = digital) | `token_version` يتغير عند الإبطال فتبطل كل الرموز السابقة | الرمز نفسه لا يُخزَّن؛ يُوقَّع عند الطلب |
 | CardIssuanceHistory | `card_events` | `card_id`، `from_status`، `to_status`، `event`، `reason_code`، `note`، `by`، `at` | إضافة فقط — لا تعديل ولا حذف |
@@ -36,7 +36,7 @@ erDiagram
 | AccessPolicy | `access_policies` + `policy_rules` | السياسة حسب الفئة (طالب/تدريسي/موظف/خارجي/زائر)؛ القاعدة: المنطقة، الأيام، الساعات، التواريخ | تُدار من الإعدادات لا من الكود |
 | AccessPermission | (محسوبة) | الصلاحية الفعلية = سياسة الفئة + المنح الفردية − الإيقاف | دالة على الخادم تُرجع قرار السماح وسببه |
 | PermissionException | `access_grants` | الشخص، المنطقة/المصعد/الطوابق، `from`، `to`، `reason_code`، `approved_by`، `approval_ref`، `status` | انتهاء تلقائي يومي؛ لا تشخيص طبي — رمز سبب فقط |
-| AccessEvent | `access_events` | `device_id`، `point_id`، `card_id`، `person_id`، `at`، `direction` (in/out/unknown)، `result`، `deny_reason`، `device_event_id` | فريد (`device_id`, `device_event_id`) لمنع التكرار؛ احتفاظ Q5 |
+| AccessEvent | `access_events` | `device_id`، `point_id`، `card_id`، `person_id`، `at`، `direction` (in/out/unknown)، `result`، `deny_reason`، `device_event_id` | فريد (`device_id`, `device_event_id`) لمنع التكرار؛ احتفاظ C5 |
 | Device | `devices` | النوع (قارئ، وحدة أبواب، وحدة مصاعد)، المزوّد، `adapter`، `token_hash`، `last_seen` | |
 | DeviceSyncLog | `device_sync` | لكل جهاز وتغيير: الحالة (queued/sent/acked/failed)، المحاولات، الخطأ | |
 | AuditLog | `audit_events` (موجود) | يُعاد استعماله: المشغلات نفسها تسجل كل جدول جديد | لا يُعدَّل |
@@ -46,6 +46,6 @@ erDiagram
 - الحالات النهائية للبطاقة لا تعود فعالة (مشغل حارس، كما `guard_person_records`).
 - بطاقة فعالة واحدة لكل (شخص، سجل) — فهرس فريد جزئي.
 - معرّف NFC فعال واحد في المؤسسة — فهرس فريد جزئي على `nfc_uid_hash`.
-- البطاقة لا تُصدر لسجل غير نشط؛ وانتهاء السجل يوقف بطاقاته تلقائياً (Q3) — مشغل على `person_records`.
+- البطاقة لا تُصدر لسجل غير نشط؛ وانتهاء السجل يوقف بطاقاته تلقائياً (C3) — مشغل على `person_records`.
 - أحداث الأجهزة لا تُدرج مرتين — فريد (`device_id`, `device_event_id`).
 - RLS على كل جدول: موظف البطاقات والمسؤول للمؤسسة، المدقق قراءة، المالك لا شيء (أعداد عبر دالة).
