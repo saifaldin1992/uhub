@@ -68,7 +68,9 @@ const ADMIN_HIDDEN = [
   { view: 'teacher', label: 'ملف المدرّس', group: 'people' },
   { view: 'course', label: 'تفاصيل المقرر', group: 'academic' },
   { view: 'faculty', label: 'الكلية', group: 'academic' },
+  { view: 'employee', label: 'الملف الوظيفي', group: 'people' },
 ];
+const HR_HIDDEN = [{ view: 'employee', label: 'الملف الوظيفي', group: 'hrgroup' }];
 const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'gray',
   children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور'], ['mfa', 'التحقق بخطوتين'], ['appearance', 'المظهر']] };
 
@@ -105,4 +107,5 @@ export const allViews = () => [
   ...(office() ? OFFICE_HIDDEN : []),
   ...(state.me?.teacher ? TEACH_HIDDEN : []),
   ...(leadScope() ? LEAD_HIDDEN : []),
+  ...(!adminOf().length && hrOf().length ? HR_HIDDEN : []),
 ];

@@ -7,7 +7,7 @@ import { issueForPerson } from '../../data/members.js';
 import { $, onData, field } from '../../core/dom.js';
 import { officeInst, isAdmin } from '../../core/state.js';
 import { table, errText } from '../../core/ui.js';
-import { render } from '../../app/router.js';
+import { render, navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 import { capacityCard, recordRow, newRecordForm } from './numbers-parts.js';
 
@@ -33,6 +33,7 @@ export async function view() {
 
 export function bind() {
   $('recSearch').onchange = () => { query = $('recSearch').value; render(); };
+  onData('openfile', (person, btn) => navigate(btn.dataset.category === '1' ? 'student' : 'employee', person));
   onData('cancelrec', async (id, btn) => {
     if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد الإلغاء'; btn.className = 'danger mt-1'; return; }
     const { error } = await cancelRecord(id, field('cancelwhy', id).value);

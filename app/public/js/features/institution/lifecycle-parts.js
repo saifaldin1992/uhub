@@ -51,6 +51,13 @@ function actions(r, unitOpts, deptOpts) {
     <button class="ghost mt-2" data-transfer="${r.id}">نقل</button>`;
 }
 
+/** The academic results that belong to this record (a readmitted student's earlier results stay with the earlier number). */
+const results = (r) => {
+  if (!r.grades?.length) return '<p class="small muted">لا توجد درجات مرتبطة بهذا السجل بعد.</p>';
+  const avg = r.grades.reduce((a, g) => a + Number(g.score), 0) / r.grades.length;
+  return `<p class="small">المقررات ذات الدرجة في هذا السجل: <b>${r.grades.length}</b> · المتوسط: <b>${avg.toFixed(1)}</b></p>`;
+};
+
 /** One student record: number, state, where the student studies now, the actions and the history. */
 export function recordCard(r, units, why, unitOpts, deptOpts) {
   const ended = r.status === 'ended' ? `<p>انتهى في <span class="id">${esc(fmtDate(r.ended_on))}</span>: <b>${esc(why[r.end_reason] || r.end_reason)}</b></p>
@@ -59,6 +66,6 @@ export function recordCard(r, units, why, unitOpts, deptOpts) {
   return `<div class="card"><div class="row"><h3 class="id">${esc(fmtId(String(r.full_number).trim()))}</h3>
       <span class="pill ${RECORD_TONE[r.status]}">${RECORD_STATUS[r.status]}</span></div>
     <p class="small">${r.status === 'ended' ? 'آخر انتساب' : 'يدرس الآن في'}: ${where(r.enrollments.find((e) => !e.valid_to) || r.enrollments[0], units)}</p>
-    ${ended}${actions(r, unitOpts, deptOpts)}<p id="lcMsg-${r.id}" class="small"></p>
+    ${results(r)}${ended}${actions(r, unitOpts, deptOpts)}<p id="lcMsg-${r.id}" class="small"></p>
     <h4 class="mt-2">تاريخ السجل</h4>${history(r, why)}</div>`;
 }

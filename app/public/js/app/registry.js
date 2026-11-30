@@ -63,6 +63,7 @@ import * as instnumbers from '../features/owner/numbers.js';
 import * as instcard from '../features/owner/inst-card.js';
 import * as recnumbers from '../features/institution/numbers.js';
 import * as audit from '../features/institution/audit.js';
+import * as employee from '../features/institution/employee.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -71,5 +72,6 @@ export const SCREENS = {
   instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
   owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
   invoice, profile, password, mfa, appearance,
-  myrequests, discipline, clearance, actions, advisor, fees, progress, expected, myassign, srequests, advisees, instnumbers, instcard, recnumbers, audit,
+  myrequests, discipline, clearance, actions, advisor, fees, progress, expected, myassign, srequests, advisees,
+  instnumbers, instcard, recnumbers, audit, employee,
 };

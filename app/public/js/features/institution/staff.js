@@ -19,7 +19,8 @@ function row(s) {
   return `<tr><td><b>${esc(s.full_name)}</b><br><span class="small muted id">${fmtId(String(s.uid).trim())}</span>${pending}</td>
     <td class="small">${(s.roles || []).map((r) => ROLE_NAMES[r] || esc(r)).join('، ')}${s.is_teacher ? '<br><span class="pill">مدرّس أيضاً</span>' : ''}</td>
     <td class="small id">${esc(fmtDate(s.since))}</td>
-    <td><button class="ghost" data-staffreset="${s.person_id}">إعادة تعيين كلمة المرور</button>
+    <td><button class="ghost" data-employee="${s.person_id}">الملف الوظيفي</button>
+      <button class="ghost mt-1" data-staffreset="${s.person_id}">إعادة تعيين كلمة المرور</button>
       <button class="ghost mt-1" data-staffoff="${s.person_id}" data-roles="${(s.roles || []).join(',')}">سحب الأدوار</button>
       ${s.is_teacher ? '' : `<select class="mt-1" data-posfac="${s.person_id}">${options(facOptions)}</select>
       <button class="ghost mt-1" data-toteach="${s.person_id}">نقل إلى التدريس</button>`}</td></tr>`;
@@ -74,6 +75,7 @@ export function bind() {
     for (const role of (btn.dataset.roles || 'registrar').split(',')) error = error || (await setStaffRole(code, id, role, false)).error;
     if (error) fail(error); else render();
   });
+  onData('employee', (id) => navigate('employee', id));
   onData('toteach', async (id) => {
     const { error } = await changePosition(code, id, 'teacher', document.querySelector(`[data-posfac="${id}"]`).value);
     if (error) fail(error); else navigate('teacher', id);

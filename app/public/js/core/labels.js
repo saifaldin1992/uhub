@@ -90,3 +90,5 @@ export const RECORD_STATUS = { active: 'نشط', suspended: 'موقوف مؤقت
 export const RECORD_TONE = { active: 'ok', suspended: 'warn', ended: '', cancelled: 'bad' };
 export const CHANNELS = { central: 'قبول مركزي', parallel: 'تعليم موازي', evening: 'دراسة مسائية', postgraduate: 'دراسات عليا',
   transfer_in: 'انتقال وارد', other: 'أخرى' };
+export const RANKS = { '': '—', assistant_lecturer: 'مدرس مساعد', lecturer: 'مدرس', assistant_professor: 'أستاذ مساعد', professor: 'أستاذ' };
+export const CONTRACTS = { permanent: 'ملاك دائم', contract: 'عقد', external: 'محاضر خارجي', secondment: 'تنسيب' };

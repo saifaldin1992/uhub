@@ -8,14 +8,16 @@ export async function studentRecords(personId) {
     .eq('person_id', personId).eq('category', 1).order('issued_at', { ascending: false });
   const ids = (recs || []).map((r) => r.id);
   if (error || !ids.length) return { data: [], error };
-  const [{ data: enr }, { data: ev }] = await Promise.all([
+  const [{ data: enr }, { data: ev }, { data: grades }] = await Promise.all([
     db.from('academic_enrollments').select('id,record_id,unit_id,department_id,stage,shift,degree,valid_from,valid_to,created_at')
       .in('record_id', ids).order('created_at', { ascending: false }),
     db.from('record_status_events').select('id,record_id,from_status,to_status,event,note,effective_on,decision:decisions(number,decided_on)')
       .in('record_id', ids).order('id', { ascending: false }),
+    db.from('grades').select('record_id,score').in('record_id', ids).not('score', 'is', null),
   ]);
   return { data: recs.map((r) => ({ ...r, enrollments: (enr || []).filter((e) => e.record_id === r.id),
-    events: (ev || []).filter((e) => e.record_id === r.id) })), error: null };
+    events: (ev || []).filter((e) => e.record_id === r.id), grades: (grades || []).filter((g) => g.record_id === r.id) })),
+  error: null };
 }
 
 /** Units of the institution (presidency, colleges, institutes, centers, departments). */

@@ -30,7 +30,8 @@ export function recordRow(r, why, isAdmin, cancelReasons) {
       ${r.cancel_reason ? `<br><span class="small">${esc(why[r.cancel_reason] || r.cancel_reason)}</span>` : ''}</td>
     <td class="small">${esc(why[r.issue_reason] || r.issue_reason)}${r.previous_record_id ? '<br><span class="muted">مرتبط بسجل سابق</span>' : ''}</td>
     <td class="id small">${esc(fmtDate(r.issued_at))}</td>
-    <td>${cancel}<button class="ghost mt-1" data-newrec="${r.id}" data-person="${r.person_id}">سجل جديد لهذا الشخص</button></td></tr>`;
+    <td><button class="ghost" data-openfile="${r.person_id}" data-category="${r.category}">الملف</button>
+      ${cancel}<button class="ghost mt-1" data-newrec="${r.id}" data-person="${r.person_id}">سجل جديد لهذا الشخص</button></td></tr>`;
 }
 
 /** Form for a new record of an existing person: readmission, a separate program, an appointment, ... */
