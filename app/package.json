@@ -6,7 +6,7 @@
     "deploy:staging": "wrangler deploy --env staging",
     "deploy:production": "wrangler deploy --env production",
     "build:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --platform=browser --minify --outfile=public/vendor/supabase.js",
-    "check": "node scripts/check-standards.js",
+    "check": "node scripts/check-standards.js && node tests/unit-numbering.js",
     "test:e2e": "node tests/e2e.js",
     "test:owner": "node tests/e2e-owner.js",
     "test:owner-ops": "node tests/e2e-owner-ops.js",

@@ -66,6 +66,8 @@ jobs:
           echo "Cloudflare token is valid and active."
       - name: Check code standards (docs/standards.md)
         run: node scripts/check-standards.js
+      - name: Check the numbering standard (Damm check digit)
+        run: node tests/unit-numbering.js
       - run: npm ci
       - run: npm run build:vendor
       - name: Validate (dry run)
