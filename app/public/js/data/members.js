@@ -75,3 +75,7 @@ export const changePosition = (code, personId, to, fac) =>
 
 export const resetMemberPassword = (code, personId) =>
   invoke('institution-accounts', { action: 'reset', institution_code: code, person_id: personId });
+
+/** A new record number for an existing person (readmission, separate program, appointment): { person_id, previous_record,
+ *  category, reason, unit, stage, shift, degree, job_title }. Returns the 18-digit number; a password only for a new login. */
+export const issueForPerson = (code, r) => invoke('sis-accounts', { action: 'create', institution_code: code, ...r });

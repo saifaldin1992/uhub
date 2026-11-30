@@ -20,7 +20,8 @@
     "test:platform": "node tests/e2e-platform.js",
     "test:services": "node tests/e2e-services.js",
     "test:tenant": "node tests/e2e-tenant.js",
-    "test:sis-concurrency": "node tests/sis-concurrency.js"
+    "test:sis-concurrency": "node tests/sis-concurrency.js",
+    "test:sis-numbers": "node tests/e2e-sis-numbers.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

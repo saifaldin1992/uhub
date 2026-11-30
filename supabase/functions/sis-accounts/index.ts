@@ -41,6 +41,7 @@ async function createOne(asCaller: SupabaseClient, admin: SupabaseClient, inst: 
   if (error || !data?.[0]) return { ok: false, error: error?.message ?? "could not create the member" };
   const m = data[0];
   const out: Row = { person_id: m.person_id, record_id: m.record_id, full_number: String(m.full_number).trim(),
+    uid: String(m.full_number).trim(),
     record_number: String(m.full_number).trim().slice(7), full_name: r.full_name };
   if (!m.needs_login) return { ok: true, data: out };
   const password = tempPassword();

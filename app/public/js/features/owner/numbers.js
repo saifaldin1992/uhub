@@ -2,8 +2,9 @@
 //   type (1 public university, 2 technical university, 3 private university, 4 independent college, 5 independent institute)
 //   + governorate (2) + sequence inside that type and governorate (4). The link name can change.
 import { institutionNumbers, suggestNumber, activateInstitution } from '../../data/platform.js';
+import { numberingOverview } from '../../data/records.js';
 import { $, esc, field, onData } from '../../core/dom.js';
-import { TYPE_NAMES, GOV_NAMES, OWNERSHIP } from '../../core/labels.js';
+import { TYPE_NAMES, GOV_NAMES, OWNERSHIP, RECORD_CATEGORY } from '../../core/labels.js';
 import { institutionLink } from '../../core/tenant.js';
 import { table, errText, fmtDate } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
@@ -27,6 +28,19 @@ function row(i, suggested) {
     <td>${linkCell(i)}</td></tr>`;
 }
 
+/** Numbers issued per institution, year and category — counts only; the owner sees no personal data (docs/sis/08). */
+async function usageCard() {
+  const { data } = await numberingOverview();
+  if (!data?.length) return '';
+  const rows = data.slice(0, 50).map((r) => `<tr><td>${esc(r.name)}<br><span class="id small muted">${esc(String(r.number || '').trim())}</span></td>
+    <td class="id">${esc(r.issue_year)}</td><td>${RECORD_CATEGORY[r.category] || esc(r.category)}</td>
+    <td class="id">${Number(r.last_seq).toLocaleString('en-US')}</td>
+    <td><span class="pill ${r.used >= 0.9 ? 'bad' : r.used >= 0.7 ? 'warn' : 'ok'}">${(r.used * 100).toFixed(1)}%</span></td></tr>`);
+  return `<div class="card"><h3>أرقام السجلات الصادرة (أعداد فقط)</h3>
+    <p class="small muted">سعة كل تسلسل 99,999 لكل سنة وفئة. لا يطّلع المالك على أسماء أو بيانات الأشخاص.</p>
+    ${table(['المؤسسة', 'السنة', 'الفئة', 'الصادر', 'المستخدم'], rows)}</div>`;
+}
+
 export async function view() {
   const { data, error } = await institutionNumbers();
   if (error) return errText(error);
@@ -37,7 +51,7 @@ export async function view() {
   return `<div class="card"><h3>أرقام المؤسسات وروابطها</h3>${RULE}
       <p class="small">بلا اسم رابط: <b>${list.filter((i) => !i.slug).length}</b> من <b>${list.length}</b></p>
       <p id="numMsg" class="small"></p>
-      ${table(['المؤسسة', 'الرقم', 'اسم الرابط', '', 'رابط الدخول'], rows)}</div>`;
+      ${table(['المؤسسة', 'الرقم', 'اسم الرابط', '', 'رابط الدخول'], rows)}</div>${await usageCard()}`;
 }
 
 export function bind() {

@@ -10,7 +10,7 @@ import { table, errText, options, fmtDate } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 
-const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة' };
+const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة', hr: 'الموارد البشرية', auditor: 'المدقق' };
 
 let facOptions = {};
 
@@ -20,7 +20,7 @@ function row(s) {
     <td class="small">${(s.roles || []).map((r) => ROLE_NAMES[r] || esc(r)).join('، ')}${s.is_teacher ? '<br><span class="pill">مدرّس أيضاً</span>' : ''}</td>
     <td class="small id">${esc(fmtDate(s.since))}</td>
     <td><button class="ghost" data-staffreset="${s.person_id}">إعادة تعيين كلمة المرور</button>
-      <button class="ghost mt-1" data-staffoff="${s.person_id}">سحب الدور</button>
+      <button class="ghost mt-1" data-staffoff="${s.person_id}" data-roles="${(s.roles || []).join(',')}">سحب الأدوار</button>
       ${s.is_teacher ? '' : `<select class="mt-1" data-posfac="${s.person_id}">${options(facOptions)}</select>
       <button class="ghost mt-1" data-toteach="${s.person_id}">نقل إلى التدريس</button>`}</td></tr>`;
 }
@@ -32,9 +32,11 @@ const createCard = `<div class="card"><h3>إضافة موظف إداري</h3>
   <div class="row"><input id="nsfName" maxlength="120"><button id="nsfSave">إنشاء حساب الموظف</button></div>
   <p id="nsfMsg" class="small"></p></div>`;
 
-const grantCard = (opts) => `<div class="card"><h3>منح الدور لمدرّس</h3>
-  <p class="small muted">يبقى المدرّس مدرّساً، وتظهر له شاشات التسجيل إضافة إلى شاشات التدريس.</p>
-  <div class="row"><select id="grantTeacher">${options(opts)}</select><button class="ghost" id="grantSave">منح دور التسجيل</button></div></div>`;
+const grantCard = (opts) => `<div class="card"><h3>منح دور إداري لمدرّس</h3>
+  <p class="small muted">يبقى المدرّس مدرّساً، وتظهر له شاشات الدور إضافة إلى شاشات التدريس. الموارد البشرية تُصدر أرقام الكادر،
+    والمدقق يطّلع على السجلات وسجل التدقيق دون تعديل.</p>
+  <div class="row"><select id="grantTeacher">${options(opts)}</select><select id="grantRole">${options(ROLE_NAMES, 'registrar')}</select>
+    <button class="ghost" id="grantSave">منح الدور</button></div></div>`;
 
 export async function view() {
   const code = adminOf()[0];
@@ -62,13 +64,14 @@ export function bind() {
   };
   if ($('grantSave')) {
     $('grantSave').onclick = async () => {
-      const { error } = await setStaffRole(code, $('grantTeacher').value, 'registrar', true);
+      const { error } = await setStaffRole(code, $('grantTeacher').value, $('grantRole').value, true);
       if (error) fail(error); else render();
     };
   }
   onData('staffoff', async (id, btn) => {
     if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد سحب الدور'; btn.className = 'danger mt-1'; return; }
-    const { error } = await setStaffRole(code, id, 'registrar', false);
+    let error = null;
+    for (const role of (btn.dataset.roles || 'registrar').split(',')) error = error || (await setStaffRole(code, id, role, false)).error;
     if (error) fail(error); else render();
   });
   onData('toteach', async (id) => {

@@ -8,13 +8,19 @@ import { LEVELS } from '../../core/labels.js';
 import { table, errText, options, fmtDate, fmtDateTime } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 
+const numberLabel = (uid) => {
+  if (String(uid).length === 18) return 'رقم السجل (للدخول)';
+  return uniNo(uid) ? 'الرقم الجامعي' : 'الرقم الموحد';
+};
+
 /** Shows a new or reset temporary password once, at the top of the page. */
 export function showAccount(data, title) {
   $('accountResult').innerHTML = `<div class="card notice"><h3>${esc(title)}</h3>
-    <p>${esc(data.full_name)} — ${String(data.uid).length === 18 ? 'رقم السجل (للدخول)' : uniNo(data.uid) ? 'الرقم الجامعي' : 'الرقم الموحد'}: <b class="id">${fmtId(data.uid)}</b></p>
+    <p>${esc(data.full_name)} — ${numberLabel(data.uid)}: <b class="id">${fmtId(data.uid)}</b></p>
     ${state.me.institution?.number ? `<p class="small">رابط الدخول: <b class="id">${esc(institutionLink(state.me.institution))}</b></p>` : ''}
-    <p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
-    <p class="small bad">تظهر مرة واحدة فقط. سلّمها لصاحب الحساب بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.</p></div>`;
+    ${data.temporary_password ? `<p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
+    <p class="small bad">تظهر مرة واحدة فقط. سلّمها لصاحب الحساب بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.</p>`
+    : '<p class="small">لصاحب الرقم حساب دخول من قبل؛ يدخل بكلمة مروره الحالية وبأي رقم سجل نشط له.</p>'}</div>`;
   window.scrollTo(0, 0);
 }
 

@@ -16,7 +16,7 @@ export function luhn(payload) {
   return String((10 - (sum % 10)) % 10);
 }
 
-export const validUid = (u) => (/^\d{16}$/.test(u) && luhn(u.slice(0, 15)) === u[15]) || dammValid(u);
+export const validUid = (u) => (/^\d{16}$/.test(u) && luhn(u.slice(0, 15)) === u[15]) || (/^\d{18}$/.test(u) && dammValid(u));
 
 const STAFF = /^(\d)(\d{4})(\d{2})(\d{3})(\d{2})(\d{3})(\d)$/;
 const STUDENT = /^(\d{4})(\d{2})(\d{3})(\d{2})(\d{4})(\d)$/;

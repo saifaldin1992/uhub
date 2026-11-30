@@ -1,5 +1,5 @@
 // Side-menu structure per role. A group has `children` (an accordion submenu); a leaf has `view`.
-import { state, adminOf, registrarOf, isOwner, leadScope } from '../core/state.js';
+import { state, adminOf, registrarOf, hrOf, auditorOf, isOwner, leadScope } from '../core/state.js';
 
 const OWNER_MENU = [
   { view: 'owner', label: 'لوحة المالك', icon: 'gauge', tone: 'blue' },
@@ -40,7 +40,11 @@ const STAFF_HOME = { view: 'staffdash', label: 'الرئيسية', icon: 'home',
 const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'people', tone: 'indigo',
   children: [['students', 'الطلاب'], ['instcourses', 'المقررات والجداول'], ['faculties', 'الكليات والأقسام'],
     ['studysys', 'الفترات الدراسية'], ['calendar', 'التقويم الأكاديمي'], ['srequests', 'طلبات الطلاب'],
-    ['corrections', 'تصحيح الحضور']] };
+    ['corrections', 'تصحيح الحضور'], ['recnumbers', 'إدارة الأرقام']] };
+// human resources and the auditor (information system roles, docs/sis/08)
+const HR = { id: 'hrgroup', label: 'الموارد البشرية', icon: 'people', tone: 'green', children: [['recnumbers', 'إدارة الأرقام']] };
+const AUDIT = { id: 'auditgroup', label: 'التدقيق', icon: 'list', tone: 'gray',
+  children: [['recnumbers', 'الأرقام الصادرة'], ['audit', 'سجل التدقيق']] };
 const OFFICE_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'office' },
   { view: 'course', label: 'تفاصيل المقرر', group: 'office' },
@@ -49,14 +53,15 @@ const OFFICE_HIDDEN = [
 const ADMIN_MENU = [
   { view: 'instdash', label: 'لوحة المؤسسة', icon: 'gauge', tone: 'blue' },
   { id: 'people', label: 'الأشخاص', icon: 'people', tone: 'indigo',
-    children: [['students', 'الطلاب'], ['teachers', 'المدرّسون'], ['staff', 'الكادر الإداري'], ['import', 'استيراد من ملف']] },
+    children: [['students', 'الطلاب'], ['teachers', 'المدرّسون'], ['staff', 'الكادر الإداري'], ['import', 'استيراد من ملف'],
+      ['recnumbers', 'إدارة الأرقام']] },
   { id: 'academic', label: 'الشؤون العلمية', icon: 'book', tone: 'green',
     children: [['faculties', 'الكليات والأقسام'], ['instcourses', 'المقررات والجداول'],
       ['studysys', 'النظام الدراسي والفترات'], ['calendar', 'التقويم الأكاديمي']] },
   { id: 'instcomm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['announcements', 'الإعلانات']] },
   { id: 'follow', label: 'المتابعة', icon: 'list', tone: 'orange',
     children: [['srequests', 'طلبات الطلاب'], ['appeals', 'الاعتراضات'], ['corrections', 'تصحيح الحضور'],
-      ['instlog', 'سجل المؤسسة']] },
+      ['instlog', 'سجل المؤسسة'], ['audit', 'سجل التدقيق']] },
 ];
 const ADMIN_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'people' },
@@ -84,6 +89,8 @@ export function menuFor() {
   if (me.teacher) m.push(TEACH);
   if (leadScope()) m.push(leadGroup(leadScope()));
   if (office()) m.push(OFFICE);
+  if (!adminOf().length && hrOf().length) m.push(HR);
+  if (!adminOf().length && auditorOf().length) m.push(AUDIT);
   m.push(ACCOUNT);
   return m;
 }
