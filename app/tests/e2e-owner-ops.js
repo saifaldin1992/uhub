@@ -49,7 +49,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.fill('#newAdmin', 'مسؤول العمليات');
     const [rc] = await Promise.all([waitRpc(page, '/functions/v1/owner-create-admin'), page.click(`[data-adcreate="${CODE}"]`)]);
     admin = await rc.json().catch(() => ({}));
-    check('owner creates an admin from the details page', rc.status() === 200 && /^9\d{15}$/.test(admin.uid || ''), `HTTP ${rc.status()}`);
+    check('owner creates an admin from the details page', rc.status() === 200 && /^[1-5]\d{8}009\d{4}$/.test(admin.uid || ''), `HTTP ${rc.status()}`);
     await nav.go(page, 'كل المؤسسات'); await page.click(`[data-open="${CODE}"]`); await loaded(page);
     check('details page lists the admin', (await text(page)).includes('مسؤول العمليات'));
     const [rr] = await Promise.all([waitRpc(page, '/functions/v1/owner-reset-admin'), page.click('[data-adreset]')]);

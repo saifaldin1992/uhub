@@ -50,7 +50,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('import creates the valid accounts', r.status() === 200 && (await page.textContent('#impResult')).includes('تم إنشاء 2 حساب'));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#impDownload')]);
     const file = fs.readFileSync(await dl.path(), 'utf8');
-    check('the numbers and temporary passwords can be downloaded', file.includes(`طالب مستورد أ ${RUN}`) && /2026\d{12}/.test(file));
+    check('the numbers and temporary passwords can be downloaded', file.includes(`طالب مستورد أ ${RUN}`) && /1010001\d{9}/.test(file));
 
     // ---- group enrolment by level and section ----
     await nav.go(page, 'المقررات والجداول');

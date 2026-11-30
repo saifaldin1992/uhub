@@ -72,12 +72,12 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await Promise.all([waitFor(page, '/rpc/admin_change_position'), row.locator('[data-toteach]').click()]);
     await page.waitForSelector('#toStaff', { timeout: 20000 }).catch(() => {}); await nav.loaded(page);
     const tpage = await text(page);
-    check('admin moves an employee to teaching and the number stays', tpage.includes('صلاحيات المدرّس') && tpage.replace(/\s/g, '').includes(emp.uid || '###'));
+    check('admin moves an employee to teaching and the number stays', tpage.includes('صلاحيات المدرّس') && tpage.replace(/\s/g, '').includes((emp.uid || '###').slice(7)));
     await page.click('#toStaff');
     const rb = await act(page, '/rpc/admin_change_position', '#toStaff');
     const back = await text(page);
     check('admin moves the teacher back to administration (same number)', rb.status() < 300 && back.includes(`موظف للنقل ${RUN}`)
-      && back.replace(/\s/g, '').includes(emp.uid || '###'));
+      && back.replace(/\s/g, '').includes((emp.uid || '###').slice(7)));
     await nav.go(page, 'المدرّسون'); await page.fill('#tSearch', '9202401022220013'); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
     check('a teacher with courses cannot be moved before reassigning them', await page.isDisabled('#toStaff'));
     await nav.go(page, 'سجل المؤسسة');

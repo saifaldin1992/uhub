@@ -6,7 +6,7 @@ const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
 const BASE = 'http://127.0.0.1:8787';
-const NEW_CODE = String(100 + Math.floor(Math.random() * 800)); // fresh institution code for each run
+const NEW_CODE = String(900 + Math.floor(Math.random() * 100)); // fresh code from a range kept for this test
 const results = [];
 const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
 
@@ -63,7 +63,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.waitForSelector('#adminResult .notice, #instMsg .bad', { timeout: 20000 });
     const body = await r3.json().catch(() => ({}));
     newAdmin = body;
-    check('owner creates the institution admin account', r3.status() === 200 && /^9\d{15}$/.test(body.uid || '') && (body.temporary_password || '').length >= 12,
+    check('owner creates the institution admin account', r3.status() === 200 && /^[1-5]\d{8}009\d{4}$/.test(body.uid || '') && (body.temporary_password || '').length >= 12,
       `HTTP ${r3.status()} ${body.error || ''}`);
     check('temporary password shown once on screen', (await page.textContent('#adminResult')).includes(body.temporary_password || '###'));
 
