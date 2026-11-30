@@ -1,6 +1,7 @@
 // Institution admin and registration office: courses — list, search, create.
 import { courses, faculties, createCourse } from '../../data/structure.js';
 import { teachers } from '../../data/members.js';
+import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { officeInst } from '../../core/state.js';
 import { table, errText, options } from '../../core/ui.js';
@@ -16,6 +17,7 @@ function draw() {
   const q = $('cSearch').value.trim().toLowerCase();
   const shown = rows.filter((c) => !q || c.name.includes(q) || c.code.toLowerCase().includes(q));
   $('cList').innerHTML = table(['الرمز', 'المقرر', 'الوحدات', 'المدرّس', ''], shown.map(row));
+  enhance($('cList'));
   onData('opencourse', (id) => navigate('course', id));
 }
 

@@ -63,3 +63,10 @@ export const institutionLog = (code) => db.from('audit_log').select('at,action,t
 export const corrections = (code) => db.from('attendance_corrections').select('*')
   .eq('institution_code', code).order('created_at', { ascending: false }).limit(200);
 export const decideCorrection = (id, accept, note) => rpc('decide_attendance_correction', { p_id: id, p_accept: accept, p_note: note });
+
+/* academic calendar */
+export const calendarEvents = (code) => db.from('calendar_events').select('*').eq('institution_code', code).order('starts_on');
+export const addCalendarEvent = (e) => db.from('calendar_events').insert(e).select();
+export const deleteCalendarEvent = (id) => db.from('calendar_events').delete().eq('id', id).select();
+export const pendingCorrectionsCount = async (code) => (await db.from('attendance_corrections')
+  .select('id', { count: 'exact', head: true }).eq('institution_code', code).eq('status', 'pending')).count || 0;

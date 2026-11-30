@@ -1,5 +1,6 @@
 // Platform owner: all institutions with search and filters, and creating a new institution.
 import { overview, createInstitution } from '../../data/platform.js';
+import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES, STATUS_NAMES, SUB_STATUS } from '../../core/labels.js';
 import { table, errText, options, statusPill } from '../../core/ui.js';
@@ -48,6 +49,7 @@ const HEADS = ['الرمز', 'المؤسسة', 'الحالة', 'الخطة', 'ي
 function drawList() {
   const shown = rows.filter(matches);
   $('instList').innerHTML = table(HEADS, shown.map(row));
+  enhance($('instList'));
   $('instCount').textContent = `${shown.length} من ${rows.length}`;
   onData('open', (code) => navigate('institution', code));
 }

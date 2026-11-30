@@ -8,6 +8,7 @@ import { setShell, isDesktop, closeDrawer } from '../shell/drawer.js';
 import { renderSidebar } from '../shell/sidebar.js';
 import { loadNotifications } from '../shell/notifications.js';
 import { SCREENS } from './registry.js';
+import { enhance } from '../core/enhance.js';
 
 export async function render() {
   const views = allViews();
@@ -26,6 +27,7 @@ export async function render() {
   try {
     main.innerHTML = await screen.view();
     screen.bind?.();
+    enhance(main);
   } catch (e) {
     main.innerHTML = errText(e);
   }

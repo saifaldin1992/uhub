@@ -1,5 +1,6 @@
 // Institution admin: everything done inside the institution (accounts, restrictions, profile views, announcements).
 import { institutionLog } from '../../data/structure.js';
+import { enhance } from '../../core/enhance.js';
 import { $, esc } from '../../core/dom.js';
 import { actionName, LEVELS } from '../../core/labels.js';
 import { adminOf } from '../../core/state.js';
@@ -21,6 +22,7 @@ function draw() {
   const kind = $('lKind').value;
   const shown = rows.filter((a) => !kind || a.action === kind);
   $('lList').innerHTML = table(['الوقت', 'الحدث', 'التفاصيل'], shown.map(row));
+  enhance($('lList'));
 }
 
 export async function view() {

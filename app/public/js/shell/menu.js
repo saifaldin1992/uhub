@@ -31,7 +31,7 @@ const LEAD_HIDDEN = [{ view: 'leadstudent', label: 'السجل الأكاديم�
 const STAFF_HOME = { view: 'staffdash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'people', tone: 'indigo',
   children: [['students', 'الطلاب'], ['instcourses', 'المقررات والجداول'], ['faculties', 'الكليات والأقسام'],
-    ['studysys', 'الفترات الدراسية'], ['corrections', 'تصحيح الحضور']] };
+    ['studysys', 'الفترات الدراسية'], ['calendar', 'التقويم الأكاديمي'], ['corrections', 'تصحيح الحضور']] };
 const OFFICE_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'office' },
   { view: 'course', label: 'تفاصيل المقرر', group: 'office' },
@@ -42,7 +42,8 @@ const ADMIN_MENU = [
   { id: 'people', label: 'الأشخاص', icon: 'people', tone: 'indigo',
     children: [['students', 'الطلاب'], ['teachers', 'المدرّسون'], ['staff', 'الكادر الإداري'], ['import', 'استيراد من ملف']] },
   { id: 'academic', label: 'الشؤون العلمية', icon: 'book', tone: 'green',
-    children: [['faculties', 'الكليات والأقسام'], ['instcourses', 'المقررات والجداول'], ['studysys', 'النظام الدراسي والفترات']] },
+    children: [['faculties', 'الكليات والأقسام'], ['instcourses', 'المقررات والجداول'],
+      ['studysys', 'النظام الدراسي والفترات'], ['calendar', 'التقويم الأكاديمي']] },
   { id: 'instcomm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['announcements', 'الإعلانات']] },
   { id: 'follow', label: 'المتابعة', icon: 'list', tone: 'orange',
     children: [['appeals', 'الاعتراضات'], ['corrections', 'تصحيح الحضور'], ['instlog', 'سجل المؤسسة']] },

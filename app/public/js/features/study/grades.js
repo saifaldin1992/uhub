@@ -5,7 +5,7 @@
 import { studentGrades, coursesById } from '../../data/study.js';
 import { esc } from '../../core/dom.js';
 import { state } from '../../core/state.js';
-import { table, errText } from '../../core/ui.js';
+import { table, errText, printButton } from '../../core/ui.js';
 import { weightedAverage, rating, passed, pct, gpa, gradePoints, earnedCredits, termWord, STUDY_SYSTEMS } from '../../core/academic.js';
 import { studySystem } from '../student/parts.js';
 
@@ -40,7 +40,8 @@ export async function view() {
   const bands = system === 'credit'
     ? 'النقاط: امتياز 4، جيد جداً 3، جيد 2، متوسط 1.5، مقبول 1، راسب 0، موزونة بالوحدات.'
     : 'المعدل موزون بعدد وحدات كل مقرر. التقدير: امتياز 90+، جيد جداً 80+، جيد 70+، متوسط 60+، مقبول 50+.';
-  return `<div class="card"><h3>كشف الدرجات</h3><p class="small muted">النظام الدراسي: ${STUDY_SYSTEMS[system]}</p>
+  return `<div class="card"><div class="row"><h3>كشف الدرجات</h3>${printButton('طباعة الكشف')}</div>
+      <p class="small muted">${esc(state.me.person.full_name)} · <span class="id">${esc(state.me.uid)}</span> · النظام الدراسي: ${STUDY_SYSTEMS[system]}</p>
       ${summary(rows, system) || '<p class="muted small">لا توجد علامات بعد.</p>'}<p class="small muted">${bands}</p></div>
     ${periods.map((p) => termCard(`${termWord(system)} ${esc(termName(p))}`, rows.filter((r) => r.semester === p), system)).join('')}`;
 }

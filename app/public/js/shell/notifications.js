@@ -1,7 +1,7 @@
-// Notifications bell: platform notices, plus pending join requests for the platform owner.
-import { notices, pendingRequestCount } from '../data/platform.js';
+// Notifications bell: tasks waiting for the person and news since the last visit (see notification-sources.js).
+import { notificationItems } from './notification-sources.js';
 import { $, esc } from '../core/dom.js';
-import { state, isOwner } from '../core/state.js';
+import { state } from '../core/state.js';
 import { fmtDate } from '../core/ui.js';
 import { hooks } from './hooks.js';
 
@@ -12,27 +12,13 @@ const seenKey = () => `uh_seen_${state.me.uid}`;
 const getSeen = () => { try { return localStorage.getItem(seenKey()) || ''; } catch { return ''; } };
 const setSeen = (v) => { try { localStorage.setItem(seenKey(), v); } catch { /* ignore */ } };
 
-async function fetchItems() {
-  const list = [];
-  if (isOwner()) {
-    const count = await pendingRequestCount();
-    if (count) {
-      list.push({ title: `${count} طلب انضمام بانتظار قرارك`, body: 'افتح المؤسسات ← طلبات الانضمام.',
-        at: new Date().toISOString(), action: 'requests', sticky: true });
-    }
-  }
-  const { data } = await notices(10, 'id,title,body,created_at');
-  for (const n of data || []) list.push({ title: n.title, body: n.body, at: n.created_at });
-  return list;
-}
-
 function setBadge(n) {
   $('bellBadge').textContent = n > 9 ? '9+' : String(n);
   $('bellBadge').classList.toggle('hidden', n === 0);
 }
 
 export async function loadNotifications() {
-  items = await fetchItems();
+  items = await notificationItems();
   const seen = getSeen();
   setBadge(items.filter((i) => i.sticky || i.at > seen).length);
 }

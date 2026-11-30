@@ -8,6 +8,7 @@ import { state } from '../../core/state.js';
 import { navigate } from '../../app/router.js';
 import { platformNotes } from '../auth/login.js';
 import { restrictionBanner, institutionAnnouncements } from '../home/home.js';
+import { upcomingEvents } from '../home/agenda.js';
 import { stat, whenText, upcomingExams, nextTeachingDay, dayLabel, hhmm } from '../student/parts.js';
 
 const gradeKey = (x) => `${x.student_id}|${x.course_id}|${x.semester}`;
@@ -49,7 +50,7 @@ export async function view() {
       ${stat(new Set(o.enrollments.map((e) => e.student_id)).size, 'طلابي', '', 'courses')}
       ${stat(today, 'محاضرات اليوم', '', 'schedule')}
       ${stat(toPublish, 'علامات غير منشورة', toPublish ? 'warn' : 'ok', 'courses')}</div>
-    ${classesCard(o, courses)}${examsCard(o, courses)}${ann}`;
+    ${classesCard(o, courses)}${examsCard(o, courses)}${await upcomingEvents(state.me.teacher.institution_code)}${ann}`;
 }
 
 export function bind() {

@@ -89,3 +89,21 @@ export const myCorrections = (courseId) => db.from('attendance_corrections').sel
 
 export const saveGrade = (row) => db.from('grades').upsert(row);
 export const recordAttendance = (row) => db.from('attendance').insert(row);
+
+/* course announcements, assignments and the attendance of a whole course */
+export const courseAnnouncements = (courseId) => db.from('announcements').select('*').eq('course_id', courseId)
+  .order('created_at', { ascending: false }).limit(30);
+export const postCourseAnnouncement = (courseId, title, body) =>
+  rpc('teacher_post_course_announcement', { p_course: courseId, p_title: title, p_body: body });
+export const deleteCourseAnnouncement = (id) => rpc('teacher_delete_course_announcement', { p_id: id });
+export function assignmentsFor(courseIds) {
+  if (!courseIds.length) return Promise.resolve({ data: [] });
+  return db.from('assignments').select('*').in('course_id', courseIds).order('due_at', { ascending: true });
+}
+export const addAssignment = (a) => db.from('assignments').insert(a).select();
+export const deleteAssignment = (id) => db.from('assignments').delete().eq('id', id).select();
+export const courseAttendance = (courseId) => db.from('attendance').select('student_id,status').eq('course_id', courseId);
+
+/** Grades published for the signed-in student since a time (for notifications). */
+export const recentGrades = (personId) => db.from('grades').select('course_id,score,published_at')
+  .eq('student_id', personId).not('published_at', 'is', null).order('published_at', { ascending: false }).limit(5);

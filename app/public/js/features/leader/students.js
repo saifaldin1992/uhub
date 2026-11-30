@@ -1,5 +1,6 @@
 // Dean / head: students of the faculty or department with averages, failing courses and absence.
 import { leaderStudents } from '../../data/leader.js';
+import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { STUDENT_STATUS } from '../../core/labels.js';
@@ -21,6 +22,7 @@ function draw() {
   const shown = rows.filter((s) => (!q || s.full_name.includes(q) || String(s.uid).includes(q)) && (!risk || atRisk(s)));
   $('lsList').innerHTML = table(['الطالب', 'المرحلة', 'الحالة', 'المعدل', 'رسوب', 'الغياب', ''], shown.slice(0, limit).map(row))
     + moreButton(limit, shown.length);
+  enhance($('lsList'));
   if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
   $('lsCount').textContent = `${shown.length} من ${rows.length}`;
   onData('openlead', (id) => navigate('leadstudent', id));

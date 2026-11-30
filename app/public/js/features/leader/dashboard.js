@@ -2,7 +2,7 @@
 import { leaderCourses, leaderStudents, leaderTeachers } from '../../data/leader.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { state } from '../../core/state.js';
-import { errText } from '../../core/ui.js';
+import { errText, printButton } from '../../core/ui.js';
 import { pct, rating } from '../../core/academic.js';
 import { navigate, render } from '../../app/router.js';
 import { stat } from '../student/parts.js';
@@ -36,7 +36,7 @@ export async function view() {
       ${stat((courses || []).length, 'المقررات', '', 'leadcourses')}
       ${stat(avg === null ? '—' : pct(avg), avg === null ? 'المعدل العام' : `المعدل العام · ${rating(avg)}`)}
       ${stat((students || []).filter(atRisk).length, 'طلاب يحتاجون متابعة', (students || []).some(atRisk) ? 'warn' : 'ok', 'leadstudents')}</div>
-    ${attention(courses || [], students || [])}`;
+    ${attention(courses || [], students || [])}<div class="center">${printButton('طباعة تقرير الكلية')}</div>`;
 }
 
 export function bind() {

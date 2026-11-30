@@ -4,7 +4,7 @@ import { $, esc } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { STUDENT_STATUS } from '../../core/labels.js';
 import { state } from '../../core/state.js';
-import { table, errText } from '../../core/ui.js';
+import { table, errText, printButton } from '../../core/ui.js';
 import { weightedAverage, rating, pct } from '../../core/academic.js';
 import { navigate } from '../../app/router.js';
 
@@ -20,7 +20,7 @@ export async function view() {
   return `<div class="card"><div class="row"><div><h3>${esc(r.full_name)}</h3>
       <span class="small muted"><span class="id">${fmtId(r.uid)}</span> · المرحلة ${esc(r.level)} · ${STUDENT_STATUS[r.status] || esc(r.status)}
       ${r.department ? ` · قسم ${esc(r.department)}` : ''}</span></div>
-      <button class="ghost" id="backList">الطلاب</button></div>
+      <div>${printButton()} <button class="ghost no-print" id="backList">الطلاب</button></div></div>
     <p>${avg === null ? 'لا علامات بعد' : `المعدل: <b>${pct(avg)}</b> · ${rating(avg)}`}</p></div>
     <div class="card"><h3>المقررات والعلامات والغياب</h3>${table(['المقرر', 'الفصل', 'العلامة', 'الغياب'], rows)}
       <p class="small muted">العرض للاطلاع فقط. يُسجَّل في سجل المؤسسة، ولا يُبلَّغ الطالب.</p></div>`;

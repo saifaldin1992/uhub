@@ -15,7 +15,8 @@
     "test:staff": "node tests/e2e-staff.js",
     "test:leader": "node tests/e2e-leader.js",
     "test:systems": "node tests/e2e-systems.js",
-    "test:tools": "node tests/e2e-tools.js"
+    "test:tools": "node tests/e2e-tools.js",
+    "test:experience": "node tests/e2e-experience.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

@@ -2,6 +2,8 @@
 import { esc } from './dom.js';
 import { STATUS_NAMES } from './labels.js';
 
+export const printButton = (label = 'طباعة') => `<button class="ghost no-print" data-print>${label}</button>`;
+
 export const LOADING = '<p class="muted">جارٍ التحميل…</p>';
 
 export const errText = (e) => `<p class="bad small">${esc(e?.message || 'حدث خطأ')}</p>`;

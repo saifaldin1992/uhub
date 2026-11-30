@@ -87,3 +87,25 @@ tr.today td { background: var(--tint-soft); }
 
 /* numbers (unified numbers, semesters, dates) never wrap inside tables */
 td .id, td.id { white-space: nowrap; }
+
+/* phones: wide tables become cards, each value labelled with its column */
+@media (max-width: 560px) {
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack tr:first-child:has(th) { display: none; }
+  table.stack tr { padding: 10px 0; border-bottom: 0.5px solid var(--sep); }
+  table.stack td { border: 0; padding: 4px 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  table.stack td > * { text-align: end; }
+  table.stack td[data-label]:not([data-label=""])::before {
+    content: attr(data-label); flex: none; font-size: 13px; color: var(--label-2);
+  }
+  table.stack td:first-child { display: block; font-size: 16px; }
+  table.stack td:first-child::before { display: none; }
+}
+
+/* printing: only the page content, without the app frame or buttons */
+@media print {
+  .navbar, .sidebar, .backdrop, .popover, .no-print, button, select, #showMore { display: none !important; }
+  body, main { background: var(--card); }
+  main { margin: 0 !important; max-width: none; padding: 0; }
+  .card { box-shadow: none; border: 0.5px solid var(--sep); break-inside: avoid; }
+}

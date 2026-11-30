@@ -8,6 +8,7 @@ import { errText, today } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import { hhmm, whenText, upcomingExams } from '../student/parts.js';
 import { attendanceCard, gradesCard, gradeKey, correctionForm } from './course-parts.js';
+import { extrasView, bindExtras } from './course-extras.js';
 
 let attDate = today();
 let current = null;   // { course, enrollments, students }
@@ -36,7 +37,8 @@ export async function view() {
   document.getElementById('pageTitle').textContent = course.name;
   return `${header(course, { meetings: o.meetings.filter((m) => m.course_id === id), exams: o.exams.filter((x) => x.course_id === id) })}
     ${attendanceCard(students, new Map((att || []).map((a) => [a.student_id, a])), attDate, perms.includes('attendance'), pending)}
-    ${gradesCard(enrollments, people, grades, perms.includes('grades'))}`;
+    ${gradesCard(enrollments, people, grades, perms.includes('grades'))}
+    ${await extrasView(id, students, perms)}`;
 }
 
 async function saveAttendance() {
@@ -84,4 +86,5 @@ export function bind() {
   });
   if ($('gradesSave')) $('gradesSave').onclick = () => storeGrades(false);
   if ($('gradesPublish')) $('gradesPublish').onclick = () => storeGrades(true);
+  bindExtras(current.course.id);
 }

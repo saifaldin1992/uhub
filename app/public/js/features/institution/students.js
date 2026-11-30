@@ -1,6 +1,7 @@
 // Institution admin and registration office: students — search, filters, and creating student accounts.
 import { students, createMember } from '../../data/members.js';
 import { faculties } from '../../data/structure.js';
+import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { STUDENT_STATUS, LEVELS } from '../../core/labels.js';
@@ -52,6 +53,7 @@ function matches(s) {
 function draw() {
   const shown = rows.filter(matches);
   $('sList').innerHTML = table(['الطالب', 'الكلية', 'المرحلة', 'الحالة', ''], shown.slice(0, limit).map(row)) + moreButton(limit, shown.length);
+  enhance($('sList'));
   if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
   $('sCount').textContent = `${shown.length} من ${rows.length}`;
   onData('openstudent', (id) => navigate('student', id));

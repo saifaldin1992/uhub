@@ -9,6 +9,7 @@ import { weightedAverage, rating, absenceStats, absenceLevel, pct, ABSENCE_WARN,
 import { navigate } from '../../app/router.js';
 import { platformNotes } from '../auth/login.js';
 import { restrictionBanner, institutionAnnouncements, noticeCards } from '../home/home.js';
+import { upcomingEvents, upcomingAssignments } from '../home/agenda.js';
 import { stat, whenText, upcomingExams, meetingLine, nextTeachingDay, dayLabel, studySystem } from './parts.js';
 
 /** Credit-hours system: GPA out of 4 with the credits earned so far. */
@@ -67,7 +68,8 @@ export async function view() {
       ${system === 'credit' ? creditStat(graded) : stat(avg === null ? '—' : pct(avg), avg === null ? 'المعدل' : `المعدل · ${rating(avg)}`, '', 'grades')}
       ${stat(pct(att.rate), 'نسبة الغياب', absenceLevel(att.rate), 'myattendance')}
       ${stat(nextExam ? whenText(nextExam.exam_date) : '—', 'أقرب امتحان', '', 'exams')}</div>
-    ${attendanceWarnings(o)}${todayCard(o)}${examsCard(o)}${ann}${notices}`;
+    ${attendanceWarnings(o)}${todayCard(o)}${await upcomingAssignments(o.courses)}${examsCard(o)}
+    ${await upcomingEvents(s.institution_code)}${ann}${notices}`;
 }
 
 export const bind = () => onData('go', (v) => navigate(v));

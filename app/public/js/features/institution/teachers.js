@@ -1,6 +1,7 @@
 // Institution admin: teachers — search, and creating teacher accounts.
 import { teachers, createMember } from '../../data/members.js';
 import { faculties } from '../../data/structure.js';
+import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { LEVELS, TEACHER_PERMS } from '../../core/labels.js';
@@ -35,6 +36,7 @@ function draw() {
   const q = $('tSearch').value.trim();
   const shown = rows.filter((t) => !q || t.person.full_name.includes(q) || t.person.uid.includes(q.replace(/\s+/g, '')));
   $('tList').innerHTML = table(['المدرّس', 'الكلية', 'الصلاحيات', ''], shown.slice(0, limit).map(row)) + moreButton(limit, shown.length);
+  enhance($('tList'));
   if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
   $('tCount').textContent = `${shown.length} من ${rows.length}`;
   onData('openteacher', (id) => navigate('teacher', id));
