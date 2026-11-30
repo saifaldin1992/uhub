@@ -7,7 +7,7 @@ create or replace function issue_record_number(p_inst char(3), p_person uuid, p_
 returns table (record_id uuid, full_number char(18))
 language plpgsql security definer set search_path = public as $$
 declare
-  inst institutions; yr smallint := extract(year from now())::smallint; s int; body text; rid uuid; full char(18);
+  inst institutions; yr smallint := extract(year from now())::smallint; s int; body text; rid uuid; v_full char(18);
 begin
   select * into inst from institutions where code = p_inst;
   if inst.code is null or inst.number is null then raise exception 'activate the institution number first'; end if;
@@ -29,10 +29,10 @@ begin
   if s > 99999 then raise exception 'no numbers left for this year and category'; end if;
 
   body := trim(inst.number) || yr::text || p_category::text || lpad(s::text, 5, '0');
-  full := (body || damm_check(body)::text)::char(18);
+  v_full := (body || damm_check(body)::text)::char(18);
   insert into person_records(person_id, institution_code, issue_year, category, seq, record_number, full_number, issue_reason,
                              previous_record_id, admission_id, program_id, decision_id, issued_by)
-  values (p_person, p_inst, yr, p_category, s, substr(full, 8, 11), full, p_reason, p_previous, p_admission, p_program,
+  values (p_person, p_inst, yr, p_category, s, substr(v_full, 8, 11), v_full, p_reason, p_previous, p_admission, p_program,
           p_decision, current_person_id())
   returning id into rid;
   insert into record_status_events(institution_code, record_id, from_status, to_status, event, decision_id)
@@ -51,7 +51,7 @@ begin
     if found then insert into audit_events(institution_code, action, table_name, reason)
       values (p_inst, 'numbering.capacity_90', 'record_counters', format('year %s category %s', yr, p_category)); end if;
   end if;
-  return query select rid, full;
+  return query select rid, v_full;
 end $$;
 
 -- ---------- cancelling: the number is never reused (decision D12: institution admin only) ----------
