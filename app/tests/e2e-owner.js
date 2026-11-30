@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
-const BASE = 'http://127.0.0.1:8787';
+const BASE = process.env.BASE || 'http://127.0.0.1:8787';
 const NEW_CODE = String(900 + Math.floor(Math.random() * 100)); // fresh code from a range kept for this test
 const results = [];
 const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);

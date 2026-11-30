@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const PW = require(require('path').resolve(process.argv[2]));
 const SESSIONS = Number(process.argv[3]) || 10;
 const CALLS = Number(process.argv[4]) || 20;
-const BASE = 'http://127.0.0.1:8787';
+const BASE = process.env.BASE || 'http://127.0.0.1:8787';
 const ADMIN = '9202401022120015';
 const TEST_PERSON = '8ea854fc-0437-4d5f-a8d5-456728f2a1ec';   // «شخص اختبار الترقيم 022»
 
