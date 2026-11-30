@@ -53,6 +53,13 @@ function checkFile(abs) {
 
 SCOPES.flatMap((s) => walk(path.join(ROOT, s))).forEach(checkFile);
 
+// every browser module must parse as an ES module (e.g. a name exported twice breaks the whole app at load time)
+const { spawnSync } = require('child_process');
+walk(path.join(ROOT, 'app/public/js')).filter((f) => f.endsWith('.js')).forEach((abs) => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(abs) });
+  if (r.status !== 0) report(path.relative(ROOT, abs), 0, `does not parse: ${String(r.stderr).split('\n').find((l) => /Error/.test(l)) || 'syntax error'}`);
+});
+
 if (problems.length) {
   console.error(`Code standards: ${problems.length} problem(s)\n${problems.join('\n')}`);
   process.exit(1);

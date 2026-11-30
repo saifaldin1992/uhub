@@ -30,6 +30,11 @@ const KNOWN = [
   [/the chip identifier: 8 to 20/, 'معرّف الشريحة: من 8 إلى 20 خانة سداسية (0–9، A–F).'],
   [/NFC is bound only to/, 'تُربط الشريحة ببطاقة قيد الإصدار أو فعالة فقط.'],
   [/the card has no chip/, 'لا توجد شريحة مربوطة بهذه البطاقة.'],
+  [/the parent zone is not in this institution|zone not found/, 'المنطقة غير موجودة في هذه المؤسسة.'],
+  [/device not found/, 'الجهاز غير موجود.'],
+  [/no active record in this institution/, 'ليس للشخص سجل نشط في هذه المؤسسة.'],
+  [/access_zones_institution_code_code_key/, 'رمز المنطقة مستخدم.'],
+  [/access_grants_check|access_rules_check|from_time/, 'وقت البداية يجب أن يسبق وقت النهاية، وتاريخ النهاية بعد البداية.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

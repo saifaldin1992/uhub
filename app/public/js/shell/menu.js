@@ -50,6 +50,10 @@ const AUDIT = { id: 'auditgroup', label: 'التدقيق', icon: 'list', tone: '
 const cardsGroup = (admin) => ({ id: 'cardsgroup', label: 'الهويات والبطاقات', icon: 'person', tone: 'indigo',
   children: [['cards', 'لوحة البطاقات'], ['cardsearch', 'إصدار البطاقات'], ['cardlist', 'كل البطاقات'], ['cardlog', 'سجل البطاقات'],
     ...(admin ? [['cardsettings', 'إعدادات البطاقات']] : [])] });
+// access control: zones, devices, policies, exceptions, events (the admin edits; the card office registers exceptions)
+const ACCESS = { id: 'accessgroup', label: 'الدخول والأجهزة', icon: 'list', tone: 'green',
+  children: [['accesszones', 'المناطق ونقاط الوصول'], ['accesspolicies', 'سياسات الدخول'], ['accessgrants', 'الاستثناءات'],
+    ['accessdevices', 'الأجهزة والمزامنة'], ['accessevents', 'أحداث الدخول']] };
 const CARDS_HIDDEN = [{ view: 'cardperson', label: 'ملف البطاقات', group: 'cardsgroup' },
   { view: 'cardprint', label: 'طباعة البطاقة', group: 'cardsgroup' }];
 const OFFICE_HIDDEN = [
@@ -101,7 +105,7 @@ export function menuFor() {
   if (office()) m.push(OFFICE);
   if (!adminOf().length && hrOf().length) m.push(HR);
   if (!adminOf().length && auditorOf().length) m.push(AUDIT);
-  if (adminOf().length || cardsOf().length) m.splice(m.length, 0, cardsGroup(adminOf().length > 0));
+  if (adminOf().length || cardsOf().length) m.push(cardsGroup(adminOf().length > 0), ACCESS);
   m.push(ACCOUNT);
   return m;
 }

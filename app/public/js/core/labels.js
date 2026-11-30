@@ -100,3 +100,12 @@ export const CARD_TONE = { pending: 'warn', active: 'ok', suspended: 'warn', los
 export const CARD_KINDS = { printed: 'مطبوعة', nfc: 'NFC', digital: 'رقمية' };
 export const CARD_EVENTS = { ISSUED: 'إصدار', ACTIVATED: 'تفعيل', SUSPENDED: 'إيقاف مؤقت', RESUMED: 'إعادة تفعيل', LOST: 'إبلاغ فقدان',
   CANCELLED: 'إلغاء', EXPIRED: 'انتهاء', REPLACED: 'استبدال', RENEWED: 'تجديد', AUTO_SUSPENDED: 'إيقاف تلقائي (انتهاء السجل)' };
+
+/* access control (docs/cards 04–05) */
+export const ZONE_KINDS = { campus: 'حرم', building: 'مبنى', floor: 'طابق', area: 'منطقة', lab: 'مختبر', library: 'مكتبة', admin: 'منطقة إدارية',
+  staff: 'منطقة الكادر', elevator: 'مصعد' };
+export const POINT_KINDS = { gate: 'بوابة', door: 'باب', turnstile: 'حاجز دوّار', elevator_reader: 'قارئ مصعد' };
+export const DEVICE_KINDS = { reader: 'قارئ', door_controller: 'وحدة تحكم أبواب', elevator_controller: 'وحدة تحكم مصاعد' };
+export const GRANT_REASONS = { MOBILITY: 'ظرف حركي', HEALTH_TEMP: 'ظرف صحي مؤقت', DUTY: 'مهمة عمل', EVENT: 'فعالية', OTHER: 'أخرى' };
+export const DENY_REASONS = { UNKNOWN_CARD: 'بطاقة غير معروفة', CARD_NOT_ACTIVE: 'بطاقة غير فعالة', RECORD_NOT_ACTIVE: 'سجل غير نشط',
+  NO_PERMISSION: 'لا صلاحية للمنطقة', OUTSIDE_HOURS: 'خارج الوقت المسموح', UNKNOWN_POINT: 'نقطة غير معروفة' };

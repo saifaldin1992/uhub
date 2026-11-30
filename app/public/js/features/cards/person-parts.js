@@ -37,7 +37,7 @@ function chipPart(c, chip) {
 }
 
 /** One card with its actions; changes that close or suspend a card ask for the reason. */
-export function cardRow(c, chip = null) {
+export function cardRow(c, chip = null, sync = null) {
   const acts = (ACTIONS[c.status] || []).map(([to, label]) => `<button class="${['cancelled', 'lost'].includes(to) ? 'danger' : 'ghost'} mt-1"
     data-cardact="${c.id}" data-to="${to}">${label}</button>`).join(' ');
   const open = ['pending', 'active', 'suspended'].includes(c.status);
@@ -47,6 +47,8 @@ export function cardRow(c, chip = null) {
       <span class="pill ${CARD_TONE[c.status]}">${CARD_STATUS[c.status]}</span></div>
     ${acts ? `<div class="mt-2"><input id="why-${c.id}" maxlength="300" placeholder="السبب (للإيقاف والفقدان والإلغاء والاستبدال وفك الشريحة وتجديد الرمز)">
       ${acts}</div>` : ''}
+    ${sync && sync.total ? `<p class="small ${sync.reached < sync.total ? 'warn' : 'muted'}">آخر تغيير على هذه البطاقة وصل إلى
+      ${sync.reached} من ${sync.total} أجهزة${sync.reached < sync.total ? ' — الباقي لم يطبقه بعد' : ''}.</p>` : ''}
     ${chipPart(c, chip)}
     ${open ? `<button class="ghost mt-1" data-cardprint="${c.id}">معاينة وطباعة</button>` : ''}
     <p id="cmsg-${c.id}" class="small"></p></div>`;

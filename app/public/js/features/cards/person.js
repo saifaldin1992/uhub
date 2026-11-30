@@ -3,11 +3,12 @@
 import { preview, cardsOfRecord, cardEvents, issueCard, setStatus, replaceCard, photoLink, chips, bindNfc, releaseNfc, renewQr }
   from '../../data/cards.js';
 import { $, esc, onData } from '../../core/dom.js';
-import { state } from '../../core/state.js';
+import { state, officeInst } from '../../core/state.js';
 import { RECORD_CATEGORY, RECORD_STATUS, CARD_KINDS } from '../../core/labels.js';
 import { errText } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import { cardFaces } from './card-face.js';
+import { devices } from '../../data/access.js';
 import { checks, cardRow, historyTable } from './person-parts.js';
 
 export async function view() {
@@ -19,7 +20,10 @@ export async function view() {
   const photo = await photoLink(s.photo);
   const list = cards || [];
   const ids = list.map((c) => c.id);
-  const [{ data: events }, { data: chipRows }] = list.length ? await Promise.all([cardEvents(ids), chips(ids)]) : [{ data: [] }, { data: [] }];
+  const [{ data: events }, { data: chipRows }, { data: devs }] = list.length
+    ? await Promise.all([cardEvents(ids), chips(ids), devices(officeInst())]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const live = (devs || []).filter((d) => d.active);
+  const syncOf = (c) => ({ total: live.length, reached: live.filter((d) => d.acked_version >= (c.sync_version || 0)).length });
   const chipOf = (id) => (chipRows || []).find((x) => x.card_id === id && x.status === 'active') || null;
   const num = Object.fromEntries(list.map((c) => [c.id, c.card_number]));
   const ck = checks(p);
@@ -34,7 +38,7 @@ export async function view() {
         data-kind="${k}" ${k === 'printed' ? 'checked' : ''}> ${l}</label>`).join('')}</div>
         <p class="small muted">المعاينة — الرقم يُثبَّت عند الإصدار:</p>${cardFaces(draft, p.institution, photo)}
         <button class="mt-2" id="cpIssue">إصدار البطاقة</button>` : ''}<p id="cpMsg" class="small"></p></div>
-    ${list.map((c) => cardRow(c, chipOf(c.id))).join('')}
+    ${list.map((c) => cardRow(c, chipOf(c.id), syncOf(c))).join('')}
     ${list.length ? `<div class="card"><h3>تاريخ البطاقات</h3>${historyTable(events || [], (id) => num[id] || '')}</div>` : ''}`;
 }
 
