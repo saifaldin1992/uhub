@@ -13,7 +13,10 @@ export async function loadProfile(uid) {
     db.from('role_assignments').select('role,scope_type,scope_code').eq('person_id', person.id).is('revoked_at', null),
     myLeadership(),
   ]);
-  return { person, student, teacher, roles: roles || [], leadership };
+  const code = student?.institution_code || teacher?.institution_code;
+  const { data: institution } = code
+    ? await db.from('institutions').select('code,name,type,ownership').eq('code', code).maybeSingle() : { data: null };
+  return { person, student, teacher, roles: roles || [], leadership, institution };
 }
 
 /** Map id → { id, uid, full_name, ...extra } for the given person ids. */

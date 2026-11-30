@@ -47,6 +47,18 @@ import * as invoice from '../features/owner/invoice.js';
 import * as mfa from '../features/account/mfa.js';
 import * as profile from '../features/account/profile.js';
 import * as password from '../features/account/password.js';
+import * as appearance from '../features/account/appearance.js';
+import * as myrequests from '../features/services/requests.js';
+import * as discipline from '../features/services/discipline.js';
+import * as clearance from '../features/services/clearance.js';
+import * as actions from '../features/services/actions.js';
+import * as advisor from '../features/services/advisor.js';
+import * as fees from '../features/services/fees.js';
+import * as progress from '../features/student/progress.js';
+import * as expected from '../features/student/expected.js';
+import * as myassign from '../features/student/assignments.js';
+import * as srequests from '../features/institution/requests-inbox.js';
+import * as advisees from '../features/teaching/advisees.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -54,5 +66,6 @@ export const SCREENS = {
   leaddash, leadstudents, leadstudent, leadteachers, leadcourses, leadann,
   instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
   owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
-  invoice, profile, password, mfa,
+  invoice, profile, password, mfa, appearance,
+  myrequests, discipline, clearance, actions, advisor, fees, progress, expected, myassign, srequests, advisees,
 };

@@ -7,7 +7,7 @@ export const saveFaculty = (code, fac, name) => db.from('faculties').upsert({ in
 export const deleteFaculty = (code, fac) => db.from('faculties').delete().eq('institution_code', code).eq('code', fac).select();
 
 /* study system and academic terms */
-export const institutionInfo = (code) => db.from('institutions').select('code,name,type,study_system').eq('code', code).maybeSingle();
+export const institutionInfo = (code) => db.from('institutions').select('code,name,type,study_system,ownership').eq('code', code).maybeSingle();
 export const facultySystems = (code) => db.from('faculties').select('code,name,study_system').eq('institution_code', code).order('code');
 export const setStudySystem = (code, fac, system) => rpc('admin_set_study_system', { p_inst: code, p_fac: fac || null, p_system: system || null });
 export const terms = (code) => db.from('academic_terms').select('*').eq('institution_code', code).order('code', { ascending: false });

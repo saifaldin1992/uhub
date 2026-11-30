@@ -53,6 +53,15 @@ function attendanceWarnings(o) {
     <button class="ghost mt-1" data-go="myattendance">تفاصيل الحضور</button></div>`;
 }
 
+/** Quick links to the e-services (الخدمات الإلكترونية), like the tiles of a university portal. */
+function servicesCard() {
+  const tiles = [['myrequests', 'طلب كتاب رسمي'], ['progress', 'الخطة الدراسية'], ['grades', 'السجل الأكاديمي'],
+    ['expected', 'المعدل المتوقع'], ['clearance', 'براءة الذمة'], ['advisor', 'المرشد الأكاديمي'],
+    ...(state.me.institution?.ownership === 'private' ? [['fees', 'الأقساط']] : [])];
+  return `<div class="card"><h3>الخدمات الإلكترونية</h3><div class="row start">${tiles.map(([v, l]) =>
+    `<button class="ghost" data-go="${v}">${l}</button>`).join('')}</div></div>`;
+}
+
 export async function view() {
   const s = state.me.student;
   const [o, { data: facs }, platform, ann, notices, { system }] = await Promise.all([
@@ -68,7 +77,7 @@ export async function view() {
       ${system === 'credit' ? creditStat(graded) : stat(avg === null ? '—' : pct(avg), avg === null ? 'المعدل' : `المعدل · ${rating(avg)}`, '', 'grades')}
       ${stat(pct(att.rate), 'نسبة الغياب', absenceLevel(att.rate), 'myattendance')}
       ${stat(nextExam ? whenText(nextExam.exam_date) : '—', 'أقرب امتحان', '', 'exams')}</div>
-    ${attendanceWarnings(o)}${todayCard(o)}${await upcomingAssignments(o.courses)}${examsCard(o)}
+    ${attendanceWarnings(o)}${servicesCard()}${todayCard(o)}${await upcomingAssignments(o.courses)}${examsCard(o)}
     ${await upcomingEvents(s.institution_code)}${ann}${notices}`;
 }
 

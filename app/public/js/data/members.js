@@ -9,7 +9,7 @@ export const summary = async (code) => {
 };
 
 // students / teachers with their person joined in the same request (no long id lists in the URL)
-const WITH_PERSON = `*, person:persons(${PERSON_COLS})`;
+const WITH_PERSON = `*, person:persons!person_id(${PERSON_COLS})`;   // !person_id: students also link to persons through advisor_id
 const keepVisible = ({ data, error }) => ({ data: error ? [] : (data || []).filter((r) => r.person), error });
 
 export const students = async (code) =>

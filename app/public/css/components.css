@@ -10,6 +10,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 16px 16px calc(env(safe-area-
 .narrow.wide { max-width: 520px; }
 .notice { background: color-mix(in srgb, var(--yellow) 16%, var(--card)); }
 .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.row.start { justify-content: flex-start; gap: 8px; }
 .bullets { margin: 0; padding-inline-start: 18px; }
 
 /* statistics */
@@ -40,6 +41,7 @@ td input[type="checkbox"] { width: 22px; min-height: 22px; }
 }
 .pill.ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
 .pill.bad { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+.pill.warn { background: color-mix(in srgb, var(--orange) 16%, transparent); color: var(--orange); }
 
 @media (min-width: 1024px) {
   main { padding-top: 24px; }
@@ -84,6 +86,8 @@ tr.today td { background: var(--tint-soft); }
 .seg input:checked + span.absent { color: var(--red); }
 .seg input:checked + span.present { color: var(--green); }
 .seg input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--tint) 50%, transparent); }
+.seg button { background: transparent; color: var(--label); padding: 6px 12px; border-radius: 7px; font-size: 14px; font-weight: 400; }
+.seg button.on { background: var(--card); font-weight: 600; box-shadow: var(--shadow); }
 
 /* numbers (unified numbers, semesters, dates) never wrap inside tables */
 td .id, td.id { white-space: nowrap; }

@@ -4,12 +4,15 @@ import { isConfigured } from './data/client.js';
 import { hasSession } from './data/auth.js';
 import { $, main } from './core/dom.js';
 import { loadBrand } from './core/brand.js';
+import { applyTheme } from './core/theme.js';
 import { toggleMenu, closeDrawer } from './shell/drawer.js';
 import { toggleBell, closeBell } from './shell/notifications.js';
 import { setHooks } from './shell/hooks.js';
 import { navigate } from './app/router.js';
 import { loadMe, logout } from './app/session.js';
 import { renderLogin } from './features/auth/login.js';
+
+applyTheme();
 
 function wireShell() {
   setHooks({ navigate, logout });

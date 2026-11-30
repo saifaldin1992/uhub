@@ -15,12 +15,19 @@ const OWNER_MENU = [
 const OWNER_HIDDEN = [{ view: 'institution', label: 'تفاصيل المؤسسة', group: 'inst' }, { view: 'invoice', label: 'إيصال دفع', group: 'billing' }];
 const HOME = { view: 'home', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const STUDENT_HOME = { view: 'mydash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
-const STUDY = { id: 'study', label: 'الدراسة', icon: 'book', tone: 'green',
-  children: [['mycourses', 'المقررات المسجلة'], ['schedule', 'الجدول'], ['exams', 'الامتحانات'],
-    ['grades', 'العلامات وكشف الدرجات'], ['myattendance', 'الحضور والغياب']] };
+// student menus, adapted from the e-services portals of Iraqi universities
+const STUDY = { id: 'study', label: 'أكاديمي', icon: 'book', tone: 'green',
+  children: [['mycourses', 'المقررات المسجلة'], ['schedule', 'الجدول الأسبوعي'], ['progress', 'الخطة الدراسية'],
+    ['grades', 'النتائج والسجل الأكاديمي'], ['expected', 'المعدل المتوقع'], ['actions', 'الحركات الأكاديمية'],
+    ['advisor', 'المرشد الأكاديمي']] };
+const MINE = { id: 'mine', label: 'شؤوني', icon: 'person', tone: 'indigo',
+  children: [['exams', 'جدول الامتحانات'], ['myattendance', 'الغيابات'], ['myassign', 'الواجبات الدراسية'],
+    ['discipline', 'الانضباط'], ['clearance', 'العهد وبراءة الذمة']] };
+const REQUESTS = { view: 'myrequests', label: 'الطلبات والوثائق', icon: 'list', tone: 'orange' };
+const FEES = { view: 'fees', label: 'الأقساط الدراسية', icon: 'card', tone: 'pink' };
 const TEACHER_HOME = { view: 'tdash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const TEACH = { id: 'teach', label: 'التدريس', icon: 'book', tone: 'green',
-  children: [['courses', 'مقرراتي'], ['schedule', 'الجدول'], ['exams', 'الامتحانات']] };
+  children: [['courses', 'مقرراتي'], ['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['advisees', 'الإرشاد الأكاديمي']] };
 const TEACH_HIDDEN = [{ view: 'tcourse', label: 'المقرر', group: 'teach' }];
 // academic leadership (dean of a faculty, head of a department)
 const leadGroup = (s) => ({ id: 'lead', label: s.dept ? 'رئاسة القسم' : 'العمادة', icon: 'gauge', tone: 'orange',
@@ -31,7 +38,8 @@ const LEAD_HIDDEN = [{ view: 'leadstudent', label: 'السجل الأكاديم�
 const STAFF_HOME = { view: 'staffdash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'people', tone: 'indigo',
   children: [['students', 'الطلاب'], ['instcourses', 'المقررات والجداول'], ['faculties', 'الكليات والأقسام'],
-    ['studysys', 'الفترات الدراسية'], ['calendar', 'التقويم الأكاديمي'], ['corrections', 'تصحيح الحضور']] };
+    ['studysys', 'الفترات الدراسية'], ['calendar', 'التقويم الأكاديمي'], ['srequests', 'طلبات الطلاب'],
+    ['corrections', 'تصحيح الحضور']] };
 const OFFICE_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'office' },
   { view: 'course', label: 'تفاصيل المقرر', group: 'office' },
@@ -46,7 +54,8 @@ const ADMIN_MENU = [
       ['studysys', 'النظام الدراسي والفترات'], ['calendar', 'التقويم الأكاديمي']] },
   { id: 'instcomm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['announcements', 'الإعلانات']] },
   { id: 'follow', label: 'المتابعة', icon: 'list', tone: 'orange',
-    children: [['appeals', 'الاعتراضات'], ['corrections', 'تصحيح الحضور'], ['instlog', 'سجل المؤسسة']] },
+    children: [['srequests', 'طلبات الطلاب'], ['appeals', 'الاعتراضات'], ['corrections', 'تصحيح الحضور'],
+      ['instlog', 'سجل المؤسسة']] },
 ];
 const ADMIN_HIDDEN = [
   { view: 'student', label: 'ملف الطالب', group: 'people' },
@@ -55,7 +64,7 @@ const ADMIN_HIDDEN = [
   { view: 'faculty', label: 'الكلية', group: 'academic' },
 ];
 const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'gray',
-  children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور'], ['mfa', 'التحقق بخطوتين']] };
+  children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور'], ['mfa', 'التحقق بخطوتين'], ['appearance', 'المظهر']] };
 
 const office = () => registrarOf().length > 0 && !adminOf().length;
 
@@ -69,7 +78,8 @@ function homeFor(me) {
 export function menuFor() {
   const me = state.me;
   const m = isOwner() ? [...OWNER_MENU] : adminOf().length ? [...ADMIN_MENU] : [homeFor(me)];
-  if (me.student) m.push(STUDY);
+  if (me.student) m.push(STUDY, MINE, REQUESTS);
+  if (me.student && me.institution?.ownership === 'private') m.push(FEES);
   if (me.teacher) m.push(TEACH);
   if (leadScope()) m.push(leadGroup(leadScope()));
   if (office()) m.push(OFFICE);

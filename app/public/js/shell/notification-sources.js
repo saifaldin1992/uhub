@@ -4,6 +4,8 @@ import { notices, pendingRequestCount } from '../data/platform.js';
 import { announcements, pendingCorrectionsCount } from '../data/structure.js';
 import { appeals } from '../data/people.js';
 import { recentGrades, assignmentsFor, myCourseIds, coursesById } from '../data/study.js';
+import { openRequestsCount, myRequests } from '../data/services.js';
+import { REQUEST_KINDS, REQUEST_STATUS } from '../core/labels.js';
 import { state, isOwner, adminOf, officeInst } from '../core/state.js';
 
 const now = () => new Date().toISOString();
@@ -19,6 +21,8 @@ async function officeItems() {
   const out = [];
   const corrections = await pendingCorrectionsCount(code);
   if (corrections) out.push(task(`${corrections} طلب تصحيح حضور`, 'من المدرّسين، بانتظار قرارك.', 'corrections'));
+  const requests = await openRequestsCount(code);
+  if (requests) out.push(task(`${requests} طلب طالب مفتوح`, 'كتب رسمية وطلبات بانتظار الإنجاز.', 'srequests'));
   if (adminOf().length) {
     const { data } = await appeals();
     const pending = (data || []).filter((a) => a.status === 'pending').length;
@@ -30,11 +34,16 @@ async function officeItems() {
 async function studentItems() {
   const me = state.me;
   const ids = await myCourseIds(me);
-  const [courses, { data: grades }, { data: work }] = await Promise.all([coursesById(ids), recentGrades(me.person.id), assignmentsFor(ids)]);
+  const [courses, { data: grades }, { data: work }, { data: reqs }] = await Promise.all([coursesById(ids), recentGrades(me.person.id),
+    assignmentsFor(ids), myRequests(me.person.id)]);
   const out = (grades || []).map((g) => ({ title: `نُشرت علامتك في ${courses.get(g.course_id)?.name || 'مقرر'}`,
     body: `العلامة: ${g.score}`, at: g.published_at, action: 'grades' }));
   const soon = (work || []).filter((a) => a.due_at && new Date(a.due_at) >= new Date() && new Date(a.due_at) - new Date() < 3 * 86400000);
-  for (const a of soon) out.push(task(`واجب قريب: ${a.title}`, `${courses.get(a.course_id)?.name || ''} · آخر موعد قريب`, 'mydash'));
+  for (const a of soon) out.push(task(`واجب قريب: ${a.title}`, `${courses.get(a.course_id)?.name || ''} · آخر موعد قريب`, 'myassign'));
+  for (const r of (reqs || []).filter((x) => x.decided_at)) {
+    const item = { title: `${REQUEST_KINDS[r.kind]}: ${REQUEST_STATUS[r.status]}`, body: r.response || '', at: r.decided_at, action: 'myrequests' };
+    out.push(r.status === 'ready' ? { ...item, sticky: true } : item);
+  }
   return out;
 }
 

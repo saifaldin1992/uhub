@@ -1,14 +1,16 @@
 // Institution admin and registration office: one student's full file (reading it is logged for the institution; the student is not notified).
 import { member, viewStudentProfile, studentRecord, updateStudent } from '../../data/members.js';
-import { faculties, courses, departments } from '../../data/structure.js';
+import { faculties, courses, departments, institutionInfo } from '../../data/structure.js';
 import { $, esc } from '../../core/dom.js';
 import { STUDENT_STATUS, STUDENT_CAPS } from '../../core/labels.js';
 import { state, officeInst, isAdmin } from '../../core/state.js';
 import { table, errText, options } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import * as parts from './person-parts.js';
+import { fileCards, bindFile } from './student-file.js';
 
 let studentFac = null;   // the faculty shown: a department belongs to one faculty, so changing faculty clears it
+let file = null;        // { s, inst } for the student-file cards
 const ATT = { present: 'حاضر', absent: 'غائب', excused: 'بعذر' };
 
 const deptOptions = (depts, fac) => ({ '': '— بدون قسم —',
@@ -44,16 +46,17 @@ export async function view() {
   const code = officeInst();
   const { data: m, error } = id ? await member('students', id) : { error: { message: 'اختر طالباً من القائمة.' } };
   if (error) return `${errText(error)}<button id="backList">الطلاب</button>`;
-  const [, rec, { data: facs }, { data: crs }, { data: depts }] = await Promise.all([
-    viewStudentProfile(m.person.uid), studentRecord(id), faculties(code), courses(code), departments(code),
+  const [, rec, { data: facs }, { data: crs }, { data: depts }, { data: inst }] = await Promise.all([
+    viewStudentProfile(m.person.uid), studentRecord(id), faculties(code), courses(code), departments(code), institutionInfo(code),
   ]);
+  file = { s: m, inst: inst || { code } };
   const facNames = Object.fromEntries((facs || []).map((f) => [f.code, `${f.code} — ${f.name}`]));
   studentFac = m.faculty_code;
   document.getElementById('pageTitle').textContent = m.person.full_name;
   return `<div id="accountResult"></div><p id="memberMsg" class="small"></p>
     ${parts.header(m.person, `طالب · ${esc(facNames[m.faculty_code] || m.faculty_code)}`)}
     <button class="ghost" id="backList">كل الطلاب</button><div class="mt-2"></div>
-    ${studyCard(m, facNames, depts)}${recordCard(rec, new Map((crs || []).map((c) => [c.id, c])))}
+    ${studyCard(m, facNames, depts)}${await fileCards(m, file.inst)}${recordCard(rec, new Map((crs || []).map((c) => [c.id, c])))}
     ${isAdmin() ? `${parts.contactCard(m.person)}${parts.passwordCard()}${parts.restrictionCard(m.person, STUDENT_CAPS, m.denials)}
     ${parts.historyCard(m.log)}` : ''}`;
 }
@@ -62,6 +65,7 @@ export function bind() {
   $('backList').onclick = () => navigate('students');
   if (!state.param || !$('stSave')) return;
   if (isAdmin()) parts.bindPersonActions(state.param, officeInst());
+  bindFile(file.s, file.inst);
   $('stSave').onclick = async () => {
     const grade = $('stGrade').value;
     const { data, error } = await updateStudent(state.param, {

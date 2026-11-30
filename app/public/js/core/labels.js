@@ -59,9 +59,23 @@ export const INSTITUTION_ACTIONS = {
   'staff.leader_set': 'تعيين عميد أو رئيس قسم', 'course.teacher_assigned': 'تعيين مدرّس مقرر',
   'institution.study_system_changed': 'تغيير النظام الدراسي', 'institution.current_term_set': 'تحديد الفترة الحالية',
   'attendance.correction_requested': 'طلب تصحيح حضور', 'attendance.correction_decided': 'قرار تصحيح حضور',
+  'request.submitted': 'تقديم طلب طالب', 'request.decided': 'قرار على طلب طالب', 'student.advisor': 'تعيين مرشد أكاديمي',
+  'institution.ownership': 'تغيير نوع المؤسسة',
 };
 
 /** Arabic name of any audit event (falls back to the stored code). */
 export const actionName = (code) => INSTITUTION_ACTIONS[code] || AUDIT_ACTIONS[code] || code;
 
 export const PAYMENT_METHODS = { transfer: 'تحويل بنكي', cash: 'نقداً', card: 'بطاقة', other: 'أخرى' };
+
+/* student services (Iraqi terms) */
+export const REQUEST_KINDS = {
+  continuation: 'تأييد استمرارية بالدوام', graduation_letter: 'تأييد تخرج', transcript: 'كشف درجات مصدّق',
+  no_objection: 'كتاب عدم ممانعة', postponement: 'تأجيل السنة الدراسية', hosting: 'طلب استضافة', transfer: 'طلب انتقال',
+  recheck: 'إعادة تدقيق درجة امتحانية', other: 'طلب آخر',
+};
+export const REQUEST_STATUS = { pending: 'قيد الانتظار', in_progress: 'قيد الإنجاز', ready: 'جاهز للاستلام', done: 'منجز', rejected: 'مرفوض' };
+export const REQUEST_TONE = { pending: '', in_progress: 'warn', ready: 'ok', done: 'ok', rejected: 'bad' };
+export const RECORD_CATEGORIES = { discipline: 'الانضباط', custody: 'العهد', action: 'الحركات الأكاديمية', advisor_note: 'ملاحظات المرشد' };
+export const FEE_KINDS = { fee: 'قسط مستحق', discount: 'تخفيض', payment: 'دفعة مسددة', refund: 'مبلغ مسترد' };
+export const OWNERSHIP = { public: 'حكومية', private: 'أهلية' };

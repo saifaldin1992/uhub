@@ -4,6 +4,8 @@ import { $, esc, field, onData } from '../../core/dom.js';
 import { officeInst, isAdmin } from '../../core/state.js';
 import { table, errText, options } from '../../core/ui.js';
 import { STUDY_SYSTEMS, TERM_KINDS } from '../../core/academic.js';
+import { OWNERSHIP } from '../../core/labels.js';
+import { setOwnership } from '../../data/services.js';
 import { render } from '../../app/router.js';
 
 const HELP = {
@@ -24,7 +26,10 @@ function systemCard(inst, facs) {
     <label for="instSys">نظام المؤسسة</label>
     <div class="row"><select id="instSys">${options(STUDY_SYSTEMS, inst.study_system)}</select><button id="instSysSave">حفظ</button></div>
     <p class="small muted">${HELP[inst.study_system]}</p>
-    <h3 class="mt-2">كليات بنظام مختلف</h3>${table(['الكلية', 'النظام', ''], facRows)}</div>`;
+    <h3 class="mt-2">كليات بنظام مختلف</h3>${table(['الكلية', 'النظام', ''], facRows)}</div>
+    <div class="card"><h3>نوع المؤسسة</h3>
+    <div class="row"><select id="instOwn">${options(OWNERSHIP, inst.ownership || 'public')}</select><button id="instOwnSave">حفظ</button></div>
+    <p class="small muted">في المؤسسات الأهلية تظهر للطالب صفحة «الأقساط الدراسية»، ويسجّل قسم الحسابات الأقساط والدفعات في ملف الطالب.</p></div>`;
 }
 
 function termsCard(list, system) {
@@ -57,6 +62,7 @@ const done = ({ data, error }) => (error || (Array.isArray(data) && !data.length
 export function bind() {
   const code = officeInst();
   if ($('instSysSave')) $('instSysSave').onclick = async () => done(await setStudySystem(code, null, $('instSys').value));
+  if ($('instOwnSave')) $('instOwnSave').onclick = async () => done(await setOwnership(code, $('instOwn').value));
   onData('facsyssave', async (fac) => done(await setStudySystem(code, fac, field('facsys', fac).value)));
   $('ntSave').onclick = async () => {
     const t = { institution_code: code, kind: $('ntKind').value, code: $('ntCode').value.trim(), name: $('ntName').value.trim(),

@@ -7,5 +7,6 @@
   --avatar-to: #007aff;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --brand: #ffd60a; }
+  :root:not([data-theme="light"]) { --brand: #ffd60a; }
 }
+:root[data-theme="dark"] { --brand: #ffd60a; }
