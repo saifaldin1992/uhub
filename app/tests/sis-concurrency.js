@@ -2,6 +2,7 @@
 // Opens N browser sessions of the test institution's admin and fires M issue_record_number calls in parallel from each,
 // then checks every number is distinct, Damm-valid and consecutive, and cancels the test numbers (they are never reused).
 // Usage: node tests/sis-concurrency.js <accounts.json> [sessions=10] [callsPerSession=20]
+// Uses category 4 (external lecturer): since 0035 a person can hold only one open STUDENT record per programme.
 const { chromium } = require('playwright');
 const PW = require(require('path').resolve(process.argv[2]));
 const SESSIONS = Number(process.argv[3]) || 10;
@@ -23,7 +24,7 @@ const TEST_PERSON = '8ea854fc-0437-4d5f-a8d5-456728f2a1ec';   // «شخص اخت
   }
   const fire = (page) => page.evaluate(async ({ person, calls }) => {
     const { db } = await import('/js/data/client.js');
-    const one = () => db.rpc('issue_record_number', { p_inst: '022', p_person: person, p_category: 1, p_reason: 'NEW_ADMISSION' });
+    const one = () => db.rpc('issue_record_number', { p_inst: '022', p_person: person, p_category: 4, p_reason: 'CONTRACT_EXTERNAL' });
     const res = await Promise.all(Array.from({ length: calls }, one));
     return res.map((r) => (r.error ? { error: r.error.message } : r.data[0]));
   }, { person: TEST_PERSON, calls: CALLS });
