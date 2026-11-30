@@ -25,4 +25,5 @@ export function payments(code = null) {
 export const recordPayment = (p) => rpc('owner_record_payment', {
   p_code: p.code, p_amount: p.amount, p_paid_on: p.paidOn, p_method: p.method, p_reference: p.reference, p_notes: p.notes,
 });
+export const paymentById = (id) => db.from('payments').select('*').eq('id', id).maybeSingle();
 export const voidPayment = (id, reason) => rpc('owner_void_payment', { p_id: id, p_reason: reason });

@@ -8,6 +8,7 @@ import { actionName, SUB_STATUS } from '../../core/labels.js';
 import { adminOf } from '../../core/state.js';
 import { table, errText, fmtDate, fmtDateTime, daysUntil } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
+import { mfaAdvice } from '../account/mfa.js';
 
 const stat = (n, l, go = '') => `<div class="card stat" ${go ? `data-go="${go}" role="button" tabindex="0"` : ''}>
   <div class="n">${n}</div><div class="l">${l}</div></div>`;
@@ -43,7 +44,7 @@ export async function view() {
     <td>${esc(actionName(a.action))}</td></tr>`);
   const fromPlatform = (platformNotices || []).map((n) => `<div class="card notice"><b>${esc(n.title)}</b>
     <p class="small pre">${esc(n.body)}</p><span class="small muted">${esc(fmtDate(n.created_at))}</span></div>`).join('');
-  return `${todo(s)}<div class="grid">
+  return `${await mfaAdvice()}${todo(s)}<div class="grid">
       ${stat(usage(s.students, s.max_students), 'الطلاب', 'students')}${stat(s.active_students, 'طلاب مستمرون', 'students')}
       ${stat(usage(s.teachers, s.max_teachers), 'المدرّسون', 'teachers')}${stat(s.courses, 'المقررات', 'instcourses')}
       ${stat(s.faculties, 'الكليات', 'faculties')}${stat(s.restricted, 'حسابات مقيّدة', 'students')}</div>

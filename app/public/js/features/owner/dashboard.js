@@ -4,6 +4,8 @@ import { payments } from '../../data/billing.js';
 import { esc, onData } from '../../core/dom.js';
 import { navigate } from '../../app/router.js';
 import { totalPaid, money } from './payment-parts.js';
+import { insightsCard } from './insights.js';
+import { mfaAdvice } from '../account/mfa.js';
 import { GOV_NAMES, TYPE_NAMES, SUB_STATUS } from '../../core/labels.js';
 import { table, errText, statusPill, daysUntil } from '../../core/ui.js';
 
@@ -60,9 +62,12 @@ export async function view() {
     ? `<div class="card notice"><h3>تنبيهات تحتاج متابعتك</h3><ul class="bullets">${alerts.map((a) => `<li class="small">${a}</li>`).join('')}</ul></div>`
     : '';
   const heads = ['الرمز', 'الاسم', 'المحافظة', 'الحالة', 'الخطة', 'ينتهي', 'طلاب', 'مدرّسون', 'مسؤولون', ''];
-  return `${pendingCard}${alertsCard}${statsGrids(rows, pending, revenue)}
+  return `${await mfaAdvice()}${pendingCard}${alertsCard}${statsGrids(rows, pending, revenue)}${insightsCard(rows, pays || [])}
     <div class="card"><h3>المؤسسات</h3>${table(heads, rows.map(institutionRow))}
     <p class="small muted">تعرض اللوحة أعداداً إجمالية فقط. بيانات الأشخاص تبقى لدى كل مؤسسة.</p></div>`;
 }
 
-export const bind = () => onData('open', (code) => navigate('institution', code));
+export function bind() {
+  onData('open', (code) => navigate('institution', code));
+  onData('go', (v) => navigate(v));
+}

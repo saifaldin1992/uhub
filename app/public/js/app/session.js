@@ -1,5 +1,5 @@
 // Who is signed in, and which screen they land on.
-import { signOut, myRestriction, myAccountStatus } from '../data/auth.js';
+import { signOut, myRestriction, myAccountStatus, assurance } from '../data/auth.js';
 import { loadProfile } from '../data/people.js';
 import { $, main } from '../core/dom.js';
 import { state, isOwner } from '../core/state.js';
@@ -9,6 +9,7 @@ import { render } from './router.js';
 import { renderLogin } from '../features/auth/login.js';
 import { renderForcedPassword } from '../features/auth/forced-password.js';
 import { renderBlocked } from '../features/auth/blocked.js';
+import { renderMfaChallenge } from '../features/auth/mfa-challenge.js';
 
 function renderUnlinked() {
   setShell(false);
@@ -20,6 +21,7 @@ function renderUnlinked() {
 
 export async function loadMe() {
   main.innerHTML = LOADING;
+  if ((await assurance()).needed) return renderMfaChallenge();   // two-step verification code still to enter
   const restriction = await myRestriction();
   if (restriction?.level === 'blocked') return renderBlocked(restriction);
 

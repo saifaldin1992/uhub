@@ -12,7 +12,7 @@ const OWNER_MENU = [
   { id: 'settings', label: 'الإعدادات', icon: 'gear', tone: 'gray', children: [['settings', 'إعدادات المنصة']] },
 ];
 // screens opened from inside another screen (not listed in the menu); `group` keeps its menu section highlighted
-const OWNER_HIDDEN = [{ view: 'institution', label: 'تفاصيل المؤسسة', group: 'inst' }];
+const OWNER_HIDDEN = [{ view: 'institution', label: 'تفاصيل المؤسسة', group: 'inst' }, { view: 'invoice', label: 'إيصال دفع', group: 'billing' }];
 const HOME = { view: 'home', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const STUDENT_HOME = { view: 'mydash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 const STUDY = { id: 'study', label: 'الدراسة', icon: 'book', tone: 'green',
@@ -55,7 +55,7 @@ const ADMIN_HIDDEN = [
   { view: 'faculty', label: 'الكلية', group: 'academic' },
 ];
 const ACCOUNT = { id: 'account', label: 'الحساب', icon: 'person', tone: 'gray',
-  children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور']] };
+  children: [['profile', 'الملف الشخصي'], ['password', 'كلمة المرور'], ['mfa', 'التحقق بخطوتين']] };
 
 const office = () => registrarOf().length > 0 && !adminOf().length;
 

@@ -3,7 +3,7 @@ import { recordPayment, voidPayment } from '../../data/billing.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { PAYMENT_METHODS } from '../../core/labels.js';
 import { table, errText, options, today } from '../../core/ui.js';
-import { render } from '../../app/router.js';
+import { render, navigate } from '../../app/router.js';
 
 export const money = (n) => `${Number(n || 0).toLocaleString('en-US')} د.ع`;
 
@@ -36,6 +36,8 @@ export function bindPaymentForm() {
   };
 }
 
+const invoiceBtn = (id) => `<br><button class="ghost mt-1" data-invoice="${id}">الفاتورة</button>`;
+
 function paymentRow(p, names, withInstitution) {
   const voided = Boolean(p.voided_at);
   const state = voided
@@ -44,7 +46,7 @@ function paymentRow(p, names, withInstitution) {
   const inst = withInstitution ? `<td><span class="id">${esc(p.institution_code)}</span><br>${esc(names.get(p.institution_code))}</td>` : '';
   return `<tr>${inst}<td class="id small">${esc(p.paid_on)}</td><td class="${voided ? 'muted' : ''}">${money(p.amount_iqd)}</td>
     <td class="small">${PAYMENT_METHODS[p.method] || esc(p.method)}<br><span class="id muted">${esc(p.reference || '')}</span></td>
-    <td class="small">${esc(p.notes || '')}</td><td>${state}</td></tr>`;
+    <td class="small">${esc(p.notes || '')}</td><td>${state}${voided ? '' : invoiceBtn(p.id)}</td></tr>`;
 }
 
 export function paymentsTable(rows, names = new Map(), withInstitution = false) {
@@ -53,6 +55,7 @@ export function paymentsTable(rows, names = new Map(), withInstitution = false) 
 }
 
 export function bindVoid(msgId) {
+  onData('invoice', (id) => navigate('invoice', id));
   onData('void', async (id) => {
     const { error } = await voidPayment(id, field('voidreason', id).value);
     if (error) $(msgId).innerHTML = errText(error); else render();

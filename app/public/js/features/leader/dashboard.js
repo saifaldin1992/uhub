@@ -6,7 +6,17 @@ import { errText, printButton } from '../../core/ui.js';
 import { pct, rating } from '../../core/academic.js';
 import { navigate, render } from '../../app/router.js';
 import { stat } from '../student/parts.js';
+import { barChart } from '../../core/chart.js';
 import { scope, scopeHeader, atRisk } from './parts.js';
+
+/** How many students fall in each grading band (by their average). */
+function distribution(students) {
+  const bands = [['امتياز', 90, 'green'], ['جيد جداً', 80, 'green'], ['جيد', 70, 'blue'], ['متوسط', 60, 'blue'], ['مقبول', 50, 'orange'], ['راسب', 0, 'red']];
+  const graded = students.filter((s) => s.avg_score !== null);
+  const counts = bands.map(([label, min, tone], i) => ({ label, tone, value: graded.filter((s) => Number(s.avg_score) >= min
+    && (i === 0 || Number(s.avg_score) < bands[i - 1][1])).length }));
+  return `<div class="card"><h3>توزيع الطلاب حسب المعدل</h3>${barChart(counts)}</div>`;
+}
 
 function attention(courses, students) {
   const items = [];
@@ -36,7 +46,7 @@ export async function view() {
       ${stat((courses || []).length, 'المقررات', '', 'leadcourses')}
       ${stat(avg === null ? '—' : pct(avg), avg === null ? 'المعدل العام' : `المعدل العام · ${rating(avg)}`)}
       ${stat((students || []).filter(atRisk).length, 'طلاب يحتاجون متابعة', (students || []).some(atRisk) ? 'warn' : 'ok', 'leadstudents')}</div>
-    ${attention(courses || [], students || [])}<div class="center">${printButton('طباعة تقرير الكلية')}</div>`;
+    ${distribution(students || [])}${attention(courses || [], students || [])}<div class="center">${printButton('طباعة تقرير الكلية')}</div>`;
 }
 
 export function bind() {

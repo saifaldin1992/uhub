@@ -39,3 +39,6 @@ if (!isConfigured()) {
   if (await hasSession()) await loadMe();
   else renderLogin();
 }
+
+// installable app: register the service worker (ignored where the browser does not support it)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

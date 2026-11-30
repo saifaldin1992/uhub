@@ -109,3 +109,16 @@ td .id, td.id { white-space: nowrap; }
   main { margin: 0 !important; max-width: none; padding: 0; }
   .card { box-shadow: none; border: 0.5px solid var(--sep); break-inside: avoid; }
 }
+
+/* bar charts (core/chart.js) */
+.chart { display: block; overflow: visible; }
+.chart .bar { transition: opacity 0.2s; }
+.chart .bar-value { font-size: 12px; font-weight: 600; fill: var(--label); }
+.chart .bar-label { font-size: 11px; fill: var(--label-2); }
+.tone-fill-blue { fill: var(--tint); }
+.tone-fill-green { fill: var(--green); }
+.tone-fill-orange { fill: var(--orange); }
+.tone-fill-red { fill: var(--red); }
+
+/* two-step verification QR code */
+.qr { display: block; width: 200px; height: 200px; margin: 8px 0; background: var(--card); border-radius: var(--radius-sm); }

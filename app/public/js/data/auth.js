@@ -27,3 +27,24 @@ export async function myAccountStatus() {
   const { data, error } = await rpc('my_account_status');
   return error || !data?.length ? null : data[0];
 }
+
+/* two-step verification (TOTP: an authenticator app such as Google Authenticator or Microsoft Authenticator) */
+export async function assurance() {
+  const { data } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  return { needed: data?.nextLevel === 'aal2' && data?.currentLevel !== 'aal2', strong: data?.currentLevel === 'aal2' };
+}
+export async function mfaFactors() {
+  const { data } = await db.auth.mfa.listFactors();
+  return data?.all || [];
+}
+export const mfaEnroll = () => db.auth.mfa.enroll({ factorType: 'totp', friendlyName: `app-${Date.now()}` });
+/** Verify a code. If the network address changed between challenge and verify (mobile networks), retry with a new challenge. */
+export async function mfaVerify(factorId, code) {
+  let result;
+  for (let i = 0; i < 5; i++) {
+    result = await db.auth.mfa.challengeAndVerify({ factorId, code });
+    if (result.error?.code !== 'mfa_ip_address_mismatch') break;
+  }
+  return result;
+}
+export const mfaRemove = (factorId) => db.auth.mfa.unenroll({ factorId });
