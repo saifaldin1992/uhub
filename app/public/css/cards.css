@@ -14,3 +14,7 @@ a.button { display: inline-flex; align-items: center; min-height: 36px; padding:
   .inst-card { box-shadow: none; border: 1px solid var(--sep); break-inside: avoid; }
   .inst-card-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* the person's photo in the identity card (passport proportion 3:4) */
+.id-photo { width: 96px; height: 128px; object-fit: cover; border-radius: var(--radius-sm); border: 0.5px solid var(--sep); flex: none; }
+.id-photo.empty { display: flex; align-items: center; justify-content: center; color: var(--label-2); background: var(--fill); font-size: 13px; }

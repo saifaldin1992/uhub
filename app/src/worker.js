@@ -9,7 +9,7 @@ const SECURITY_HEADERS = (env) => ({
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    "img-src 'self' data: blob: https:",
     `connect-src 'self' ${env.SUPABASE_URL} ${env.SUPABASE_URL.replace('https://', 'wss://')}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",

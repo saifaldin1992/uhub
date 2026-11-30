@@ -9,6 +9,7 @@ import { state, officeInst } from '../../core/state.js';
 import { errText } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import { employeeCard } from './employee-parts.js';
+import { identityCard, bindIdentity } from './identity-card.js';
 
 const fields = (id) => ({ number: $(`dn-${id}`)?.value.trim(), date: $(`dd-${id}`)?.value, note: $(`dt-${id}`)?.value.trim() });
 const report = (id) => ({ error }) => (error ? ($(`emMsg-${id}`).innerHTML = errText(error)) : render());
@@ -24,12 +25,13 @@ export async function view() {
     .map((u) => [u.code, `${u.code} — ${u.name_ar}`])) };
   return `<div class="card"><h3>${esc(data.person.full_name)}</h3><p class="small muted">الملف الوظيفي: كل سجلات الشخص من الفئات 2 و3 و4.</p>
       <button class="ghost" id="emBack">إدارة الأرقام</button></div>
-    ${data.records.length ? data.records.map((r) => employeeCard(r, map, why, unitOpts)).join('')
+    ${await identityCard(state.param)}${data.records.length ? data.records.map((r) => employeeCard(r, map, why, unitOpts)).join('')
       : '<div class="card"><p class="muted">لا توجد سجلات وظيفية لهذا الشخص.</p></div>'}`;
 }
 
 export function bind() {
   $('emBack').onclick = () => navigate('recnumbers');
+  bindIdentity();
   onData('schange', async (id) => report(id)(await staffChange(id, {
     unit: $(`cu-${id}`).value, job_title: $(`cj-${id}`).value.trim(), rank: $(`cr-${id}`).value,
     position: $(`cp-${id}`).value.trim(), contract: $(`cc-${id}`).value }, fields(id))));
