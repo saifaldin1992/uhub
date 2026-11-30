@@ -43,7 +43,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
 
   { const { ctx, page, errs } = await session('student');
     check('student signs in', (await text(page)).includes('أحمد علي'));
-    await tab(page, 'العلامات'); check('student sees a published grade', (await page.$$('main table tr')).length >= 2);
+    await tab(page, 'النتائج والسجل الأكاديمي'); check('student sees a published grade', (await page.$$('main table tr')).length >= 2);
     await tab(page, 'الجدول'); check('student sees 2 class meetings', (await page.$$('main table tr')).length === 3);
     await tab(page, 'الامتحانات'); check('student sees exam', (await text(page)).includes('2026-12-10'));
     const tabs = await nav.menuText(page);
@@ -105,7 +105,7 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
     await ctx.close(); }
 
   { const { ctx, page } = await session('student');
-    await tab(page, 'العلامات'); check(`student restored and sees the teacher's new grade ${NEW_SCORE}`, (await text(page)).includes(NEW_SCORE));
+    await tab(page, 'النتائج والسجل الأكاديمي'); check(`student restored and sees the teacher's new grade ${NEW_SCORE}`, (await text(page)).includes(NEW_SCORE));
     await ctx.close(); }
 
   await browser.close();

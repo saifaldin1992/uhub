@@ -72,7 +72,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('the bell tells the student about the new grade and the assignment due soon', bell.includes('نُشرت علامتك') && bell.includes(`واجب قريب: واجب ${RUN}`));
     await page.screenshot({ path: OUT + '/student-bell.png' });
     await page.click('#bellBtn');
-    await nav.go(page, 'العلامات وكشف الدرجات');
+    await nav.go(page, 'النتائج والسجل الأكاديمي');
     check('the transcript can be printed', !!(await page.$('[data-print]')));
     check('tables turn into labelled cards on a phone', await page.$$eval('table.stack td[data-label]', (tds) => tds.length > 0));
     await page.screenshot({ path: OUT + '/student-transcript-phone.png', fullPage: true });

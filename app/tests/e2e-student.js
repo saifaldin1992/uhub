@@ -36,11 +36,11 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check(`${mode}: registered courses show teacher, timetable and attendance`,
       courses.includes('هياكل البيانات') && courses.includes('د. سامر') && courses.includes('المحاضرات') && courses.includes('غياب من'));
 
-    await nav.go(page, 'العلامات وكشف الدرجات');
+    await nav.go(page, 'النتائج والسجل الأكاديمي');
     const grades = await text(page);
     check(`${mode}: transcript shows the study system, the average and rating`, grades.includes('كشف الدرجات') && grades.includes('النظام الدراسي') && grades.includes('المعدل'));
 
-    await nav.go(page, 'الحضور والغياب');
+    await nav.go(page, 'الغيابات');
     check(`${mode}: attendance shows the per-course summary and the record`,
       (await text(page)).includes('ملخص الحضور') && (await text(page)).includes('سجل الحضور'));
 

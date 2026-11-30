@@ -30,6 +30,10 @@ export const myAdvisor = async () => {
   return { data: data?.[0] || null, error };
 };
 export const myAdvisees = () => rpc('my_advisees');
+export const advisorOf = async (studentId) => {
+  const { data, error } = await db.from('student_advisors').select('advisor_id').eq('student_id', studentId).maybeSingle();
+  return { data: data?.advisor_id || null, error };
+};
 export const setAdvisor = (studentId, advisorId) => rpc('set_student_advisor', { p_student: studentId, p_advisor: advisorId || null });
 
 /* tuition (private institutions) */

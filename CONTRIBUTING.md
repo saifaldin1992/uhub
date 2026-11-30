@@ -50,6 +50,7 @@ npm run test:systems -- <accounts.json> <screens-dir>   # الأنظمة الد�
 npm run test:tools -- <accounts.json> <screens-dir>     # الاستيراد، التسجيل الجماعي، تصحيح الحضور
 npm run test:experience -- <accounts.json> <screens-dir> # التقويم، الواجبات، إعلانات المقرر، الإشعارات، الطباعة والموبايل
 npm run test:platform -- <accounts.json> <screens-dir>   # فاتورة المالك، الرسوم البيانية، التحقق بخطوتين، تثبيت التطبيق
+npm run test:services -- <accounts.json> <screens-dir>   # خدمات الطالب: الطلبات والوثائق، الانضباط، براءة الذمة، الإرشاد، الأقساط
 npm run test:owner-ops -- <accounts.json> <screens-dir> # عمليات المالك: المؤسسة، المسؤولون، المدفوعات، الإعدادات
 ```
 الفحص نفسه يعمل تلقائياً على كل Pull Request وفي كل نشر، ويمنع النشر عند المخالفة.

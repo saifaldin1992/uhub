@@ -83,7 +83,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('study plan analysis loads', plan.includes('تحليل الخطة') || plan.includes('لم تُدخل'));
     await nav.go(page, 'المعدل المتوقع');
     if (await page.$('#expCalc')) { await page.fill('[data-expect]', '85'); await page.click('#expCalc'); }
-    check('expected average calculator works', (await text(page)).includes('المعدل') );
+    const exp = await text(page);
+    check('expected average calculator works', exp.includes('المعدل التراكمي المتوقع') || exp.includes('لا توجد مقررات حالية'), exp.slice(0, 120));
     await nav.go(page, 'الواجبات الدراسية');
     check('assignments page loads', (await text(page)).includes('الواجبات القادمة'));
     await nav.go(page, 'المظهر');

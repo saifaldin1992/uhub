@@ -1,6 +1,6 @@
 // Office side of one student's file: academic advisor, records (discipline, custody, academic actions, advisor notes)
 // and — for private institutions — tuition instalments and payments. Used by the student page.
-import { records, addRecord, setRecordOpen, deleteRecord, setAdvisor, fees, addFee, deleteFee } from '../../data/services.js';
+import { records, addRecord, setRecordOpen, deleteRecord, setAdvisor, advisorOf, fees, addFee, deleteFee } from '../../data/services.js';
 import { teachers } from '../../data/members.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { RECORD_CATEGORIES, FEE_KINDS } from '../../core/labels.js';
@@ -10,10 +10,10 @@ import { money, feeTotals } from '../../core/money.js';
 
 const OPEN_WORD = { discipline: ['نافذة', 'منتهية'], custody: ['غير مُسلَّمة', 'مُسلَّمة'] };
 
-function advisorCard(s, list) {
+function advisorCard(current, list) {
   const names = { '': '— بدون مرشد —', ...Object.fromEntries(list.map((t) => [t.person_id, t.person?.full_name || '—'])) };
   return `<div class="card"><h3>المرشد الأكاديمي</h3><div class="row">
-    <select id="advSel">${options(names, s.advisor_id || '')}</select><button id="advSave">حفظ</button></div></div>`;
+    <select id="advSel">${options(names, current || '')}</select><button id="advSave">حفظ</button></div></div>`;
 }
 
 function recordRow(r) {
@@ -54,9 +54,9 @@ function feesCard(rows) {
 /** HTML of the cards for student `s` (a students row) of institution `inst` ({ code, ownership }). */
 export async function fileCards(s, inst) {
   const priv = inst?.ownership === 'private';
-  const [{ data: tch }, { data: recs }, { data: feeRows }] = await Promise.all([
-    teachers(inst.code), records(s.person_id), priv ? fees(s.person_id) : { data: [] }]);
-  return `${advisorCard(s, tch || [])}${recordsCard(recs || [])}${priv ? feesCard(feeRows || []) : ''}`;
+  const [{ data: tch }, { data: recs }, { data: feeRows }, { data: adv }] = await Promise.all([
+    teachers(inst.code), records(s.person_id), priv ? fees(s.person_id) : { data: [] }, advisorOf(s.person_id)]);
+  return `${advisorCard(adv, tch || [])}${recordsCard(recs || [])}${priv ? feesCard(feeRows || []) : ''}`;
 }
 
 export function bindFile(s, inst) {

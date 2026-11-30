@@ -54,7 +54,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
   { const { ctx, page } = await login(STUDENT, PW.student);
     check('credit system: the student home shows a GPA out of 4', (await text(page)).includes('المعدل من 4'));
-    await nav.go(page, 'العلامات وكشف الدرجات');
+    await nav.go(page, 'النتائج والسجل الأكاديمي');
     const t = await text(page);
     check('credit system: the transcript shows GPA and earned credits', t.includes('من 4') && t.includes('الوحدات المنجزة') && t.includes('مقررات (ساعات معتمدة)'));
     await ctx.close(); }
