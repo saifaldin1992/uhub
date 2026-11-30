@@ -41,6 +41,7 @@ export function bind() {
   $('reqSend').onclick = async () => {
     $('reqSend').disabled = true;
     const { error } = await submitRequest($('reqKind').value, $('reqDetails').value);
+    if (!$('reqSend')) return;   // the person already left this page
     $('reqSend').disabled = false;
     if (error) $('reqMsg').innerHTML = errText(error); else render();
   };

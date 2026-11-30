@@ -65,7 +65,9 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('home shows the e-services tiles', (await text(page)).includes('الخدمات الإلكترونية'));
     await nav.go(page, 'الطلبات والوثائق');
     await page.selectOption('#reqKind', 'continuation'); await page.fill('#reqDetails', `لدائرة التقاعد ${RUN}`);
-    await page.click('#reqSend'); await settle(page);
+    await Promise.all([page.waitForResponse((x) => x.url().includes('/rpc/submit_student_request'), { timeout: 30000 }),
+      page.click('#reqSend')]);
+    await settle(page); await settle(page);
     reqOk = (await text(page)).includes(`لدائرة التقاعد ${RUN}`);
     check('student submits a request for «تأييد استمرارية بالدوام»', reqOk);
     await nav.go(page, 'الانضباط');
