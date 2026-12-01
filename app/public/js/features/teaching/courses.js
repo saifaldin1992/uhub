@@ -16,7 +16,7 @@ function courseCard(c, o) {
       <button data-opentcourse="${c.id}">فتح المقرر</button></div>
     <div class="grid form">
       <div><span class="small muted">الطلاب</span><br><b>${enr.length}</b></div>
-      <div><span class="small muted">العلامات المنشورة</span><br><b>${published} / ${enr.length}</b></div>
+      <div><span class="small muted">العلامات المنشورة</span><br><b dir="ltr">${published} / ${enr.length}</b></div>
       <div><span class="small muted">المحاضرات</span><br>${times || '—'}</div>
       <div><span class="small muted">الامتحان القادم</span><br>${exam ? `${esc(exam.exam_date)} (${whenText(exam.exam_date)})` : '—'}</div>
     </div></div>`;

@@ -4,7 +4,7 @@ import { stats, multiRecordPersons } from '../../data/reports.js';
 import { recordReasons } from '../../data/people.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { state, officeInst, adminOf, auditorOf } from '../../core/state.js';
-import { errText, printButton } from '../../core/ui.js';
+import { errText, printButton, fmtDate } from '../../core/ui.js';
 import { downloadCsv } from '../../core/csv.js';
 import { downloadXlsx } from '../../core/xlsx.js';
 import { render } from '../../app/router.js';
@@ -29,7 +29,7 @@ export async function view() {
       <div class="no-print"><label>السنة الدراسية <select id="repYear">${years.map((v) => `<option value="${v}"
         ${v === y ? 'selected' : ''}>${yearLabel(v)}</option>`).join('')}</select></label>
         ${printButton('طباعة / PDF')} <button class="ghost" id="repAllXlsx">تنزيل الكل Excel</button></div>
-      <p class="small muted print-only">السنة الدراسية ${yearLabel(y)} · ${esc(new Date().toLocaleDateString('ar-IQ'))}</p></div>
+      <p class="small muted print-only">السنة الدراسية ${yearLabel(y)} · ${esc(fmtDate(new Date()))}</p></div>
     ${kpis(data)}${shown.map(sectionCard).join('')}`;
 }
 

@@ -6,15 +6,16 @@ import { recordsCard } from './records.js';
 import { CAP_NAMES } from '../../core/labels.js';
 import { state } from '../../core/state.js';
 import { table, errText } from '../../core/ui.js';
+import { faculties } from '../../data/structure.js';
 
-function rows() {
+function rows(facultyName) {
   const { person: p, student: s, teacher: t } = state.me;
   return [
     uniNo(p.uid) && [String(p.uid).trim().length === 18 ? 'رقم السجل (للدخول)' : 'الرقم الجامعي (للدخول)', `<span class="id">${uniNo(p.uid)}</span>`],
     ['الرقم الوطني الموحد', `<span class="id">${fmtNational(p.uid)}</span>`],
     state.me.institution && ['المؤسسة', `${esc(state.me.institution.name)} · <span class="id">${esc(state.me.institution.number || '')}</span>`],
     ['الاسم', esc(p.full_name)],
-    s && ['الكلية / المرحلة', esc(s.faculty_code)],
+    s && ['الكلية / المرحلة', `${esc(facultyName || s.faculty_code)} · المرحلة ${esc(s.level ?? '—')}`],
     s && ['سنة التسجيل', esc(s.enrollment_year)],
     t && ['الصلاحيات', (t.permissions || []).map((c) => CAP_NAMES[c] || esc(c)).join('، ')],
   ].filter(Boolean);
@@ -22,7 +23,9 @@ function rows() {
 
 export async function view() {
   const p = state.me.person;
-  return `<div class="card"><h3>الملف الشخصي</h3>${table(['', ''], rows().map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`))}</div>
+  const s = state.me.student;
+  const fac = s ? ((await faculties(s.institution_code)).data || []).find((f) => f.code === s.faculty_code) : null;
+  return `<div class="card"><h3>الملف الشخصي</h3>${table(['', ''], rows(fac?.name).map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`))}</div>
     ${await recordsCard(state.me.person.id)}
     <div class="card"><h3>بيانات التواصل</h3>
       <label for="em">البريد الإلكتروني</label><input id="em" value="${esc(p.email)}">

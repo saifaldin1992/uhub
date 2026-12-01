@@ -15,7 +15,7 @@ export async function view() {
   const rows = r.courses.map((c) => `<tr><td><b>${esc(c.name)}</b> <span class="small muted id">${esc(c.code)}</span></td>
     <td class="id">${esc(c.semester)}</td><td>${c.score === null ? '—' : `${esc(c.score)} · ${rating(c.score)}`}
       ${c.score !== null && !c.published ? '<br><span class="small muted">غير منشورة</span>' : ''}</td>
-    <td>${c.sessions ? `${esc(c.absent)} / ${esc(c.sessions)}` : '—'}</td></tr>`);
+    <td>${c.sessions ? `<span dir="ltr">${esc(c.absent)} / ${esc(c.sessions)}</span>` : '—'}</td></tr>`);
   document.getElementById('pageTitle').textContent = r.full_name;
   return `<div class="card"><div class="row"><div><h3>${esc(r.full_name)}</h3>
       <span class="small muted"><span class="id">${fmtId(r.uid)}</span> · المرحلة ${esc(r.level)} · ${STUDENT_STATUS[r.status] || esc(r.status)}

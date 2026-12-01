@@ -26,7 +26,7 @@ export async function view() {
   const version = Number(sync?.version || 0);
   const rows = (list || []).map((d) => `<tr><td><b>${esc(d.name)}</b><br><span class="small muted">${esc(d.vendor || '')} · ${esc(d.adapter)}</span></td>
     <td>${DEVICE_KINDS[d.kind]}</td><td class="small">${d.last_seen ? esc(fmtDateTime(d.last_seen)) : '—'}</td>
-    <td class="id small">${esc(d.acked_version)} / ${esc(version)}</td><td>${state(d, version)}</td>
+    <td class="id small" dir="ltr">${esc(d.acked_version)} / ${esc(version)}</td><td>${state(d, version)}</td>
     <td>${admin ? `<button class="ghost" data-devact="${d.id}" data-on="${d.active ? 0 : 1}">${d.active ? 'تعطيل' : 'تفعيل'}</button>` : ''}</td></tr>`);
   const token = shownToken ? `<div class="card notice"><h3>رمز الجهاز «${esc(shownToken.name)}»</h3>
       <p>انسخه الآن وضعه في إعدادات الجهاز أو بوابة المزوّد. <b>لن يظهر مرة أخرى</b>؛ إن ضاع، سجّل الجهاز من جديد وعطّل القديم.</p>

@@ -106,7 +106,8 @@ export function menuFor() {
   if (!adminOf().length && hrOf().length) m.push(HR);
   if (!adminOf().length && auditorOf().length) m.push(AUDIT);
   if (adminOf().length || cardsOf().length) m.push(cardsGroup(adminOf().length > 0), ACCESS);
-  m.push(ACCOUNT);
+  // «بطاقتي» only for someone who belongs to an institution (the platform owner has no card)
+  m.push(me.person?.institution_code ? ACCOUNT : { ...ACCOUNT, children: ACCOUNT.children.filter(([v]) => v !== 'mycard') });
   return m;
 }
 

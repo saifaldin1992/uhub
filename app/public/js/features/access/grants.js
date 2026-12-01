@@ -17,7 +17,7 @@ export async function view() {
   const [{ data: zs }, { data: gs, error }] = await Promise.all([zones(code), grants(code)]);
   if (error) return errText(error);
   const zone = Object.fromEntries((zs || []).map((z) => [z.id, z]));
-  const zoneOpts = Object.fromEntries((zs || []).map((z) => [z.id, `${z.name_ar} (${ZONE_KINDS[z.kind]})`]));
+  const zoneOpts = Object.fromEntries((zs || []).filter((z) => z.active).map((z) => [z.id, `${z.name_ar} (${ZONE_KINDS[z.kind]})`]));
   const who = { '': found.length ? '— اختر —' : '— ابحث أولاً —',
     ...Object.fromEntries(found.map((p) => [p.person_id, `${p.full_name} · ${p.record_number}`])) };
   const rows = (gs || []).map((g) => grantRow(g, zone[g.zone_id]?.name_ar || ''));

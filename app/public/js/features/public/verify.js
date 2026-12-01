@@ -4,6 +4,7 @@ import { verifyCard } from '../../data/verify.js';
 import { esc, main } from '../../core/dom.js';
 import { setShell } from '../../shell/drawer.js';
 import { pageTitle } from '../../core/brand.js';
+import { fmtDateTime } from '../../core/ui.js';
 
 const ROLE = { 1: 'طالب · Student', 2: 'هيئة تدريسية · Faculty', 3: 'موظف · Staff', 4: 'محاضر · Lecturer' };
 const WHY = { expired_code: 'انتهت صلاحية الرمز المعروض (يتجدد كل دقيقة). اطلب من صاحب البطاقة تحديث الشاشة.',
@@ -14,7 +15,7 @@ export async function renderVerify(token) {
   document.title = pageTitle('التحقق من البطاقة');
   main.innerHTML = '<div class="card narrow center"><p class="muted">جارٍ التحقق…</p></div>';
   const { data } = await verifyCard(token);
-  const at = new Date().toLocaleString('ar-IQ');
+  const at = fmtDateTime(new Date());
   if (!data?.valid) {
     main.innerHTML = `<div class="card narrow center verify bad-box"><div class="verify-mark">✗</div><h2>بطاقة غير صالحة</h2>
       <p dir="ltr">Invalid card</p><p class="small muted">${esc(WHY[data?.reason] || 'لم يُتحقق من هذا الرمز.')}</p>

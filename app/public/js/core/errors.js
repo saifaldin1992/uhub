@@ -43,6 +43,7 @@ const KNOWN = [
   [/the range is at most one year/, 'المدة لا تزيد على سنة.'],
   [/switch off the points and zones inside it first/, 'عطّل أولاً نقاط الوصول والمناطق التي داخلها.'],
   [/switch on the zone that contains it first/, 'فعّل أولاً المنطقة التي تحتويها.'],
+  [/the course has student records/, 'للمقرر سجلات طلاب (تسجيل أو حضور أو علامات)، فلا يُحذف.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

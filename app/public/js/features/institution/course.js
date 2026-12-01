@@ -43,7 +43,7 @@ function bindInfo(id) {
       department_id: $('ciDept').value || null, stage: Number($('ciStage').value) || null }));
   $('ciDelete').onclick = async (e) => {
     const btn = e.currentTarget;
-    if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد حذف المقرر وكل بياناته'; btn.className = 'danger'; return; }
+    if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد حذف المقرر (فقط إن لم تكن له سجلات طلاب)'; btn.className = 'danger'; return; }
     const { error } = await st.deleteCourse(id);
     if (error) report({ error }); else navigate('instcourses');
   };

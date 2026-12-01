@@ -31,8 +31,11 @@ export const PAGE_SIZE = 100;
 export const moreButton = (shown, total) => (total > shown
   ? `<div class="center mt-2"><button class="ghost" id="showMore">عرض المزيد (${total - shown} متبقٍ)</button></div>` : '');
 
-export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('ar-IQ') : '—');
-export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('ar-IQ') : '—');
+// one date style everywhere (as in the timetables): 2026-12-01 and 2026-12-01 14:05, local time, no seconds
+const two = (n) => String(n).padStart(2, '0');
+const ymd = (t) => `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
+export const fmtDate = (d) => (d ? ymd(new Date(String(d).length === 10 ? `${d}T00:00` : d)) : '—');
+export const fmtDateTime = (d) => (d ? `${ymd(new Date(d))} ${two(new Date(d).getHours())}:${two(new Date(d).getMinutes())}` : '—');
 export const today = () => new Date().toISOString().slice(0, 10);
 
 /** Whole days from today until the given date (negative when it has passed). */

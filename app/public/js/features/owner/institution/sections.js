@@ -1,7 +1,7 @@
 // HTML sections of the institution details screen (platform owner). Pure functions: data in, HTML out.
 import { esc } from '../../../core/dom.js';
 import { fmtId } from '../../../core/ids.js';
-import { GOV_NAMES, TYPE_NAMES, STATUS_NAMES, SUB_STATUS, AUDIT_ACTIONS } from '../../../core/labels.js';
+import { GOV_NAMES, TYPE_NAMES, STATUS_NAMES, SUB_STATUS, actionName } from '../../../core/labels.js';
 import { table, options, statusPill, fmtDate, fmtDateTime, today } from '../../../core/ui.js';
 import { money, totalPaid } from '../payment-parts.js';
 
@@ -84,6 +84,6 @@ function historyDetails(d) {
 
 export function history(rows) {
   return `<div class="card"><h3>سجل المؤسسة</h3>${table(['الوقت', 'الحدث', 'التفاصيل'], rows.map((a) => `<tr>
-    <td class="id small">${esc(fmtDateTime(a.at))}</td><td>${esc(AUDIT_ACTIONS[a.action] || a.action)}</td>
+    <td class="id small">${esc(fmtDateTime(a.at))}</td><td>${esc(actionName(a.action))}</td>
     <td class="small">${esc(historyDetails(a.details))}</td></tr>`))}</div>`;
 }

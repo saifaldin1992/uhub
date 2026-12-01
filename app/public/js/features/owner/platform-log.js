@@ -1,7 +1,7 @@
 // Platform owner: platform-level audit events (no per-person events are visible to the owner).
 import { auditLog } from '../../data/platform.js';
 import { esc } from '../../core/dom.js';
-import { AUDIT_ACTIONS, STATUS_NAMES } from '../../core/labels.js';
+import { actionName, STATUS_NAMES } from '../../core/labels.js';
 import { table, errText, fmtDateTime } from '../../core/ui.js';
 
 function details(d) {
@@ -10,7 +10,7 @@ function details(d) {
 }
 
 const eventRow = (a) => `<tr><td class="id small">${esc(fmtDateTime(a.at))}</td>
-  <td>${esc(AUDIT_ACTIONS[a.action] || a.action)}</td><td class="id">${esc(a.target)}</td>
+  <td>${esc(actionName(a.action))}</td><td class="id">${esc(a.target)}</td>
   <td class="small">${esc(details(a.details))}</td></tr>`;
 
 export async function view() {

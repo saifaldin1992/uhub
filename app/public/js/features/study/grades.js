@@ -28,7 +28,7 @@ function averageTiles(rows, latest, system) {
     <div class="small muted">${hint}</div></div>`;
   return `<div class="grid">${tile(value(rows), credit ? 'المعدل التراكمي' : 'المعدل العام', band(rows))}
     ${tile(value(last), `معدل آخر ${termWord(system) === 'الفصل' ? 'فصل' : 'سنة'}`, band(last))}
-    ${tile(earnedCredits(rows), 'الوحدات المنجزة', `من ${rows.reduce((a, r) => a + (Number(r.credits) || 0), 0)} وحدة مسجلة`)}</div>`;
+    ${tile(earnedCredits(rows), 'الوحدات المنجزة', `من أصل ${rows.reduce((a, r) => a + (Number(r.credits) || 0), 0)} وحدات مسجلة`)}</div>`;
 }
 
 function termCard(label, rows, system) {

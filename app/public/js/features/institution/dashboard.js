@@ -12,7 +12,7 @@ import { mfaAdvice } from '../account/mfa.js';
 
 const stat = (n, l, go = '') => `<div class="card stat" ${go ? `data-go="${go}" role="button" tabindex="0"` : ''}>
   <div class="n">${n}</div><div class="l">${l}</div></div>`;
-const usage = (n, max) => `${esc(n)}${max ? ` / ${esc(max)}` : ''}`;
+const usage = (n, max) => (max ? `<span dir="ltr">${esc(n)}<span class="small muted"> / ${esc(max)}</span></span>` : esc(n));
 
 async function subscriptionCard(code) {
   const { data: sub } = await subscriptionOf(code);

@@ -16,7 +16,7 @@ export async function view() {
   const [{ data: zs }, { data: rs, error }] = await Promise.all([zones(code), rules(code)]);
   if (error) return errText(error);
   const zone = Object.fromEntries((zs || []).map((z) => [z.id, z]));
-  const zoneOpts = Object.fromEntries((zs || []).map((z) => [z.id, `${z.name_ar} (${ZONE_KINDS[z.kind]})`]));
+  const zoneOpts = Object.fromEntries((zs || []).filter((z) => z.active).map((z) => [z.id, `${z.name_ar} (${ZONE_KINDS[z.kind]})`]));
   const groups = Object.entries(RECORD_CATEGORY).map(([cat, label]) => {
     const list = (rs || []).filter((r) => String(r.category) === cat);
     const rows = list.map((r) => `<tr class="${r.active ? '' : 'muted'}"><td>${esc(zone[r.zone_id]?.name_ar || '')}</td>

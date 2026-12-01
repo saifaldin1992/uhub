@@ -6,7 +6,8 @@ import { table, errText } from '../../core/ui.js';
 import { pct } from '../../core/academic.js';
 import { scope, scopeHeader } from './parts.js';
 
-const progress = (done, total) => (Number(total) ? `${esc(done)} / ${esc(total)} <span class="small muted">${pct((100 * done) / total)}</span>` : '—');
+const progress = (done, total) => (Number(total)
+  ? `<span dir="ltr">${esc(done)} / ${esc(total)}</span> <span class="small muted">${pct((100 * done) / total)}</span>` : '—');
 
 const row = (t) => `<tr><td><b>${esc(t.full_name)}</b><br><span class="small muted id">${fmtId(String(t.uid).trim())}</span></td>
   <td>${esc(t.courses)}</td><td>${esc(t.students)}</td><td>${progress(t.graded, t.students)}</td><td>${progress(t.published, t.students)}</td></tr>`;
