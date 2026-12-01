@@ -55,3 +55,6 @@ export const activateInstitution = (code, number, slug) => rpc('owner_activate_i
 export const institutionCardData = (code) => db.from('institutions')
   .select('code,name,type,ownership,gov,status,number,slug,activated_at,study_system,contact_name,contact_phone,contact_email')
   .eq('code', code).maybeSingle();
+
+/** Where an institution runs (decision 10): today every institution is in the shared environment. Owner only. */
+export const institutionEnvironment = (code) => db.from('institution_environments').select('*').eq('institution_code', code).maybeSingle();
