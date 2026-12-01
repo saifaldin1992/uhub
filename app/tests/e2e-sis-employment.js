@@ -77,7 +77,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('T6 the graduate is appointed with a NEW number of the staff category (3)', /^\d{11}3\d{6}$/.test(staffRec.full_number || '')
     && staffRec.full_number !== grad.uid, staffRec.full_number || JSON.stringify(staffRec));
   await page.waitForTimeout(600); await nav.loaded(page);
-  check('the person now has both records: the ended student record and the new staff record',
+  check('the institution still sees both numbers of the person: the ended student record and the new staff record',
     (await page.locator('tr', { hasText: `خريج يُعيَّن ${RUN}` }).count()) === 2);
 
   // ---- the end of service closes the record and its number no longer signs in ----
@@ -96,8 +96,13 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('the number of an ended service no longer signs in', !(await p2.$('#sidebar .nav-item')) && !(await p2.$('#pwForm')));
     await p2.goto(`${BASE}/${SLUG}`); await p2.waitForSelector('#uid');
     await p2.fill('#uid', staffRec.full_number.slice(7)); await p2.fill('#pw', grad.temporary_password); await p2.click('#loginForm button[type=submit]');
+    await p2.waitForSelector('#loginMsg:not(:empty), #pwForm, #sidebar .nav-item', { state: 'attached', timeout: 25000 }).catch(() => {});
+    check('the student password does NOT open the new staff number (decision 11: separate accounts)',
+      !(await p2.$('#pwForm')) && !(await p2.$('#sidebar .nav-item')));
+    await p2.goto(`${BASE}/${SLUG}`); await p2.waitForSelector('#uid');
+    await p2.fill('#uid', staffRec.full_number.slice(7)); await p2.fill('#pw', staffRec.temporary_password || ''); await p2.click('#loginForm button[type=submit]');
     await p2.waitForSelector('#pwForm, #sidebar .nav-item', { state: 'attached', timeout: 25000 }).catch(() => {});
-    check('the graduate signs in with the new staff number (same account)', !!(await p2.$('#pwForm, #sidebar .nav-item')));
+    check('the staff number opens its own new account with its own temporary password', !!(await p2.$('#pwForm')));
     await c2.close(); }
 
   await browser.close();

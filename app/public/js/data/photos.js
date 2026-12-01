@@ -29,3 +29,6 @@ export async function identity(personId) {
     rpc('can_edit_person', { p: personId })]);
   return { data: p ? { ...p, canEdit: canEdit === true } : null, error };
 }
+
+/** The other numbers of the same person in the institution (the internal link, decision 11) — for the institution's offices. */
+export const personLinks = (personId) => rpc('person_links', { p_person: personId });

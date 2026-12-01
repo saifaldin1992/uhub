@@ -81,8 +81,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await rpcClick('/functions/v1/sis-accounts', `[data-readmit="${idA}"]`);
   t = await text();
   const newNumber = /صدر رقم جديد/.test(t);
-  check('T4 the return is a new admission with a NEW number; the old record stays, ended', newNumber
-    && (await page.locator('h3.id').count()) === 2 && t.includes('منتهٍ'));
+  check('T4 the return is a new admission with a NEW number (a separate, linked account); the old record stays, ended', newNumber
+    && t.includes('منتهٍ') && t.includes('أرقام أخرى للشخص نفسه'), t.slice(0, 200));
   await page.screenshot({ path: OUT + '/student-lifecycle.png', fullPage: true });
 
   // ---- student B: dismissal then readmission ----
@@ -93,12 +93,15 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('dismissal offers readmission after dismissal', (await card(recB).first().locator('[data-readmit]').getAttribute('data-reason'))
     === 'READMISSION_AFTER_DISMISSAL');
   await rpcClick('/functions/v1/sis-accounts', `[data-readmit="${idB}"]`);
-  check('T5 after dismissal the student is admitted again in a separate record', (await page.locator('h3.id').count()) === 2);
+  check('T5 after dismissal the student is admitted again in a separate record (linked account)',
+    (await text()).includes('أرقام أخرى للشخص نفسه'));
 
   // ---- the database refuses what the rules forbid ----
   const refused = await page.evaluate(async ({ person }) => {
     const { db } = await import('/js/data/client.js');
-    const { data: recs } = await db.from('person_records').select('id,status').eq('person_id', person).order('issued_at');
+    const { data: me } = await db.from('persons').select('link_group').eq('id', person).single();
+    const { data: ids } = await db.from('persons').select('id').eq('link_group', me.link_group);
+    const { data: recs } = await db.from('person_records').select('id,status').in('person_id', ids.map((x) => x.id)).order('issued_at');
     const ended = recs.find((r) => r.status === 'ended');
     const active = recs.find((r) => r.status === 'active');
     const again = await db.rpc('sis_student_event', { p_record: ended.id, p_event: 'RESUMED' });

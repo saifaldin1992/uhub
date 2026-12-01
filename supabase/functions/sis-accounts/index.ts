@@ -1,6 +1,8 @@
 // uhub: create members by the numbering standard (docs/sis/05). The database function sis_create_member is called
 // WITH THE CALLER'S SESSION, so every permission rule applies (registration office: students; HR: staff). Then, when the
 // person has no login yet, a login is created with a temporary password that is returned once.
+// Every number is its own account (decision 11): a new number for someone already in the institution (person_id) creates a
+// new person linked to the earlier one, with its own login; their current card photo is copied to the new account.
 //   POST { action: "create", institution_code, category: 1|2|3|4, full_name, unit?, department?, stage?, section?,
 //          shift?, degree?, job_title?, rank?, reason?, person_id?, previous_record?, birth_date?, gender?, mother_name?,
 //          channel?, academic_year?, decision_number?, decision_date? }   (the last four record the admission decision)
@@ -31,6 +33,17 @@ function tempPassword() {
 type Row = Record<string, unknown>;
 type Result = { ok: true; data: Row } | { ok: false; error: string };
 
+/** The earlier account's current photo, copied for the new account (the first card of a number is free; decision 12). */
+async function copyPhoto(asCaller: SupabaseClient, admin: SupabaseClient, from: string, to: string) {
+  const { data: ph } = await admin.from("person_photos").select("path").eq("person_id", from).is("replaced_at", null).maybeSingle();
+  if (!ph?.path) return;
+  const target = `${to}/${Date.now().toString(36)}.${String(ph.path).split(".").pop()}`;
+  const { error } = await admin.storage.from("person-photos").copy(ph.path, target);
+  if (error) { console.error("photo copy failed:", error.message); return; }
+  const { error: setErr } = await asCaller.rpc("set_person_photo", { p_person: to, p_path: target });
+  if (setErr) console.error("photo not set:", setErr.message);
+}
+
 async function createOne(asCaller: SupabaseClient, admin: SupabaseClient, inst: string, r: Row): Promise<Result> {
   const { data, error } = await asCaller.rpc("sis_create_member", {
     p_inst: inst, p_category: Number(r.category), p_full_name: String(r.full_name ?? ""), p_unit: String(r.unit ?? "00"),
@@ -56,6 +69,7 @@ async function createOne(asCaller: SupabaseClient, admin: SupabaseClient, inst: 
   });
   if (authErr || !created?.user) return { ok: true, data: { ...out, login_error: "the number was issued; create the login with a password reset" } };
   await admin.from("persons").update({ auth_user_id: created.user.id, must_change_password: true }).eq("id", m.person_id);
+  if (r.person_id) await copyPhoto(asCaller, admin, String(r.person_id), m.person_id);
   return { ok: true, data: { ...out, temporary_password: password } };
 }
 

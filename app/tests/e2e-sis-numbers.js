@@ -1,5 +1,5 @@
 // Phase 4 test (docs/sis/10): numbers issued from the screens by the standard. T1 issue a student number, T11 the check digit
-// stops a typo at sign-in, T13 a second record (readmission) keeps the first and both open the same account, cancelling
+// stops a typo at sign-in, T13 a second record keeps the first and is a SEPARATE account (decision 11), cancelling
 // (admin only), the audit trail, and the human-resources role. Local app + STAGING database.
 // Usage: node tests/e2e-sis-numbers.js <accounts.json> <screenshot-dir>
 const { chromium } = require('playwright');
@@ -53,8 +53,9 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const [r2] = await Promise.all([page.waitForResponse((x) => x.url().includes('/functions/v1/sis-accounts'), { timeout: 30000 }),
       page.click('#nrSave')]);
     acc.second = await r2.json();
-    check('T13 a second record number for the same person, linked to the first', /^\d{18}$/.test(acc.second.full_number || '')
-      && acc.second.full_number !== acc.uid && !acc.second.temporary_password, JSON.stringify(acc.second).slice(0, 120));
+    check('T13 a second number for the same person is a separate account with its own temporary password (decision 11)',
+      /^\d{18}$/.test(acc.second.full_number || '') && acc.second.full_number !== acc.uid && acc.second.person_id !== acc.person_id
+      && (acc.second.temporary_password || '').length >= 12, JSON.stringify(acc.second).slice(0, 120));
     await settle(page);
     check('both records of the person are listed', (await page.locator('tr', { hasText: `طالب المعيار ${RUN}` }).count()) === 2);
     await nav.go(page, 'سجل التدقيق');
@@ -76,10 +77,14 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.waitForSelector('#sidebar .nav-item', { state: 'attached', timeout: 25000 }); await nav.loaded(page);
     await nav.go(page, 'الملف الشخصي');
     const prof = await text(page);
-    check('T13 the profile lists both records', prof.includes('أرقامي في المؤسسة') && prof.includes(acc.second.record_number.slice(5, 10)));
+    check('T13 the first account shows only its own number, not the second', prof.includes('أرقامي في المؤسسة')
+      && !prof.includes(acc.second.record_number.slice(5, 10)));
     await ctx.close(); }
   { const { ctx, page } = await openAt(`/${SLUG}`, acc.second.full_number.slice(7), pw);
-    check('the second record number opens the same account', !!(await page.$('#sidebar .nav-item')));
+    check('the first account\'s password does NOT open the second number', !(await page.$('#sidebar .nav-item')) && !(await page.$('#pwForm')));
+    await ctx.close(); }
+  { const { ctx, page } = await openAt(`/${SLUG}`, acc.second.full_number.slice(7), acc.second.temporary_password);
+    check('the second number opens its own account with its own temporary password', !!(await page.$('#pwForm')));
     await ctx.close(); }
 
   // ---- cancelling (admin only) and the human-resources role ----

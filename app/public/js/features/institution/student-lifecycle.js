@@ -5,7 +5,7 @@ import { recordReasons } from '../../data/people.js';
 import { issueForPerson } from '../../data/members.js';
 import { $, onData } from '../../core/dom.js';
 import { errText } from '../../core/ui.js';
-import { render } from '../../app/router.js';
+import { render, navigate } from '../../app/router.js';
 import { recordCard } from './lifecycle-parts.js';
 import { showAccount } from './person-parts.js';
 
@@ -41,7 +41,8 @@ export function bindLifecycle() {
     const { data, error } = await issueForPerson(ctx.code, { person_id: ctx.personId, previous_record: id, category: 1,
       reason: btn.dataset.reason, unit: $('stFac')?.value || '00', stage: 1 });
     if (error) { $(`lcMsg-${id}`).innerHTML = errText(error); return; }
-    await render();
-    showAccount({ ...data, uid: data.full_number }, 'قبول جديد: صدر رقم جديد');
+    // a new number is a new account (decision 11): open its file, where the earlier number shows as linked
+    navigate('student', data.person_id);
+    showAccount({ ...data, uid: data.full_number }, 'قبول جديد: صدر رقم جديد بحساب مستقل');
   });
 }
