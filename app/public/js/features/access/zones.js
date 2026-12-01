@@ -1,6 +1,7 @@
 // Access control (docs/cards 04 screen 8): zones (campus > building > floor > area) and the access points in them, each
 // with the device that reads its cards. A rule or exception on a zone covers everything inside it. The admin edits.
-import { zones, points, devices, saveZone, savePoint, setPoint } from '../../data/access.js';
+// Nothing is deleted: a zone or point is switched off (a zone only once nothing active is left inside it) and can be switched on.
+import { zones, points, devices, saveZone, savePoint, setPoint, setZoneActive } from '../../data/access.js';
 import { $, esc } from '../../core/dom.js';
 import { officeInst, adminOf } from '../../core/state.js';
 import { ZONE_KINDS, POINT_KINDS } from '../../core/labels.js';
@@ -22,14 +23,16 @@ export async function view() {
   if (error) return errText(error);
   const ordered = tree(zs || []);
   const zoneName = Object.fromEntries((zs || []).map((z) => [z.id, z.name_ar]));
-  const zoneOpts = Object.fromEntries(ordered.map((z) => [z.id, `${'— '.repeat(z.depth)}${z.name_ar}`]));
+  const zoneOpts = Object.fromEntries(ordered.filter((z) => z.active).map((z) => [z.id, `${'— '.repeat(z.depth)}${z.name_ar}`]));
   const devOpts = { '': '— بلا جهاز —', ...Object.fromEntries((ds || []).map((d) => [d.id, d.name])) };
+  const toggle = (attr, id, on) => (canEdit ? `<button class="ghost" ${attr}="${id}" data-on="${on ? '' : '1'}">${on ? 'تعطيل' : 'تفعيل'}</button>` : '');
+  const off = '<span class="pill">معطلة</span>';
   const zrows = ordered.map((z) => `<tr><td>${'— '.repeat(z.depth)}<b>${esc(z.name_ar)}</b></td><td class="id small">${esc(z.code)}</td>
-    <td>${ZONE_KINDS[z.kind]}</td></tr>`);
+    <td>${ZONE_KINDS[z.kind]}</td><td>${z.active ? '' : off} ${toggle('data-zact', z.id, z.active)}</td></tr>`);
   const prow = (p) => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(zoneName[p.zone_id] || '')}</td><td>${POINT_KINDS[p.kind]}</td>
     <td>${p.direction_capable ? 'يحدد الدخول والخروج' : 'تمرير فقط'}</td>
     <td>${canEdit ? `<select data-pdev="${p.id}">${options(devOpts, p.device_id || '')}</select>` : esc(devOpts[p.device_id || ''])}</td>
-    <td>${p.active ? '' : '<span class="pill">معطلة</span>'}</td></tr>`;
+    <td>${p.active ? '' : off} ${toggle('data-pact', p.id, p.active)}</td></tr>`;
   const zform = canEdit ? `<div class="grid form mt-2">
       <div><label for="zParent">داخل</label><select id="zParent">${options({ '': '— مستوى أعلى —', ...zoneOpts })}</select></div>
       <div><label for="zKind">النوع</label><select id="zKind">${options(ZONE_KINDS, 'building')}</select></div>
@@ -44,7 +47,7 @@ export async function view() {
       <label class="row mt-1"><input type="checkbox" id="pDir"> الجهاز يحدد اتجاه الحركة (دخول/خروج)</label>
       <button class="mt-2" id="pSave">إضافة نقطة وصول</button>` : '';
   return `<div class="card"><h3>المناطق</h3><p class="small muted">الصلاحية على منطقة تشمل كل ما بداخلها (المبنى يشمل طوابقه وغرفه).</p>
-      ${table(['المنطقة', 'الرمز', 'النوع'], zrows)}${zform}<p id="zMsg" class="small"></p></div>
+      ${table(['المنطقة', 'الرمز', 'النوع', ''], zrows)}${zform}<p id="zMsg" class="small"></p></div>
     <div class="card"><h3>نقاط الوصول</h3>${table(['النقطة', 'المنطقة', 'النوع', 'الاتجاه', 'الجهاز', ''], (ps || []).map(prow))}
       ${pform}<p id="pMsg" class="small"></p></div>`;
 }
@@ -56,6 +59,13 @@ export function bind() {
     code: $('zCode').value.trim(), name: $('zName').value.trim() }));
   if ($('pSave')) $('pSave').onclick = async () => done('pMsg')(await savePoint(code, { zone: $('pZone').value, name: $('pName').value.trim(),
     kind: $('pKind').value, direction: $('pDir').checked, device: $('pDev').value }));
+  document.querySelectorAll('[data-zact]').forEach((b) => {
+    b.onclick = async () => done('zMsg')(await setZoneActive(b.dataset.zact, !!b.dataset.on));
+  });
+  document.querySelectorAll('[data-pact]').forEach((b) => {
+    const dev = document.querySelector(`[data-pdev="${b.dataset.pact}"]`)?.value;
+    b.onclick = async () => done('pMsg')(await setPoint(b.dataset.pact, dev, !!b.dataset.on));
+  });
   document.querySelectorAll('[data-pdev]').forEach((s) => {
     s.onchange = async () => done('pMsg')(await setPoint(s.dataset.pdev, s.value, null));
   });

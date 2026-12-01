@@ -39,6 +39,10 @@ const KNOWN = [
   [/the new end date must be later/, 'تاريخ النهاية الجديد يجب أن يكون بعد الحالي.'],
   [/name who approved the renewal/, 'اكتب الجهة التي وافقت على التجديد.'],
   [/upload the document first/, 'ارفع المستند أولاً.'],
+  [/choose a valid date range/, 'اختر مدة صحيحة: تاريخ البداية قبل النهاية.'],
+  [/the range is at most one year/, 'المدة لا تزيد على سنة.'],
+  [/switch off the points and zones inside it first/, 'عطّل أولاً نقاط الوصول والمناطق التي داخلها.'],
+  [/switch on the zone that contains it first/, 'فعّل أولاً المنطقة التي تحتويها.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

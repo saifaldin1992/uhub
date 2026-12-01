@@ -56,8 +56,8 @@ function attendanceWarnings(o) {
 
 /** Quick links to the e-services (الخدمات الإلكترونية), like the tiles of a university portal. */
 function servicesCard() {
-  const tiles = [['myrequests', 'طلب كتاب رسمي'], ['progress', 'الخطة الدراسية'], ['grades', 'السجل الأكاديمي'],
-    ['expected', 'المعدل المتوقع'], ['clearance', 'براءة الذمة'], ['advisor', 'المرشد الأكاديمي'],
+  const tiles = [['myrequests', 'طلب كتاب رسمي'], ['mycourses', 'الخطة الدراسية'], ['grades', 'السجل الأكاديمي'],
+    ['clearance', 'براءة الذمة'], ['advisor', 'المرشد الأكاديمي'],
     ...(state.me.institution?.ownership === 'private' ? [['fees', 'الأقساط']] : [])];
   return `<div class="card"><h3>الخدمات الإلكترونية</h3><div class="row start">${tiles.map(([v, l]) =>
     `<button class="ghost" data-go="${v}">${l}</button>`).join('')}</div></div>`;

@@ -40,7 +40,7 @@ const report = ({ data, error }) => {
 function bindInfo(id) {
   $('ciSave').onclick = async () => report(await st.updateCourse(id,
     { name: $('ciName').value.trim(), credits: Number($('ciCredits').value) || 0, teacher_id: $('ciTeacher').value || null,
-      department_id: $('ciDept').value || null }));
+      department_id: $('ciDept').value || null, stage: Number($('ciStage').value) || null }));
   $('ciDelete').onclick = async (e) => {
     const btn = e.currentTarget;
     if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد حذف المقرر وكل بياناته'; btn.className = 'danger'; return; }

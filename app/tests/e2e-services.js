@@ -61,7 +61,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   { const { ctx, page, errs } = await open(STUDENT, PW.student);
     const menu = await nav.menuText(page);
     check('student menu: أكاديمي، شؤوني، الطلبات والوثائق، الأقساط الدراسية',
-      ['أكاديمي', 'شؤوني', 'الطلبات والوثائق', 'الأقساط الدراسية', 'الخطة الدراسية', 'براءة الذمة', 'المعدل المتوقع'].every((w) => menu.includes(w)));
+      ['أكاديمي', 'شؤوني', 'الطلبات والوثائق', 'الأقساط الدراسية', 'المقررات والخطة الدراسية', 'براءة الذمة'].every((w) => menu.includes(w))
+      && !menu.includes('المعدل المتوقع'));
     check('home shows the e-services tiles', (await text(page)).includes('الخدمات الإلكترونية'));
     await nav.go(page, 'الطلبات والوثائق');
     await page.selectOption('#reqKind', 'continuation'); await page.fill('#reqDetails', `لدائرة التقاعد ${RUN}`);
@@ -80,13 +81,13 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.screenshot({ path: OUT + '/fees.png', fullPage: true });
     await nav.go(page, 'المرشد الأكاديمي');
     check('student sees the academic advisor', (await text(page)).includes('سامر'));
-    await nav.go(page, 'الخطة الدراسية');
+    await nav.go(page, 'المقررات والخطة الدراسية');
     const plan = await text(page);
-    check('study plan analysis loads', plan.includes('تحليل الخطة') || plan.includes('لم تُدخل'));
-    await nav.go(page, 'المعدل المتوقع');
-    if (await page.$('#expCalc')) { await page.fill('[data-expect]', '85'); await page.click('#expCalc'); }
-    const exp = await text(page);
-    check('expected average calculator works', exp.includes('المعدل التراكمي المتوقع') || exp.includes('لا توجد مقررات حالية'), exp.slice(0, 120));
+    check('registered courses on top, the study plan for every stage below', plan.indexOf('المقررات المسجلة') < plan.indexOf('الخطة الدراسية')
+      && (plan.includes('الخطة الدراسية لكل المراحل') || plan.includes('لم تُدخل')), plan.slice(0, 120));
+    await nav.go(page, 'النتائج والسجل الأكاديمي');
+    const avg = await text(page);
+    check('the average is calculated automatically on the results page', avg.includes('يُحسب المعدل تلقائياً') || avg.includes('لا توجد علامات'));
     await nav.go(page, 'الواجبات الدراسية');
     check('assignments page loads', (await text(page)).includes('الواجبات القادمة'));
     await nav.go(page, 'المظهر');

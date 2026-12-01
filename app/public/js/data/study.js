@@ -110,7 +110,7 @@ export const recentGrades = (personId) => db.from('grades').select('course_id,sc
 
 /** The study plan of a student: the courses of the student's faculty that are general or belong to the department. */
 export async function planCourses(s) {
-  const q = db.from('courses').select('id,code,name,credits,department_id').eq('institution_code', s.institution_code)
+  const q = db.from('courses').select('id,code,name,credits,department_id,stage').eq('institution_code', s.institution_code)
     .eq('faculty_code', s.faculty_code).order('code');
   const { data, error } = await q;
   return { data: (data || []).filter((c) => !c.department_id || c.department_id === s.department_id), error };

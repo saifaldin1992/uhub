@@ -14,7 +14,9 @@ import { renderLogin } from './features/auth/login.js';
 import { linkFromPath } from './core/tenant.js';
 import { institutionByLink } from './data/tenant.js';
 import { state } from './core/state.js';
+import { installErrorReporting } from './app/error-report.js';
 
+installErrorReporting();
 applyTheme();
 
 function wireShell() {

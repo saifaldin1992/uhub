@@ -31,7 +31,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check(`${mode}: dashboard lists the upcoming exam`, home.includes('الامتحانات القادمة') && home.includes('هياكل البيانات'));
     await page.screenshot({ path: `${OUT}/student-${mode}-home.png`, fullPage: true });
 
-    await nav.go(page, 'المقررات المسجلة');
+    await nav.go(page, 'المقررات والخطة الدراسية');
     const courses = await text(page);
     check(`${mode}: registered courses show teacher, timetable and attendance`,
       courses.includes('هياكل البيانات') && courses.includes('د. سامر') && courses.includes('المحاضرات') && courses.includes('غياب من'));

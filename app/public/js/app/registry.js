@@ -54,8 +54,6 @@ import * as clearance from '../features/services/clearance.js';
 import * as actions from '../features/services/actions.js';
 import * as advisor from '../features/services/advisor.js';
 import * as fees from '../features/services/fees.js';
-import * as progress from '../features/student/progress.js';
-import * as expected from '../features/student/expected.js';
 import * as myassign from '../features/student/assignments.js';
 import * as srequests from '../features/institution/requests-inbox.js';
 import * as advisees from '../features/teaching/advisees.js';
@@ -79,6 +77,7 @@ import * as accessgrants from '../features/access/grants.js';
 import * as accessdevices from '../features/access/devices.js';
 import * as accessevents from '../features/access/events.js';
 import * as accesselevators from '../features/access/elevators.js';
+import * as platformerrors from '../features/owner/errors.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -87,8 +86,8 @@ export const SCREENS = {
   instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
   owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
   invoice, profile, password, mfa, appearance,
-  myrequests, discipline, clearance, actions, advisor, fees, progress, expected, myassign, srequests, advisees,
+  myrequests, discipline, clearance, actions, advisor, fees, progress: mycourses, expected: grades, myassign, srequests, advisees,
   instnumbers, instcard, recnumbers, audit, employee, reports,
   cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings, mycard,
-  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators,
+  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators, platformerrors,
 };

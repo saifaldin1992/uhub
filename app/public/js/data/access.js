@@ -30,6 +30,10 @@ export const addGrant = (code, g) => rpc('access_grant_add', { p_inst: code, p_p
   p_approved_by: g.approvedBy, p_ref: g.ref || null });
 export const revokeGrant = (id) => rpc('access_grant_revoke', { p_grant: id });
 export const renewGrant = (id, to, approvedBy, ref) => rpc('access_grant_renew', { p_grant: id, p_to: to, p_approved_by: approvedBy, p_ref: ref || null });
+/** Entry events searched in the database: a date range (at most a year), optional name / card / point text and result. */
+export const searchEvents = (code, f) => rpc('access_events_search', { p_inst: code, p_from: f.from, p_to: f.to,
+  p_text: f.text || null, p_result: f.result || null });
+export const setZoneActive = (id, active) => rpc('access_zone_set_active', { p_zone: id, p_active: active });
 export const expiring = (code) => rpc('access_expiring', { p_inst: code });
 
 /** A supporting document (PDF or image) kept privately with the exception; only the admin and the card office read it. */

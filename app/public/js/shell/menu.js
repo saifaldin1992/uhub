@@ -8,7 +8,7 @@ const OWNER_MENU = [
   { id: 'billing', label: 'الفوترة', icon: 'card', tone: 'orange',
     children: [['subscriptions', 'الاشتراكات'], ['payments', 'المدفوعات'], ['plans', 'خطط الاشتراك']] },
   { id: 'comm', label: 'التواصل', icon: 'megaphone', tone: 'pink', children: [['notices', 'إشعارات المنصة']] },
-  { id: 'logs', label: 'السجلات', icon: 'list', tone: 'gray', children: [['platformlog', 'سجل المنصة']] },
+  { id: 'logs', label: 'السجلات', icon: 'list', tone: 'gray', children: [['platformlog', 'سجل المنصة'], ['platformerrors', 'أخطاء المنصة']] },
   { id: 'settings', label: 'الإعدادات', icon: 'gear', tone: 'gray', children: [['settings', 'إعدادات المنصة']] },
 ];
 // screens opened from inside another screen (not listed in the menu); `group` keeps its menu section highlighted
@@ -18,8 +18,8 @@ const HOME = { view: 'home', label: 'الرئيسية', icon: 'home', tone: 'blu
 const STUDENT_HOME = { view: 'mydash', label: 'الرئيسية', icon: 'home', tone: 'blue' };
 // student menus, adapted from the e-services portals of Iraqi universities
 const STUDY = { id: 'study', label: 'أكاديمي', icon: 'book', tone: 'green',
-  children: [['mycourses', 'المقررات المسجلة'], ['schedule', 'الجدول الأسبوعي'], ['progress', 'الخطة الدراسية'],
-    ['grades', 'النتائج والسجل الأكاديمي'], ['expected', 'المعدل المتوقع'], ['actions', 'الحركات الأكاديمية'],
+  children: [['mycourses', 'المقررات والخطة الدراسية'], ['schedule', 'الجدول الأسبوعي'],
+    ['grades', 'النتائج والسجل الأكاديمي'], ['actions', 'الحركات الأكاديمية'],
     ['advisor', 'المرشد الأكاديمي']] };
 const MINE = { id: 'mine', label: 'شؤوني', icon: 'person', tone: 'indigo',
   children: [['exams', 'جدول الامتحانات'], ['myattendance', 'الغيابات'], ['myassign', 'الواجبات الدراسية'],

@@ -1,7 +1,7 @@
 // HTML sections of the course details screen (institution admin). Pure functions: data in, HTML out.
 import { esc } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
-import { DAYS } from '../../core/labels.js';
+import { DAYS, STAGES } from '../../core/labels.js';
 import { table, options, today } from '../../core/ui.js';
 
 const hhmm = (t) => esc(String(t || '').slice(0, 5));
@@ -11,6 +11,7 @@ export function infoCard(c, teacherOpts, deptOpts) {
   return `<div class="card"><h3>بيانات المقرر <span class="id muted small">${esc(c.code)}</span></h3><div class="grid form">
     <div><label for="ciName">الاسم</label><input id="ciName" value="${esc(c.name)}"></div>
     <div><label for="ciCredits">الوحدات</label><input id="ciCredits" type="number" min="0" max="12" value="${esc(c.credits)}"></div>
+    <div><label for="ciStage">المرحلة</label><select id="ciStage">${options(STAGES, String(c.stage ?? ''))}</select></div>
     <div><label for="ciTeacher">المدرّس</label><select id="ciTeacher">${options(teacherOpts, c.teacher_id || '')}</select></div>
     <div><label for="ciDept">القسم</label><select id="ciDept">${options(deptOpts, c.department_id || '')}</select></div>
     </div><div class="row mt-2"><button id="ciSave">حفظ</button><button class="ghost" id="ciDelete">حذف المقرر</button></div></div>`;

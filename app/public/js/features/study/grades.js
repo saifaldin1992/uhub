@@ -18,6 +18,19 @@ function summary(rows, system) {
   return avg === null ? '' : `<p class="small">المعدل: <b>${pct(avg)}</b> · ${rating(avg)}</p>`;
 }
 
+/** The averages, calculated automatically from the published grades: cumulative, latest term, credits earned. */
+function averageTiles(rows, latest, system) {
+  const credit = system === 'credit';
+  const value = (list) => (credit ? (gpa(list) === null ? '—' : gpa(list).toFixed(2)) : (weightedAverage(list) === null ? '—' : pct(weightedAverage(list))));
+  const band = (list) => (credit ? 'من 4' : rating(weightedAverage(list)));
+  const last = rows.filter((r) => r.semester === latest);
+  const tile = (n, l, hint) => `<div class="card stat"><div class="n" dir="ltr">${n}</div><div class="l">${l}</div>
+    <div class="small muted">${hint}</div></div>`;
+  return `<div class="grid">${tile(value(rows), credit ? 'المعدل التراكمي' : 'المعدل العام', band(rows))}
+    ${tile(value(last), `معدل آخر ${termWord(system) === 'الفصل' ? 'فصل' : 'سنة'}`, band(last))}
+    ${tile(earnedCredits(rows), 'الوحدات المنجزة', `من ${rows.reduce((a, r) => a + (Number(r.credits) || 0), 0)} وحدة مسجلة`)}</div>`;
+}
+
 function termCard(label, rows, system) {
   const credit = system === 'credit';
   const body = rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.credits)}</td>
@@ -42,6 +55,7 @@ export async function view() {
     : 'المعدل موزون بعدد وحدات كل مقرر. التقدير: امتياز 90+، جيد جداً 80+، جيد 70+، متوسط 60+، مقبول 50+.';
   return `<div class="card"><div class="row"><h3>كشف الدرجات</h3>${printButton('طباعة الكشف')}</div>
       <p class="small muted">${esc(state.me.person.full_name)} · <span class="id">${esc(state.me.uid)}</span> · النظام الدراسي: ${STUDY_SYSTEMS[system]}</p>
-      ${summary(rows, system) || '<p class="muted small">لا توجد علامات بعد.</p>'}<p class="small muted">${bands}</p></div>
+      <p class="small muted">يُحسب المعدل تلقائياً من العلامات فور نشرها. ${bands}</p></div>
+    ${averageTiles(rows, periods[0], system)}
     ${periods.map((p) => termCard(`${termWord(system)} ${esc(termName(p))}`, rows.filter((r) => r.semester === p), system)).join('')}`;
 }

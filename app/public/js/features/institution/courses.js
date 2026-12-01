@@ -4,19 +4,20 @@ import { teachers } from '../../data/members.js';
 import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { officeInst } from '../../core/state.js';
+import { STAGES } from '../../core/labels.js';
 import { table, errText, options } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 
 let rows = [];
 let teacherNames = new Map();
 
-const row = (c) => `<tr><td class="id">${esc(c.code)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.credits)}</td>
+const row = (c) => `<tr><td class="id">${esc(c.code)}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.credits)}</td><td>${c.stage ? STAGES[c.stage] : '—'}</td>
   <td>${esc(teacherNames.get(c.teacher_id) || '—')}</td><td><button class="ghost" data-opencourse="${c.id}">التفاصيل</button></td></tr>`;
 
 function draw() {
   const q = $('cSearch').value.trim().toLowerCase();
   const shown = rows.filter((c) => !q || c.name.includes(q) || c.code.toLowerCase().includes(q));
-  $('cList').innerHTML = table(['الرمز', 'المقرر', 'الوحدات', 'المدرّس', ''], shown.map(row));
+  $('cList').innerHTML = table(['الرمز', 'المقرر', 'الوحدات', 'المرحلة', 'المدرّس', ''], shown.map(row));
   enhance($('cList'));
   onData('opencourse', (id) => navigate('course', id));
 }
@@ -36,6 +37,7 @@ export async function view() {
       <div><label for="ncName">الاسم</label><input id="ncName" maxlength="200"></div>
       <div><label for="ncFac">الكلية</label><select id="ncFac">${options(facOpts)}</select></div>
       <div><label for="ncCredits">الوحدات</label><input id="ncCredits" type="number" min="0" max="12" value="3"></div>
+      <div><label for="ncStage">المرحلة</label><select id="ncStage">${options(STAGES, '')}</select></div>
       <div><label for="ncTeacher">المدرّس</label><select id="ncTeacher">${options(tOpts, '')}</select></div></div>
       <button class="mt-2" id="ncSave">إضافة المقرر</button><p id="ncMsg" class="small"></p></div>`;
 }
@@ -46,7 +48,8 @@ export function bind() {
   $('ncSave').onclick = async () => {
     const { data, error } = await createCourse({
       institution_code: officeInst(), code: $('ncCode').value.trim().toUpperCase(), name: $('ncName').value.trim(),
-      faculty_code: $('ncFac').value, credits: Number($('ncCredits').value) || 0, teacher_id: $('ncTeacher').value || null,
+      faculty_code: $('ncFac').value, credits: Number($('ncCredits').value) || 0,
+        stage: Number($('ncStage').value) || null, teacher_id: $('ncTeacher').value || null,
     });
     if (error) {
       $('ncMsg').innerHTML = errText({ message: /duplicate|unique/.test(error.message) ? 'يوجد مقرر بهذا الرمز.' : error.message });

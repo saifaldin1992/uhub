@@ -1,5 +1,7 @@
-// Student: registered courses with teacher, timetable, next exam, own grade and attendance per course.
-import { studentOverview } from '../../data/study.js';
+// Student: registered courses (teacher, timetable, next exam, own grade and attendance per course), then the whole study plan
+// stage by stage underneath (plan-parts.js).
+import { studentOverview, planCourses } from '../../data/study.js';
+import { planSection } from './plan-parts.js';
 import { esc } from '../../core/dom.js';
 import { DAYS } from '../../core/labels.js';
 import { state } from '../../core/state.js';
@@ -24,7 +26,11 @@ function courseCard(c, o) {
 }
 
 export async function view() {
-  const o = await studentOverview(state.me.person.id);
-  if (!o.courses.size) return '<div class="card"><p class="muted">لست مسجلاً في أي مقرر حالياً. راجع إدارة مؤسستك.</p></div>';
-  return [...o.courses.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')).map((c) => courseCard(c, o)).join('');
+  const s = state.me.student;
+  const [o, { data: plan }] = await Promise.all([studentOverview(state.me.person.id), s ? planCourses(s) : { data: [] }]);
+  const cards = o.courses.size
+    ? [...o.courses.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')).map((c) => courseCard(c, o)).join('')
+    : '<div class="card"><p class="muted">لست مسجلاً في أي مقرر حالياً. راجع إدارة مؤسستك.</p></div>';
+  return `<div class="card"><h3>المقررات المسجلة</h3><p class="small muted">مقررات الفصل الحالي، وتحتها خطتك الدراسية لكل المراحل.</p></div>
+    ${cards}${planSection(plan || [], o, s?.level)}`;
 }

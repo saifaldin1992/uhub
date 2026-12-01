@@ -109,3 +109,6 @@ export const DEVICE_KINDS = { reader: 'قارئ', door_controller: 'وحدة ت�
 export const GRANT_REASONS = { MOBILITY: 'ظرف حركي', HEALTH_TEMP: 'ظرف صحي مؤقت', DUTY: 'مهمة عمل', EVENT: 'فعالية', OTHER: 'أخرى' };
 export const DENY_REASONS = { UNKNOWN_CARD: 'بطاقة غير معروفة', CARD_NOT_ACTIVE: 'بطاقة غير فعالة', RECORD_NOT_ACTIVE: 'سجل غير نشط',
   NO_PERMISSION: 'لا صلاحية للمنطقة', OUTSIDE_HOURS: 'خارج الوقت المسموح', UNKNOWN_POINT: 'نقطة غير معروفة' };
+
+/** The year of study (المرحلة) a course belongs to in the study plan. */
+export const STAGES = { '': 'غير محددة', 1: 'الأولى', 2: 'الثانية', 3: 'الثالثة', 4: 'الرابعة', 5: 'الخامسة', 6: 'السادسة', 7: 'السابعة', 8: 'الثامنة' };
