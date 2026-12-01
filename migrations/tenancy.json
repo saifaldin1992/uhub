@@ -106,6 +106,12 @@
  "faculties": {
   "scope": "institution"
  },
+ "field_definitions": {
+  "scope": "institution"
+ },
+ "field_values": {
+  "scope": "institution"
+ },
  "governorates": {
   "scope": "central"
  },
