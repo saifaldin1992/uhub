@@ -17,6 +17,7 @@ import { state } from './core/state.js';
 import { installErrorReporting } from './app/error-report.js';
 
 installErrorReporting();
+window.uhubStarted = true;   // the boot guard (boot-guard.js) stands down
 applyTheme();
 
 function wireShell() {
