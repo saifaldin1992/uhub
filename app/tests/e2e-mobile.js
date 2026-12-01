@@ -6,7 +6,7 @@ const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
-const USERS = [['admin', '9202401022120015'], ['teacher', '9202401022220013'], ['student', '2026010222205200'], ['owner', PW.owner_uid]];
+const USERS = [['admin', '101000120263000012'], ['teacher', '101000120262000018'], ['student', '101000120261002012'], ['owner', PW.owner_uid]];
 const results = [];
 const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
 

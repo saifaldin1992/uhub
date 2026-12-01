@@ -5,8 +5,8 @@ const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
-const ADMIN = '9202401022120015';
-const STUDENT = '2026010222205200';
+const ADMIN = '101000120263000012';
+const STUDENT = '101000120261002012';
 const RUN = Date.now().toString(36);
 const TERM = `t-${RUN}`;
 const results = [];
@@ -78,7 +78,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const back = await text(page);
     check('admin moves the teacher back to administration (same number)', rb.status() < 300 && back.includes(`موظف للنقل ${RUN}`)
       && back.replace(/\s/g, '').includes((emp.uid || '###').slice(7)));
-    await nav.go(page, 'المدرّسون'); await page.fill('#tSearch', '9202401022220013'); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
+    await nav.go(page, 'المدرّسون'); await page.fill('#tSearch', '101000120262000018'); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
     check('a teacher with courses cannot be moved before reassigning them', await page.isDisabled('#toStaff'));
     await nav.go(page, 'سجل المؤسسة');
     check('position changes are in the institution log', (await text(page)).includes('staff.position_changed') || (await text(page)).includes('تغيير الموقع الوظيفي'));

@@ -211,13 +211,13 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('owner (plans/subscriptions/notices): no browser errors', errs.length === 0, errs.join(' | '));
     await ctx.close(); }
 
-  { const { ctx, page } = await login('9202401022120015', PW.admin);
+  { const { ctx, page } = await login('101000120263000012', PW.admin);
     const t = await text(page);
     check('institution admin sees the platform notice', t.includes(NOTICE));
     check('institution admin sees own subscription', t.includes('اشتراك مؤسستك') && t.includes('أساسية'));
     await ctx.close(); }
 
-  { const { ctx, page } = await login('2026010222205200', PW.student);
+  { const { ctx, page } = await login('101000120261002012', PW.student);
     check('student does not see an admins-only notice', !(await text(page)).includes(NOTICE));
     await ctx.close(); }
 

@@ -5,7 +5,7 @@ const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
-const ADMIN = '9202401022120015';
+const ADMIN = '101000120263000012';
 const RUN = Date.now().toString(36);
 const FAC = String(90 + Math.floor(Math.random() * 10));
 const COURSE = `T${RUN.slice(-5).toUpperCase()}`;
@@ -137,7 +137,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await ctx.close();
   }
 
-  { const { ctx, page } = await login('9202401022220013', PW.teacher);
+  { const { ctx, page } = await login('101000120262000018', PW.teacher);
     check('teacher does not see the students-only announcement', !(await text(page)).includes(`إعلان للطلاب ${RUN}`));
     await ctx.close(); }
 

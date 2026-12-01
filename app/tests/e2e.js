@@ -7,7 +7,7 @@ const nav = require('./nav');
 const PW = require(process.argv[2]);
 const OUT = process.argv[3];
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
-const U = { student: '2026010222205200', teacher: '9202401022220013', admin: '9202401022120015' };
+const U = { student: '101000120261002012', teacher: '101000120262000018', admin: '101000120263000012' };
 const results = [];
 const NEW_SCORE = String(60 + Math.floor(Math.random() * 39)); // a fresh grade for each run
 const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`); };

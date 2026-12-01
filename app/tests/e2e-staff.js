@@ -5,8 +5,8 @@ const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
-const ADMIN = '9202401022120015';
-const TEACHER = '9202401022220013';
+const ADMIN = '101000120263000012';
+const TEACHER = '101000120262000018';
 const RUN = Date.now().toString(36);
 const results = [];
 const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
@@ -77,7 +77,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
       && !menu.includes('سجل المؤسسة') && !menu.includes('الاعتراضات'));
     await nav.go(page, 'الطلاب');
     check('employee sees students but cannot create accounts', (await text(page)).includes('أحمد علي') && !(await page.$('#nsSave')));
-    await page.fill('#sSearch', '2026010222205200'); await page.click('#sList [data-openstudent]'); await nav.loaded(page);
+    await page.fill('#sSearch', '101000120261002012'); await page.click('#sList [data-openstudent]'); await nav.loaded(page);
     check('employee opens a student file without restriction or password powers',
       (await text(page)).includes('البيانات الدراسية') && !(await page.$('[data-restrict]')) && !(await page.$('#resetPw')));
     await nav.go(page, 'المقررات والجداول');
