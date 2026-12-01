@@ -8,11 +8,13 @@ import { state } from '../../core/state.js';
 import { table, errText } from '../../core/ui.js';
 import { faculties } from '../../data/structure.js';
 
+const PERSONAL_HINT = 'رقم داخلي في المنصة يتضمن رقم مؤسستك، يُستعمل للتعرف عليك ولمنع الدخول من غير مؤسستك. ليس رقماً حكومياً.';
+
 function rows(facultyName) {
   const { person: p, student: s, teacher: t } = state.me;
   return [
     uniNo(p.uid) && [String(p.uid).trim().length === 18 ? 'رقم السجل (للدخول)' : 'الرقم الجامعي (للدخول)', `<span class="id">${uniNo(p.uid)}</span>`],
-    ['الرقم الوطني الموحد', `<span class="id">${fmtNational(p.uid)}</span>`],
+    ['الرقم الشخصي', `<span class="id">${fmtNational(p.uid)}</span><br><span class="small muted">${PERSONAL_HINT}</span>`],
     state.me.institution && ['المؤسسة', `${esc(state.me.institution.name)} · <span class="id">${esc(state.me.institution.number || '')}</span>`],
     ['الاسم', esc(p.full_name)],
     s && ['الكلية / المرحلة', `${esc(facultyName || s.faculty_code)} · المرحلة ${esc(s.level ?? '—')}`],

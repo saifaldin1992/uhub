@@ -81,7 +81,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await nav.go(page, 'الملف الشخصي');
     const prof = await text(page);
     check('profile shows the record number, the national number and the records list', prof.includes('رقم السجل')
-      && prof.includes('الرقم الوطني') && prof.includes('أرقامي في المؤسسة') && prof.includes('قبول جديد'));
+      && prof.includes('الرقم الشخصي') && prof.includes('أرقامي في المؤسسة') && prof.includes('قبول جديد'));
     check('student: no browser errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
     acc.pw = pw; }
