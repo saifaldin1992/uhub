@@ -40,7 +40,6 @@ export const setAdvisor = (studentId, advisorId) => rpc('set_student_advisor', {
 export const fees = (personId) => db.from('student_fees').select('*').eq('student_id', personId)
   .order('on_date', { ascending: true });
 export const addFee = (f) => db.from('student_fees').insert(f).select();
-export const deleteFee = (id) => db.from('student_fees').delete().eq('id', id).select();
 
 /* institution: public (حكومية) or private (أهلية) */
 export const setOwnership = (code, ownership) => rpc('admin_set_ownership', { p_inst: code, p_ownership: ownership });

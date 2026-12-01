@@ -132,8 +132,11 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   // ---- clean up: records, tuition, advisor, institution type ----
   { const { ctx, page } = await open(ADMIN, PW.admin);
     await studentPage(page);
-    while (await page.$('[data-recdel]')) { await page.click('[data-recdel]'); await settle(page); }
-    while (await page.$('[data-feedel]')) { await page.click('[data-feedel]'); await settle(page); }
+    // tidy as an office would (0064: file entries and fees are never deleted): close the open entries, and a discount
+    // that brings the balance back to zero
+    while (await page.$('[data-recflip][data-open="1"]')) { await page.click('[data-recflip][data-open="1"]'); await settle(page); }
+    await page.selectOption('#feeKind', 'discount'); await page.fill('#feeAmount', '600000');
+    await page.fill('#feeDesc', `تسوية الاختبار ${RUN}`); await page.click('#feeAdd'); await settle(page);
     await page.selectOption('#advSel', ''); await page.click('#advSave'); await settle(page);
     await nav.go(page, 'النظام الدراسي والفترات');
     await page.selectOption('#instOwn', 'public'); await page.click('#instOwnSave'); await settle(page);

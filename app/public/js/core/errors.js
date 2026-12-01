@@ -64,6 +64,9 @@ const KNOWN = [
   [/a score already entered is above the new maximum/, 'توجد درجة مُدخلة أعلى من الحد الجديد لهذا المكوّن.'],
   [/a score is outside its component's range/, 'درجة خارج حدود مكوّنها.'], [/unknown grade component/, 'مكوّن غير موجود في قالب المؤسسة.'],
   [/the student is not enrolled in this course/, 'الطالب غير مسجل في هذه المادة.'],
+  [/student records are never deleted/, 'قيود ملف الطالب لا تُحذف؛ أغلق القيد أو أضف قيداً يصحّحه.'],
+  [/student_fees rows are never deleted/, 'القيود المالية لا تُحذف؛ سجّل قيداً معاكساً (تخفيض أو مبلغ مسترد).'],
+  [/the student has a grade in this course/, 'للطالب درجة في هذه المادة: لا يمكن إزالته منها.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

@@ -1,6 +1,6 @@
 // Office side of one student's file: academic advisor, records (discipline, custody, academic actions, advisor notes)
 // and — for private institutions — tuition instalments and payments. Used by the student page.
-import { records, addRecord, setRecordOpen, deleteRecord, setAdvisor, advisorOf, fees, addFee, deleteFee } from '../../data/services.js';
+import { records, addRecord, setRecordOpen, setAdvisor, advisorOf, fees, addFee } from '../../data/services.js';
 import { teachers } from '../../data/members.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { RECORD_CATEGORIES, FEE_KINDS } from '../../core/labels.js';
@@ -21,7 +21,7 @@ function recordRow(r) {
   const st = words ? `<button class="ghost" data-recflip="${r.id}" data-open="${r.open ? 1 : 0}">${r.open ? words[0] : words[1]}</button>` : '';
   return `<tr><td class="id small">${esc(fmtDate(r.on_date))}</td><td>${RECORD_CATEGORIES[r.category]}</td>
     <td><b>${esc(r.title)}</b>${r.details ? `<br><span class="small pre">${esc(r.details)}</span>` : ''}</td>
-    <td>${st}</td><td><button class="ghost" data-recdel="${r.id}">حذف</button></td></tr>`;
+    <td>${st}</td></tr>`;
 }
 
 const recordsCard = (rows) => `<div class="card"><h3>ملف الطالب: الانضباط، العهد، الحركات، الإرشاد</h3>
@@ -32,13 +32,14 @@ const recordsCard = (rows) => `<div class="card"><h3>ملف الطالب: الا
     <div><label for="recDate">التاريخ</label><input id="recDate" type="date" value="${today()}"></div></div>
   <label for="recDetails">التفاصيل</label><textarea id="recDetails" rows="2" maxlength="2000"></textarea>
   <button class="mt-2" id="recAdd">إضافة إلى الملف</button><p id="recMsg" class="small"></p>
-  ${table(['التاريخ', 'النوع', 'التفاصيل', 'الحالة', ''], rows.map(recordRow))}</div>`;
+  <p class="small muted">قيود الملف لا تُحذف؛ يُغلق القيد أو يُضاف قيد جديد يصحّحه.</p>
+  ${table(['التاريخ', 'النوع', 'التفاصيل', 'الحالة'], rows.map(recordRow))}</div>`;
 
 function feesCard(rows) {
   const t = feeTotals(rows);
   const list = rows.slice().reverse().map((r) => `<tr><td class="id small">${esc(fmtDate(r.on_date))}</td><td>${FEE_KINDS[r.kind]}</td>
     <td>${money(r.amount_iqd)}</td><td class="id small">${r.due_on ? esc(fmtDate(r.due_on)) : '—'}</td>
-    <td class="small">${esc(r.description || '')} ${esc(r.reference || '')}</td><td><button class="ghost" data-feedel="${r.id}">حذف</button></td></tr>`);
+    <td class="small">${esc(r.description || '')} ${esc(r.reference || '')}</td></tr>`);
   return `<div class="card"><h3>الأقساط الدراسية</h3>
     <p>المتبقي بذمة الطالب: <b>${money(t.balance)}</b> · متأخر: <b class="${t.overdue ? 'bad' : ''}">${money(t.overdue)}</b></p>
     <div class="grid form">
@@ -48,7 +49,8 @@ function feesCard(rows) {
       <div><label for="feeRef">رقم الوصل</label><input id="feeRef" maxlength="80"></div></div>
     <label for="feeDesc">الوصف</label><input id="feeDesc" maxlength="300" placeholder="مثلاً: القسط الأول 2026/2027">
     <button class="mt-2" id="feeAdd">تسجيل</button><p id="feeMsg" class="small"></p>
-    ${table(['التاريخ', 'الحركة', 'المبلغ', 'الاستحقاق', 'الوصف', ''], list)}</div>`;
+    <p class="small muted">القيود المالية لا تُحذف: لتصحيح قيد خاطئ سجّل قيداً معاكساً (تخفيض أو مبلغ مسترد).</p>
+    ${table(['التاريخ', 'الحركة', 'المبلغ', 'الاستحقاق', 'الوصف'], list)}</div>`;
 }
 
 /** HTML of the cards for student `s` (a students row) of institution `inst` ({ code, ownership }). Tuition shows for every
@@ -70,11 +72,9 @@ export function bindFile(s, inst) {
     open: ['discipline', 'custody'].includes($('recCat').value),
   }));
   onData('recflip', async (id, el) => done('recMsg')(await setRecordOpen(id, el.dataset.open !== '1')));
-  onData('recdel', async (id) => done('recMsg')(await deleteRecord(id)));
   if (!$('feeAdd')) return;
   $('feeAdd').onclick = async () => done('feeMsg')(await addFee({
     institution_code: inst.code, student_id: s.person_id, kind: $('feeKind').value, amount_iqd: Number($('feeAmount').value),
     due_on: $('feeDue').value || null, reference: $('feeRef').value.trim() || null, description: $('feeDesc').value.trim() || null,
   }));
-  onData('feedel', async (id) => done('feeMsg')(await deleteFee(id)));
 }

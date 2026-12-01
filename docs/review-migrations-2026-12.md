@@ -53,3 +53,10 @@ There is no file 0000: the series starts at `0001_base_schema.sql`. 63 files, ab
 - 0040 and 0044 schedule `pg_cron` jobs: pg_cron must be on in production (it is used since 0010).
 - 0038 and 0045 create private storage buckets (`on conflict` safe).
 - The fixes above would come as one new file (0064), applied to staging and tested first.
+
+## Follow-up (same day)
+
+The owner decided: 1 — fees are never deleted (counter-entry instead); 2 — file entries are never deleted, except an advisor
+note by its author (option ب); 3 — a student with a grade stays in the course (as 0049). All fixes are in **0064**, applied to
+staging and tested (`tests/e2e-review-fixes.js`, 7 checks; the services test now tidies with a counter-entry and closes its
+entries instead of deleting them).
