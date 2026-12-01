@@ -65,7 +65,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await ctx.close(); }
 
   // ---- attendance correction: the teacher asks, the administration decides ----
-  const day = new Date(Date.UTC(2025, 0, 1) + Math.floor(Math.random() * 300) * 86400000).toISOString().slice(0, 10);
+  // a random day over 20 years: a day already recorded by an earlier run would show a different form
+  const day = new Date(Date.UTC(2000, 0, 1) + Math.floor(Math.random() * 7300) * 86400000).toISOString().slice(0, 10);
   { const { ctx, page } = await login(TEACHER, PW.teacher);
     await nav.go(page, 'مقرراتي'); await page.click('[data-opentcourse]'); await nav.loaded(page);
     await page.$eval('#attDate', (el, d) => { el.value = d; el.dispatchEvent(new Event('change')); }, day);
