@@ -32,7 +32,8 @@
     "test:cards-phase3": "node tests/e2e-cards-phase3.js",
     "test:cards-phase4": "node tests/e2e-cards-phase4.js",
     "test:mobile": "node tests/e2e-mobile.js",
-    "test:card-officer": "node tests/e2e-card-officer.js"
+    "test:card-officer": "node tests/e2e-card-officer.js",
+    "test:review": "node tests/e2e-review.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",
