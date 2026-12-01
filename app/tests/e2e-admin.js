@@ -73,7 +73,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.fill('#capReason', 'اختبار إيقاف خدمة');
     const rcap = await act(page, '/rpc/set_capability_denial', '[data-capset="view_grades|1"]');
     check('admin stops one service for the student', rcap.status() < 300 && !!(await page.$('[data-capset="view_grades|0"]')));
-    const [rr] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('#resetPw')]);
+    await page.fill('#secWhy-p', 'نسي كلمة المرور'); await page.check('#secId-p');
+    const [rr] = await Promise.all([waitFor(page, '/functions/v1/institution-accounts'), page.click('[data-secpw="p"]')]);
     const reset = await rr.json().catch(() => ({}));
     await page.waitForSelector('#tmpPw', { timeout: 15000 }).catch(() => {});
     check('admin resets the student password', rr.status() === 200 && (reset.temporary_password || '').length >= 12);

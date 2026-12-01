@@ -74,8 +74,11 @@ export const setStaffRole = (code, personId, role, on) =>
 export const changePosition = (code, personId, to, fac) =>
   rpc('admin_change_position', { p_inst: code, p_person: personId, p_to: to, p_fac: fac || null });
 
-export const resetMemberPassword = (code, personId) =>
-  invoke('institution-accounts', { action: 'reset', institution_code: code, person_id: personId });
+/** Resets (password) and two-step verification resets: a written reason and the in-person identity check are required. */
+export const resetMemberPassword = (code, personId, reason, identity) =>
+  invoke('institution-accounts', { action: 'reset', institution_code: code, person_id: personId, reason, identity_checked: identity });
+export const resetMemberMfa = (code, personId, reason, identity) =>
+  invoke('institution-accounts', { action: 'mfa_reset', institution_code: code, person_id: personId, reason, identity_checked: identity });
 
 /** A new record number for an existing person (readmission, separate program, appointment): { person_id, previous_record,
  *  category, reason, unit, stage, shift, degree, job_title }. Returns the 18-digit number; a password only for a new login. */

@@ -1,6 +1,6 @@
 // Institution admin: administrative staff (registration office) — create employees, grant the role to teachers,
 // reset passwords and withdraw the role.
-import { staffList, setStaffRole, teachers, createMember, resetMemberPassword, changePosition } from '../../data/members.js';
+import { staffList, setStaffRole, teachers, createMember, changePosition } from '../../data/members.js';
 import { faculties } from '../../data/structure.js';
 import { navigate } from '../../app/router.js';
 import { $, esc, onData } from '../../core/dom.js';
@@ -11,7 +11,8 @@ import { render } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 import { duplicateGate } from './duplicates.js';
 
-const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة', hr: 'الموارد البشرية', auditor: 'المدقق', card_officer: 'الهويات والبطاقات' };
+const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة', hr: 'الموارد البشرية', auditor: 'المدقق', card_officer: 'الهويات والبطاقات',
+  security_officer: 'أمن الحسابات' };
 
 let facOptions = {};
 
@@ -21,7 +22,6 @@ function row(s) {
     <td class="small">${(s.roles || []).map((r) => ROLE_NAMES[r] || esc(r)).join('، ')}${s.is_teacher ? '<br><span class="pill">مدرّس أيضاً</span>' : ''}</td>
     <td class="small id">${esc(fmtDate(s.since))}</td>
     <td><button class="ghost" data-employee="${s.person_id}">الملف الوظيفي</button>
-      <button class="ghost mt-1" data-staffreset="${s.person_id}">إعادة تعيين كلمة المرور</button>
       <button class="ghost mt-1" data-staffoff="${s.person_id}" data-roles="${(s.roles || []).join(',')}">سحب الأدوار</button>
       ${s.is_teacher ? '' : `<select class="mt-1" data-posfac="${s.person_id}">${options(facOptions)}</select>
       <button class="ghost mt-1" data-toteach="${s.person_id}">نقل إلى التدريس</button>`}</td></tr>`;
@@ -83,11 +83,5 @@ export function bind() {
   onData('toteach', async (id) => {
     const { error } = await changePosition(code, id, 'teacher', document.querySelector(`[data-posfac="${id}"]`).value);
     if (error) fail(error); else navigate('teacher', id);
-  });
-  onData('staffreset', async (id, btn) => {
-    btn.disabled = true;
-    const { data, error } = await resetMemberPassword(code, id);
-    btn.disabled = false;
-    if (error) fail(error); else showAccount(data, 'كلمة مرور مؤقتة جديدة');
   });
 }

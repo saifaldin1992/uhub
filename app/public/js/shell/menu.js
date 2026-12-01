@@ -1,5 +1,5 @@
 // Side-menu structure per role. A group has `children` (an accordion submenu); a leaf has `view`.
-import { state, adminOf, registrarOf, hrOf, auditorOf, cardsOf, isOwner, leadScope } from '../core/state.js';
+import { state, adminOf, registrarOf, hrOf, auditorOf, cardsOf, securityOf, isOwner, leadScope } from '../core/state.js';
 
 const OWNER_MENU = [
   { view: 'owner', label: 'لوحة المالك', icon: 'gauge', tone: 'blue' },
@@ -54,6 +54,8 @@ const cardsGroup = (admin) => ({ id: 'cardsgroup', label: 'الهويات وال
 const ACCESS = { id: 'accessgroup', label: 'الدخول والأجهزة', icon: 'list', tone: 'green',
   children: [['accesszones', 'المناطق ونقاط الوصول'], ['accesspolicies', 'سياسات الدخول'], ['accessgrants', 'الاستثناءات'], ['accesselevators', 'المصاعد'],
     ['accessdevices', 'الأجهزة والمزامنة'], ['accessevents', 'أحداث الدخول']] };
+// the employee the admin delegated the account resets to (security_officer)
+const SECURITY = { view: 'accountsec', label: 'أمن الحسابات', icon: 'person', tone: 'red' };
 const CARDS_HIDDEN = [{ view: 'cardperson', label: 'ملف البطاقات', group: 'cardsgroup' },
   { view: 'cardprint', label: 'طباعة البطاقة', group: 'cardsgroup' }];
 const OFFICE_HIDDEN = [
@@ -65,7 +67,7 @@ const ADMIN_MENU = [
   { view: 'instdash', label: 'لوحة المؤسسة', icon: 'gauge', tone: 'blue' },
   { id: 'people', label: 'الأشخاص', icon: 'people', tone: 'indigo',
     children: [['students', 'الطلاب'], ['teachers', 'المدرّسون'], ['staff', 'الكادر الإداري'], ['import', 'استيراد من ملف'],
-      ['recnumbers', 'إدارة الأرقام']] },
+      ['recnumbers', 'إدارة الأرقام'], ['accountsec', 'أمن الحسابات']] },
   { id: 'academic', label: 'الشؤون العلمية', icon: 'book', tone: 'green',
     children: [['faculties', 'الكليات والأقسام'], ['instcourses', 'المقررات والجداول'],
       ['studysys', 'النظام الدراسي والفترات'], ['calendar', 'التقويم الأكاديمي']] },
@@ -106,6 +108,7 @@ export function menuFor() {
   if (!adminOf().length && hrOf().length) m.push(HR);
   if (!adminOf().length && auditorOf().length) m.push(AUDIT);
   if (adminOf().length || cardsOf().length) m.push(cardsGroup(adminOf().length > 0), ACCESS);
+  if (!adminOf().length && securityOf().length) m.push(SECURITY);
   // «بطاقتي» only for someone who belongs to an institution (the platform owner has no card)
   m.push(me.person?.institution_code ? ACCOUNT : { ...ACCOUNT, children: ACCOUNT.children.filter(([v]) => v !== 'mycard') });
   return m;

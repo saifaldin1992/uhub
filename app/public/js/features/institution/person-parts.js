@@ -1,5 +1,6 @@
 // Cards shared by the student and teacher pages: contact details, account, restriction, history.
-import { updatePerson, setRestriction, setCapability, resetMemberPassword } from '../../data/members.js';
+import { updatePerson, setRestriction, setCapability } from '../../data/members.js';
+import { securityCard, bindSecurity } from '../security/reset-parts.js';
 import { $, esc, field, onData } from '../../core/dom.js';
 import { fmtId, uniNo } from '../../core/ids.js';
 import { state } from '../../core/state.js';
@@ -39,9 +40,9 @@ export const contactCard = (p) => `<div class="card"><h3>البيانات الش
   <p class="small muted">الرقم الموحد لا يتغير أبداً.</p>
   <button id="pSave">حفظ البيانات</button></div>`;
 
-export const passwordCard = () => `<div class="card"><h3>الحساب</h3>
-  <p class="small muted">تُنشأ كلمة مرور مؤقتة تظهر لك مرة واحدة، ويُلزَم صاحب الحساب بتغييرها عند الدخول.</p>
-  <button class="ghost" id="resetPw">إعادة تعيين كلمة المرور</button></div>`;
+export const passwordCard = () => `<div class="card"><h3>أمن الحساب</h3>
+  <p class="small muted">كلمة مرور مؤقتة تظهر لك مرة واحدة ويُلزَم صاحب الحساب بتغييرها، أو إعادة ضبط التحقق بخطوتين إن فقد هاتفه.</p>
+  ${securityCard('p')}</div>`;
 
 /** Restriction level plus per-service switches (`caps`: { code: label }, `denied`: list of denied codes). */
 export function restrictionCard(p, caps, denied) {
@@ -66,12 +67,7 @@ export function bindPersonActions(personId, code) {
   const done = ({ error }) => (error ? fail(error) : render());
   $('pSave').onclick = async () => done(await updatePerson(personId,
     { name: $('pName').value, email: $('pEmail').value, phone: $('pPhone').value }));
-  $('resetPw').onclick = async () => {
-    $('resetPw').disabled = true;
-    const { data, error } = await resetMemberPassword(code, personId);
-    $('resetPw').disabled = false;
-    if (error) fail(error); else showAccount(data, 'كلمة مرور مؤقتة جديدة');
-  };
+  bindSecurity(code, () => personId, (data) => showAccount(data, 'كلمة مرور مؤقتة جديدة'));
   onData('restrict', async (id) => done(await setRestriction(id, field('level', id).value, field('reason', id).value)));
   onData('capset', async (value) => {
     const [cap, deny] = value.split('|');

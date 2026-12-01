@@ -79,7 +79,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('employee sees students but cannot create accounts', (await text(page)).includes('أحمد علي') && !(await page.$('#nsSave')));
     await page.fill('#sSearch', '101000120261002012'); await page.click('#sList [data-openstudent]'); await nav.loaded(page);
     check('employee opens a student file without restriction or password powers',
-      (await text(page)).includes('البيانات الدراسية') && !(await page.$('[data-restrict]')) && !(await page.$('#resetPw')));
+      (await text(page)).includes('البيانات الدراسية') && !(await page.$('[data-restrict]')) && !(await page.$('[data-secpw]')));
     await nav.go(page, 'المقررات والجداول');
     await page.click('#cList [data-opencourse]'); await nav.loaded(page);
     check('employee manages the course timetable', !!(await page.$('#mAdd')) && !!(await page.$('#eAdd')));

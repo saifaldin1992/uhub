@@ -65,7 +65,8 @@ export const INSTITUTION_ACTIONS = {
   'attendance.correction_requested': 'طلب تصحيح حضور', 'attendance.correction_decided': 'قرار تصحيح حضور',
   'request.submitted': 'تقديم طلب طالب', 'request.decided': 'قرار على طلب طالب', 'student.advisor': 'تعيين مرشد أكاديمي',
   'institution.ownership': 'تغيير نوع المؤسسة', 'account.password_reset': 'إعادة تعيين كلمة مرور حساب',
-  'institution.activated': 'تفعيل رقم المؤسسة', 'person.name_en': 'تعديل الاسم بالإنجليزية', 'safety.access_approved': 'موافقة على اطلاع',
+  'institution.activated': 'تفعيل رقم المؤسسة', 'person.name_en': 'تعديل الاسم بالإنجليزية',
+  'person.mfa_reset': 'إعادة ضبط التحقق بخطوتين', 'safety.access_approved': 'موافقة على اطلاع',
 };
 
 /** Arabic name of any audit event (falls back to the stored code). */

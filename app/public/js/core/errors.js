@@ -44,6 +44,12 @@ const KNOWN = [
   [/switch off the points and zones inside it first/, 'عطّل أولاً نقاط الوصول والمناطق التي داخلها.'],
   [/switch on the zone that contains it first/, 'فعّل أولاً المنطقة التي تحتويها.'],
   [/the course has student records/, 'للمقرر سجلات طلاب (تسجيل أو حضور أو علامات)، فلا يُحذف.'],
+  [/write the reason \(3 to 200/, 'اكتب السبب (من 3 إلى 200 حرف).'],
+  [/confirm that the identity was checked/, 'أكّد أنك تحققت من هوية صاحب الحساب حضورياً.'],
+  [/you cannot reset your own account/, 'لا تُعاد كلمة مرور حسابك أنت من هنا: غيّرها من «كلمة المرور».'],
+  [/only the institution admin can reset this account/, 'هذا الحساب يعيده مسؤول المؤسسة فقط.'],
+  [/only the admin or a security officer/, 'هذا الإجراء لمسؤول المؤسسة أو لموظف أمن الحسابات فقط.'],
+  [/could not reset two-step verification|could not read two-step verification/, 'تعذّرت إعادة ضبط التحقق بخطوتين. أعد المحاولة.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

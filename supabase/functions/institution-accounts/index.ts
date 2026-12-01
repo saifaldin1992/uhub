@@ -1,12 +1,19 @@
-// uhub: an institution admin creates student / teacher accounts and resets their passwords.
+// uhub: institution accounts — creating them (the admin) and resetting passwords or two-step verification.
 // Runs on the server with the service key (never sent to the browser). Every request is checked against the
-// caller's own session: the caller must be the active university admin of the institution concerned.
+// caller's own session (see below for who may do what).
 //   POST { action: "create", institution_code, kind: "student"|"teacher", full_name, faculty_code, year?, level?, section?, shift?, degree? }
 //   POST { action: "create", institution_code, kind: "staff", full_name }   (administrative employee: registration office)
 //   POST { action: "create_many", institution_code, rows: [ same fields as "create" ] }   (import, up to 50 rows per call)
-//   POST { action: "reset", institution_code, person_id }
+//   POST { action: "reset", institution_code, person_id, reason, identity_checked: true }       (password)
+//   POST { action: "mfa_reset", institution_code, person_id, reason, identity_checked: true }   (two-step verification)
 // The temporary password is returned ONCE and must be changed at the next sign-in.
+// Account creation: the institution admin only. Resets: the admin or a security officer (أمن الحسابات, migration 0050);
+// admins and security officers themselves are reset only by the admin, and nobody resets their own account here.
+// A reset needs a written reason and the confirmation that the person's identity was checked in person; it is audited and
+// the person sees a notice at the next sign-in.
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { resetPassword, resetMfa, tempPassword } from "./reset.ts";
+import type { Body, Caller, Fail } from "./reset.ts";
 
 const ALLOWED_ORIGINS = [
   "https://uhub-staging.uhubwaw.workers.dev",
@@ -25,17 +32,6 @@ const cors = (origin: string | null) => ({
 });
 const json = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "content-type": "application/json" } });
-
-function tempPassword() {
-  const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  return Array.from(crypto.getRandomValues(new Uint8Array(14)), (b) => alphabet[b % alphabet.length]).join("");
-}
-
-type Body = {
-  action?: string; institution_code?: string; kind?: string; full_name?: string; faculty_code?: string;
-  year?: number; level?: number; section?: string | null; shift?: string; degree?: string; person_id?: string; rows?: Body[];
-};
-type Fail = { error: string; status: number };
 
 async function createAccount(admin: SupabaseClient, b: Body, code: string, gov: string, actor: string): Promise<object | Fail> {
   const kind = ["student", "teacher", "staff"].includes(b.kind ?? "") ? b.kind as string : "";
@@ -110,27 +106,6 @@ async function createMany(admin: SupabaseClient, b: Body, code: string, gov: str
   return { results };
 }
 
-async function resetPassword(admin: SupabaseClient, b: Body, code: string, actor: string): Promise<object | Fail> {
-  const personId = (b.person_id ?? "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(personId)) return { error: "invalid person id", status: 400 };
-  const [{ data: st }, { data: te }, { data: staff }] = await Promise.all([
-    admin.from("students").select("person_id").eq("person_id", personId).eq("institution_code", code).maybeSingle(),
-    admin.from("teachers").select("person_id").eq("person_id", personId).eq("institution_code", code).maybeSingle(),
-    admin.from("role_assignments").select("id").eq("person_id", personId).eq("role", "registrar")
-      .eq("scope_type", "university").eq("scope_code", code).is("revoked_at", null).maybeSingle(),
-  ]);
-  if (!st && !te && !staff) return { error: "this person is not a member of the institution", status: 404 };
-  const { data: person } = await admin.from("persons").select("uid, full_name, auth_user_id").eq("id", personId).maybeSingle();
-  if (!person?.auth_user_id) return { error: "this person has no login account", status: 404 };
-  const password = tempPassword();
-  const { error } = await admin.auth.admin.updateUserById(person.auth_user_id, { password });
-  if (error) { console.error("password update failed:", error.message); return { error: "could not reset the password", status: 500 }; }
-  await admin.from("persons").update({ must_change_password: true }).eq("id", personId);
-  const unified = String(person.uid).trim();
-  await admin.from("audit_log").insert({ actor_id: actor, action: "person.password_reset", target: unified, details: {}, institution_code: code });
-  return { uid: unified, full_name: person.full_name, temporary_password: password };
-}
-
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
@@ -141,13 +116,19 @@ Deno.serve(async (req) => {
   const code = (b.institution_code ?? "").trim();
   if (!/^\d{3}$/.test(code)) return json({ error: "institution code must be 3 digits" }, 400, origin);
 
-  // the caller must be the active university admin of this institution (checked with the caller's own session)
+  // the caller is checked with their own session: account creation needs the admin; resets the admin or a security officer
   const url = Deno.env.get("SUPABASE_URL")!;
   const asCaller = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!,
     { global: { headers: { Authorization: req.headers.get("authorization") ?? "" } } });
-  const { data: isAdmin } = await asCaller.rpc("has_role", { p_role: "university_admin", p_inst: code });
-  if (isAdmin !== true) return json({ error: "only the active university admin of this institution can do this" }, 403, origin);
-  const { data: actor } = await asCaller.rpc("current_person_id");
+  const resetting = b.action === "reset" || b.action === "mfa_reset";
+  const [{ data: isAdmin }, { data: isSecurity }, { data: actor }] = await Promise.all([
+    asCaller.rpc("has_role", { p_role: "university_admin", p_inst: code }),
+    asCaller.rpc("inst_security", { p: code }), asCaller.rpc("current_person_id")]);
+  if (isAdmin !== true && !(resetting && isSecurity === true)) {
+    return json({ error: resetting ? "only the admin or a security officer of this institution can do this"
+      : "only the active university admin of this institution can do this" }, 403, origin);
+  }
+  const caller: Caller = { actor, isAdmin: isAdmin === true };
 
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: inst } = await admin.from("institutions").select("gov").eq("code", code).maybeSingle();
@@ -155,7 +136,8 @@ Deno.serve(async (req) => {
 
   const result = b.action === "create" ? await createAccount(admin, b, code, inst.gov, actor)
     : b.action === "create_many" ? await createMany(admin, b, code, inst.gov, actor)
-    : b.action === "reset" ? await resetPassword(admin, b, code, actor)
+    : b.action === "reset" ? await resetPassword(admin, b, code, caller)
+    : b.action === "mfa_reset" ? await resetMfa(admin, b, code, caller)
     : { error: "unknown action", status: 400 };
   if ("error" in result) return json({ error: result.error }, (result as Fail).status, origin);
   return json(result, 200, origin);

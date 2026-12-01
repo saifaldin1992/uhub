@@ -1,6 +1,7 @@
 // Who is signed in, and which screen they land on.
 import { signOut, myRestriction, myAccountStatus, assurance } from '../data/auth.js';
 import { loadProfile } from '../data/people.js';
+import { myNotice } from '../data/security.js';
 import { $, main } from '../core/dom.js';
 import { state, isOwner } from '../core/state.js';
 import { memberOf } from '../core/membership.js';
@@ -33,6 +34,7 @@ export async function loadMe() {
   if (status.must_change_password) return renderForcedPassword(uid);
 
   state.me = { uid, restriction, ...(await loadProfile(uid)) };
+  state.securityNotice = (await myNotice()).data || null;   // a reset by the institution since the last sign-in
   setHomeInstitution(state.me.institution?.number);
   if (state.tenant && !isOwner() && !memberOf(state.me, state.tenant.code)) {   // signed in on another institution's link
     await signOut();

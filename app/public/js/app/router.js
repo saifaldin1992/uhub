@@ -9,6 +9,7 @@ import { renderSidebar } from '../shell/sidebar.js';
 import { loadNotifications } from '../shell/notifications.js';
 import { SCREENS } from './registry.js';
 import { enhance } from '../core/enhance.js';
+import { noticeBanner, bindNotice } from './security-notice.js';
 
 // Only the latest render may draw: a slow screen that finishes after the person has already moved on is dropped.
 let drawing = 0;
@@ -31,8 +32,9 @@ export async function render() {
   try {
     const html = await screen.view();
     if (mine !== drawing) return;
-    main.innerHTML = html;
+    main.innerHTML = noticeBanner() + html;
     screen.bind?.();
+    bindNotice();
     enhance(main);
   } catch (e) {
     if (mine === drawing) main.innerHTML = errText(e);
