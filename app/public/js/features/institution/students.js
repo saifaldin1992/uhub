@@ -1,6 +1,7 @@
 // Institution admin and registration office: students — search, filters, and creating student accounts.
 import { students, createMember } from '../../data/members.js';
-import { faculties } from '../../data/structure.js';
+import { faculties, sectionSettings } from '../../data/structure.js';
+import { sectionField } from './section-field.js';
 import { enhance } from '../../core/enhance.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
@@ -22,13 +23,13 @@ const filters = () => `<div class="grid form">
   <div><label for="sStatus">الحالة الدراسية</label><select id="sStatus">${options({ ...ALL, ...STUDENT_STATUS }, '')}</select></div>
   <div><label for="sLevel">التقييد</label><select id="sLevel">${options({ ...ALL, ...LEVELS }, '')}</select></div></div>`;
 
-const addForm = () => `<div class="card"><h3>إضافة طالب</h3>
+const addForm = (names) => `<div class="card"><h3>إضافة طالب</h3>
   <div class="grid form">
     <div><label for="nsName">الاسم الكامل</label><input id="nsName" maxlength="120"></div>
     <div><label for="nsFac">الكلية</label><select id="nsFac">${options(facNames)}</select></div>
     <div><label for="nsYear">سنة القبول</label><input id="nsYear" type="number" value="${new Date().getFullYear()}"></div>
     <div><label for="nsLevel">المرحلة</label><input id="nsLevel" type="number" min="1" max="8" value="1"></div>
-    <div><label for="nsSection">الشعبة</label><input id="nsSection" maxlength="10" placeholder="أ"></div>
+    <div><label for="nsSection">الشعبة</label>${sectionField(names, '', 'id="nsSection"', '—')}</div>
     <div><label for="nsShift">الدراسة</label><select id="nsShift">${options(SHIFTS, 'morning')}</select></div>
     <div><label for="nsDegree">الشهادة</label><select id="nsDegree">${options(DEGREES, 'bachelor')}</select></div>
     <div><label for="nsChannel">قناة القبول</label><select id="nsChannel">${options(CHANNELS, 'central')}</select></div>
@@ -65,12 +66,12 @@ function draw() {
 
 export async function view() {
   const code = officeInst();
-  const [{ data, error }, { data: facs }] = await Promise.all([students(code), faculties(code)]);
+  const [{ data, error }, { data: facs }, secs] = await Promise.all([students(code), faculties(code), sectionSettings(code)]);
   if (error) return errText(error);
   rows = data.sort((a, b) => a.person.full_name.localeCompare(b.person.full_name, 'ar'));
   facNames = Object.fromEntries((facs || []).map((f) => [f.code, `${f.code} — ${f.name}`]));
   return `<div id="accountResult"></div><div class="card"><div class="row"><h3>الطلاب</h3><span class="small muted" id="sCount"></span></div>
-    ${filters()}<div id="sList" class="mt-2"></div></div>${isAdmin() ? addForm() : ''}`;
+    ${filters()}<div id="sList" class="mt-2"></div></div>${isAdmin() ? addForm(secs.names) : ''}`;
 }
 
 export function bind() {

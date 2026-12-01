@@ -218,6 +218,9 @@
  "safety_reports": {
   "scope": "institution"
  },
+ "section_settings": {
+  "scope": "institution"
+ },
  "student_advisors": {
   "scope": "via",
   "column": "student_id",

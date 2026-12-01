@@ -68,7 +68,7 @@ export const INSTITUTION_ACTIONS = {
   'institution.activated': 'تفعيل رقم المؤسسة', 'person.name_en': 'تعديل الاسم بالإنجليزية',
   'person.mfa_reset': 'إعادة ضبط التحقق بخطوتين', 'fields.saved': 'حفظ حقل', 'fields.removed': 'إزالة حقل',
   'fields.value': 'تعديل بيانات إضافية', 'safety.access_approved': 'موافقة على اطلاع', 'lists.exported': 'عرض أو تصدير قائمة',
-  'grades.template_saved': 'حفظ قالب مكوّنات الدرجة', 'grades.parts_saved': 'حفظ درجات المكوّنات',
+  'grades.template_saved': 'حفظ قالب مكوّنات الدرجة', 'sections.saved': 'حفظ شعب المؤسسة', 'grades.parts_saved': 'حفظ درجات المكوّنات',
 };
 
 /** Arabic name of any audit event (falls back to the stored code). */

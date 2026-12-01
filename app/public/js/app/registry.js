@@ -82,6 +82,7 @@ import * as accountsec from '../features/security/accounts.js';
 import * as fields from '../features/institution/fields.js';
 import * as lists from '../features/institution/lists.js';
 import * as gradetpl from '../features/institution/grade-template.js';
+import * as sections from '../features/institution/sections.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -93,5 +94,5 @@ export const SCREENS = {
   myrequests, discipline, clearance, actions, advisor, fees, progress: mycourses, expected: grades, myassign, srequests, advisees,
   instnumbers, instcard, recnumbers, audit, employee, reports,
   cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings, mycard,
-  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators, platformerrors, accountsec, fields, lists, gradetpl,
+  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators, platformerrors, accountsec, fields, lists, gradetpl, sections,
 };

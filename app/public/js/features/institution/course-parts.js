@@ -3,6 +3,7 @@ import { esc } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { DAYS, STAGES } from '../../core/labels.js';
 import { table, options, today } from '../../core/ui.js';
+import { sectionField } from './section-field.js';
 
 const hhmm = (t) => esc(String(t || '').slice(0, 5));
 export const currentSemester = () => `${new Date().getFullYear()}-${new Date().getMonth() < 6 ? 2 : 1}`;
@@ -49,14 +50,14 @@ function termField(terms, id = 'eSem') {
 }
 
 /** The enrolled students, by section of this course (migration 0061: the section is per course; the office changes it here). */
-export function enrollmentsCard(list, people, terms = []) {
+export function enrollmentsCard(list, people, terms = [], names = []) {
   const termName = new Map(terms.map((t) => [t.code, t.name]));
   const sorted = [...list].sort((a, b) => (a.section || '').localeCompare(b.section || '', 'ar')
     || (people.get(a.student_id)?.full_name || '').localeCompare(people.get(b.student_id)?.full_name || '', 'ar'));
   const rows = sorted.map((e) => {
     const p = people.get(e.student_id);
     return `<tr><td>${esc(p?.full_name || '—')}<br><span class="small muted id">${fmtId(p?.uid)}</span></td>
-      <td><input class="w-s" maxlength="10" aria-label="الشعبة" data-esec="${e.student_id}|${esc(e.semester)}" value="${esc(e.section || '')}"></td>
+      <td>${sectionField(names, e.section, `aria-label="الشعبة" data-esec="${e.student_id}|${esc(e.semester)}"`, '—', 'w-s')}</td>
       <td>${esc(termName.get(e.semester) || '')} <span class="id small muted">${esc(e.semester)}</span></td>
       <td><button class="ghost" data-unenroll="${e.student_id}|${esc(e.semester)}">إزالة</button></td></tr>`;
   });
@@ -69,13 +70,13 @@ export function enrollmentsCard(list, people, terms = []) {
     ${table(['الطالب', 'الشعبة', 'الفترة', ''], rows)}
     <div class="grid form mt-2">
       <div><label for="eUid">الرقم الموحد للطالب</label><input id="eUid" inputmode="numeric" dir="ltr"></div>
-      <div><label for="eSec">الشعبة في هذه المادة</label><input id="eSec" maxlength="10" placeholder="شعبة الطالب نفسها"></div>
+      <div><label for="eSec">الشعبة في هذه المادة</label>${sectionField(names, '', 'id="eSec"', 'شعبة الطالب نفسها')}</div>
       <div><label for="eSem">الفترة الدراسية</label>${termField(terms)}</div></div>
     <button class="mt-2" id="eAdd">تسجيل الطالب</button></div>`;
 }
 
 /** Enrol a whole group at once: every active student of the course's faculty at a level (optionally a section). */
-export function bulkCard(sections, terms) {
+export function bulkCard(sections, terms, names = []) {
   const levels = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [String(n), `المرحلة ${n}`]));
   const sectionOpts = { '': 'كل الشعب', ...Object.fromEntries(sections.map((x) => [x, x])) };
   return `<div class="card"><h3>تسجيل مجموعة</h3>
@@ -83,7 +84,7 @@ export function bulkCard(sections, terms) {
     <div class="grid form">
       <div><label for="bLevel">المرحلة</label><select id="bLevel">${options(levels, '1')}</select></div>
       <div><label for="bSection">الطلاب من شعبة</label><select id="bSection">${options(sectionOpts, '')}</select></div>
-      <div><label for="bCourseSec">شعبتهم في هذه المادة</label><input id="bCourseSec" maxlength="10" placeholder="شعبة كل طالب نفسها"></div>
+      <div><label for="bCourseSec">شعبتهم في هذه المادة</label>${sectionField(names, '', 'id="bCourseSec"', 'شعبة كل طالب نفسها')}</div>
       <div><label for="bSem">الفترة الدراسية</label>${termField(terms, 'bSem')}</div></div>
     <button class="mt-2" id="bAdd">تسجيل المجموعة</button></div>`;
 }

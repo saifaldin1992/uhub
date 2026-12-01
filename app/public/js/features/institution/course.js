@@ -8,16 +8,23 @@ import { render, navigate } from '../../app/router.js';
 import * as parts from './course-parts.js';
 
 let studentsByUid = new Map();
-let group = [];   // active students of the course's faculty, for group enrolment
+let group = [];
+let names = [];   // the institution's sections (0066); empty = free text
+/** A student's own class section as a default for a course, when it fits the institution's list. */
+const ownSection = (sec) => {
+  const v = sec?.trim().slice(0, 10) || null;
+  return v && (!names.length || names.includes(v)) ? v : null;
+};   // active students of the course's faculty, for group enrolment
 
 export async function view() {
   const id = state.param;
   const code = officeInst();
   const { data: c } = id ? await st.course(id) : { data: null };
   if (!c) return `${errText({ message: 'اختر مقرراً من القائمة.' })}<button id="backList">المقررات</button>`;
-  const [{ data: tch }, { data: stu }, { data: meets }, { data: exs }, { data: enr }, { data: depts }, { data: termList }] = await Promise.all([
-    teachers(code), students(code), st.meetings(id), st.exams(id), st.enrollments(id), st.departments(code), st.terms(code),
-  ]);
+  const [{ data: tch }, { data: stu }, { data: meets }, { data: exs }, { data: enr }, { data: depts }, { data: termList }, secs] =
+    await Promise.all([teachers(code), students(code), st.meetings(id), st.exams(id), st.enrollments(id), st.departments(code),
+      st.terms(code), st.sectionSettings(code)]);
+  names = secs.names;
   const deptOpts = { '': '— بدون قسم —', ...Object.fromEntries((depts || []).filter((d) => d.faculty_code === c.faculty_code).map((d) => [d.id, d.name])) };
   studentsByUid = new Map((stu || []).map((s) => [s.person.uid, s.person]));
   group = (stu || []).filter((s) => s.faculty_code === c.faculty_code && s.status === 'active');
@@ -26,8 +33,8 @@ export async function view() {
   document.getElementById('pageTitle').textContent = c.name;
   return `<p id="courseMsg" class="small"></p><button class="ghost" id="backList">كل المقررات</button><div class="mt-2"></div>
     ${parts.infoCard(c, tOpts, deptOpts)}${parts.meetingsCard(meets || [])}${parts.examsCard(exs || [])}
-    ${parts.enrollmentsCard(enr || [], people, termList || [])}
-    ${parts.bulkCard([...new Set(group.map((s) => s.section).filter(Boolean))].sort(), termList || [])}`;
+    ${parts.enrollmentsCard(enr || [], people, termList || [], names)}
+    ${parts.bulkCard([...new Set(group.map((s) => s.section).filter(Boolean))].sort(), termList || [], names)}`;
 }
 
 const report = ({ data, error }) => {
@@ -63,7 +70,7 @@ function bindBulk(id) {
     const level = Number($('bLevel').value), section = $('bSection').value, sem = $('bSem').value.trim();
     const courseSec = $('bCourseSec').value.trim();
     const rows = group.filter((s) => s.level === level && (!section || s.section === section))
-      .map((s) => ({ student_id: s.person_id, course_id: id, semester: sem, section: courseSec || s.section?.trim().slice(0, 10) || null }));
+      .map((s) => ({ student_id: s.person_id, course_id: id, semester: sem, section: courseSec || ownSection(s.section) }));
     if (!rows.length) { report({ error: { message: 'لا يوجد طلاب مستمرون بهذه المرحلة والشعبة في كلية المقرر.' } }); return; }
     const { error } = await st.enrollMany(rows);
     if (error) { report({ error }); return; }
@@ -76,8 +83,8 @@ function bindEnrollments(id) {
   $('eAdd').onclick = async () => {
     const p = studentsByUid.get($('eUid').value.replace(/\s+/g, ''));
     if (!p) { report({ error: { message: 'لا يوجد طالب بهذا الرقم في مؤسستك.' } }); return; }
-    const own = group.find((s) => s.person_id === p.id)?.section?.trim().slice(0, 10);
-    const res = await st.enroll(p.id, id, $('eSem').value.trim(), $('eSec').value.trim() || own || null);
+    const own = ownSection(group.find((s) => s.person_id === p.id)?.section);
+    const res = await st.enroll(p.id, id, $('eSem').value.trim(), $('eSec').value.trim() || own);
     if (res.error && /duplicate|unique/.test(res.error.message)) res.error = { message: 'الطالب مسجل في هذا المقرر لهذا الفصل.' };
     report(res);
   };

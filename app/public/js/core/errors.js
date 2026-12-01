@@ -67,6 +67,8 @@ const KNOWN = [
   [/student records are never deleted/, 'قيود ملف الطالب لا تُحذف؛ أغلق القيد أو أضف قيداً يصحّحه.'],
   [/student_fees rows are never deleted/, 'القيود المالية لا تُحذف؛ سجّل قيداً معاكساً (تخفيض أو مبلغ مسترد).'],
   [/the student has a grade in this course/, 'للطالب درجة في هذه المادة: لا يمكن إزالته منها.'],
+  [/the section is not in the institution's list of sections/, 'الشعبة ليست في قائمة شعب المؤسسة (الشؤون العلمية ← الشعب).'],
+  [/a section name is repeated/, 'اسم شعبة مكرر.'], [/at most 60 sections/, 'ستون شعبة على الأكثر.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

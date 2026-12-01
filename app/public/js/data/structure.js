@@ -73,3 +73,10 @@ export const addCalendarEvent = (e) => db.from('calendar_events').insert(e).sele
 export const deleteCalendarEvent = (id) => db.from('calendar_events').delete().eq('id', id).select();
 export const pendingCorrectionsCount = async (code) => (await db.from('attendance_corrections')
   .select('id', { count: 'exact', head: true }).eq('institution_code', code).eq('status', 'pending')).count || 0;
+
+/* sections (migration 0066): the institution's naming style and list; empty list = free text */
+export const sectionSettings = async (code) => {
+  const { data } = await db.from('section_settings').select('style,names').eq('institution_code', code).maybeSingle();
+  return data || { style: 'letters', names: [] };
+};
+export const saveSectionSettings = (code, style, names) => rpc('section_settings_save', { p_inst: code, p_style: style, p_names: names });
