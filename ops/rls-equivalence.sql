@@ -9,8 +9,8 @@ declare u uuid; t text[]; n bigint; h text;
   tabs text[][] := array[
     ['person_records', 'id::text'], ['record_status_events', 'id::text'], ['audit_log', 'id::text'], ['persons', 'id::text'],
     ['students', 'person_id::text'], ['teachers', 'person_id::text'], ['role_assignments', 'id::text'], ['courses', 'id::text'],
-    ['class_meetings', 'id::text'], ['exams', 'id::text'], ['enrollments', 'student_id||course_id||semester'],
-    ['grades', 'student_id||course_id||semester'], ['attendance', 'id::text'], ['student_fees', 'id::text'],
+    ['class_meetings', 'id::text'], ['exams', 'id::text'], ['enrollments', 'student_id::text||course_id::text||semester'],
+    ['grades', 'student_id::text||course_id::text||semester'], ['attendance', 'id::text'], ['student_fees', 'id::text'],
     ['student_records', 'id::text'], ['academic_enrollments', 'id::text'], ['employment_assignments', 'id::text'],
     ['cards', 'id::text'], ['card_events', 'id::text'], ['access_events', 'id::text']];
 begin
