@@ -60,6 +60,18 @@ walk(path.join(ROOT, 'app/public/js')).filter((f) => f.endsWith('.js')).forEach(
   if (r.status !== 0) report(path.relative(ROOT, abs), 0, `does not parse: ${String(r.stderr).split('\n').find((l) => /Error/.test(l)) || 'syntax error'}`);
 });
 
+// decision 10 (docs/separation.md): every table created in migrations/ is classified in migrations/tenancy.json, so an
+// institution can always be separated: 'institution', 'via' (through a parent row), 'central' or 'mixed'
+const tenancy = JSON.parse(fs.readFileSync(path.join(ROOT, 'migrations/tenancy.json'), 'utf8'));
+const SCOPE_NAMES = ['institution', 'via', 'central', 'mixed'];
+fs.readdirSync(path.join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).forEach((f) => {
+  const sql = fs.readFileSync(path.join(ROOT, 'migrations', f), 'utf8');
+  for (const m of sql.matchAll(/create table (?:if not exists )?(?:public\.)?([a-z_]+)/gi)) {
+    const t = tenancy[m[1].toLowerCase()];
+    if (!t || !SCOPE_NAMES.includes(t.scope)) report(`migrations/${f}`, 0, `table "${m[1]}" is not classified in migrations/tenancy.json`);
+  }
+});
+
 if (problems.length) {
   console.error(`Code standards: ${problems.length} problem(s)\n${problems.join('\n')}`);
   process.exit(1);

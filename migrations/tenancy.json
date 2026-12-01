@@ -1,0 +1,235 @@
+{
+ "_about": "Decision 10 (docs/separation.md): every table is 'institution' (has institution_code), 'via' (belongs to an institution through a parent row), 'central' (stays with the platform) or 'mixed' (institution rows where institution_code is set, platform rows otherwise). app/scripts/check-standards.js refuses a table created in migrations/ that is not listed here.",
+ "academic_enrollments": {
+  "scope": "institution"
+ },
+ "academic_terms": {
+  "scope": "institution"
+ },
+ "access_event_counts": {
+  "scope": "institution"
+ },
+ "access_events": {
+  "scope": "institution"
+ },
+ "access_grants": {
+  "scope": "institution"
+ },
+ "access_points": {
+  "scope": "institution"
+ },
+ "access_rules": {
+  "scope": "institution"
+ },
+ "access_sync": {
+  "scope": "institution"
+ },
+ "access_zones": {
+  "scope": "institution"
+ },
+ "admissions": {
+  "scope": "institution"
+ },
+ "announcements": {
+  "scope": "institution"
+ },
+ "assignments": {
+  "scope": "via",
+  "column": "course_id",
+  "parent": "courses"
+ },
+ "attendance": {
+  "scope": "via",
+  "column": "course_id",
+  "parent": "courses"
+ },
+ "attendance_corrections": {
+  "scope": "institution"
+ },
+ "audit_events": {
+  "scope": "mixed"
+ },
+ "audit_log": {
+  "scope": "mixed"
+ },
+ "calendar_events": {
+  "scope": "institution"
+ },
+ "card_credentials": {
+  "scope": "institution"
+ },
+ "card_events": {
+  "scope": "institution"
+ },
+ "card_keys": {
+  "scope": "institution"
+ },
+ "card_settings": {
+  "scope": "institution"
+ },
+ "cards": {
+  "scope": "institution"
+ },
+ "class_meetings": {
+  "scope": "via",
+  "column": "course_id",
+  "parent": "courses"
+ },
+ "client_errors": {
+  "scope": "central"
+ },
+ "courses": {
+  "scope": "institution"
+ },
+ "decisions": {
+  "scope": "institution"
+ },
+ "departments": {
+  "scope": "institution"
+ },
+ "devices": {
+  "scope": "institution"
+ },
+ "employment_assignments": {
+  "scope": "institution"
+ },
+ "enrollments": {
+  "scope": "via",
+  "column": "course_id",
+  "parent": "courses"
+ },
+ "exams": {
+  "scope": "via",
+  "column": "course_id",
+  "parent": "courses"
+ },
+ "faculties": {
+  "scope": "institution"
+ },
+ "governorates": {
+  "scope": "central"
+ },
+ "grades": {
+  "scope": "via",
+  "column": "record_id",
+  "parent": "person_records"
+ },
+ "id_counters": {
+  "scope": "institution"
+ },
+ "institution_environments": {
+  "scope": "central"
+ },
+ "institution_requests": {
+  "scope": "central"
+ },
+ "institution_types": {
+  "scope": "central"
+ },
+ "institutions": {
+  "scope": "central"
+ },
+ "numbering_settings": {
+  "scope": "central"
+ },
+ "org_units": {
+  "scope": "institution"
+ },
+ "payments": {
+  "scope": "central"
+ },
+ "person_capability_denials": {
+  "scope": "via",
+  "column": "person_id",
+  "parent": "persons"
+ },
+ "person_photos": {
+  "scope": "via",
+  "column": "person_id",
+  "parent": "persons"
+ },
+ "person_records": {
+  "scope": "institution"
+ },
+ "person_restriction_log": {
+  "scope": "institution"
+ },
+ "persons": {
+  "scope": "institution"
+ },
+ "plans": {
+  "scope": "central"
+ },
+ "platform_notices": {
+  "scope": "central"
+ },
+ "platform_settings": {
+  "scope": "central"
+ },
+ "programs": {
+  "scope": "institution"
+ },
+ "record_categories": {
+  "scope": "central"
+ },
+ "record_counters": {
+  "scope": "institution"
+ },
+ "record_reasons": {
+  "scope": "central"
+ },
+ "record_status_events": {
+  "scope": "institution"
+ },
+ "restriction_appeals": {
+  "scope": "via",
+  "column": "person_id",
+  "parent": "persons"
+ },
+ "role_assignments": {
+  "scope": "via",
+  "column": "scope_code",
+  "parent": "institutions",
+  "note": "university-scoped roles; the platform owner's role is central"
+ },
+ "roles": {
+  "scope": "central"
+ },
+ "safety_access_log": {
+  "scope": "via",
+  "column": "request_id",
+  "parent": "safety_access_requests"
+ },
+ "safety_access_requests": {
+  "scope": "institution"
+ },
+ "safety_reports": {
+  "scope": "institution"
+ },
+ "student_advisors": {
+  "scope": "via",
+  "column": "student_id",
+  "parent": "students"
+ },
+ "student_fees": {
+  "scope": "institution"
+ },
+ "student_records": {
+  "scope": "institution"
+ },
+ "student_requests": {
+  "scope": "institution"
+ },
+ "students": {
+  "scope": "institution"
+ },
+ "subscriptions": {
+  "scope": "central"
+ },
+ "teachers": {
+  "scope": "institution"
+ },
+ "tenant_tables": {
+  "scope": "central"
+ }
+}
