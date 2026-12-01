@@ -63,7 +63,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
       new RegExp(`^1010001${year}1\\d{6}$`).test(acc.uid || ''), acc.uid || JSON.stringify(acc));
     await page.waitForTimeout(500);
     const shown = await text(page);
-    check('the admin is shown the 11-digit record number and the sign-in link', shown.includes('رقم السجل') && shown.includes(`/${INST.slug}`));
+    check('the admin is shown the 11-digit record number and the sign-in link', shown.includes('الرقم الجامعي (للدخول)') && shown.includes(`/${INST.slug}`));
     check('admin: no browser errors', errs.length === 0, errs.join(' | '));
     await ctx.close(); }
   const record = acc.uid.slice(7);   // the 11-digit record number
