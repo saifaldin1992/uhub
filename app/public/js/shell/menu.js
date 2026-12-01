@@ -99,7 +99,7 @@ export function menuFor() {
   const me = state.me;
   const m = isOwner() ? [...OWNER_MENU] : adminOf().length ? [...ADMIN_MENU] : [homeFor(me)];
   if (me.student) m.push(STUDY, MINE, REQUESTS);
-  if (me.student && me.institution?.ownership === 'private') m.push(FEES);
+  if (me.student) m.push(FEES);   // public institutions too: parallel and evening students pay instalments
   if (me.teacher) m.push(TEACH);
   if (leadScope()) m.push(leadGroup(leadScope()));
   if (office()) m.push(OFFICE);

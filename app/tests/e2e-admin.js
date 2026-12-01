@@ -158,8 +158,10 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await page.fill('#cSearch', COURSE); await page.click('#cList [data-opencourse]'); await nav.loaded(page);
     await page.click('#ciDelete');
     const [rdc] = await Promise.all([waitFor(page, '/rest/v1/courses'), page.click('#ciDelete')]);
-    check('admin deletes the course after confirming', rdc.status() < 300);
-    await page.waitForSelector('#cSearch', { timeout: 15000 }); await nav.loaded(page);   // back on the course list
+    await page.waitForTimeout(500);
+    check('a course with student records is not deleted (0049): the records stay and the reason is shown',
+      rdc.status() >= 400 && (await page.textContent('main')).includes('للمقرر سجلات طلاب'));
+    // the course stays (it has records): go on from the course page
     await nav.go(page, 'الكليات والأقسام');
     await page.click(`[data-facdel="${FAC}"]`);
     const [rf] = await Promise.all([waitFor(page, '/rest/v1/faculties'), page.click(`[data-facdel="${FAC}"]`)]);

@@ -10,7 +10,11 @@ import { loadNotifications } from '../shell/notifications.js';
 import { SCREENS } from './registry.js';
 import { enhance } from '../core/enhance.js';
 
+// Only the latest render may draw: a slow screen that finishes after the person has already moved on is dropped.
+let drawing = 0;
+
 export async function render() {
+  const mine = ++drawing;
   const views = allViews();
   if (!views.some((v) => v.view === state.view)) state.view = views[0].view;
   const current = views.find((v) => v.view === state.view);
@@ -25,11 +29,13 @@ export async function render() {
   const screen = SCREENS[state.view];
   main.innerHTML = LOADING;
   try {
-    main.innerHTML = await screen.view();
+    const html = await screen.view();
+    if (mine !== drawing) return;
+    main.innerHTML = html;
     screen.bind?.();
     enhance(main);
   } catch (e) {
-    main.innerHTML = errText(e);
+    if (mine === drawing) main.innerHTML = errText(e);
   }
 }
 

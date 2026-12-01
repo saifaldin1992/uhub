@@ -51,12 +51,12 @@ function feesCard(rows) {
     ${table(['التاريخ', 'الحركة', 'المبلغ', 'الاستحقاق', 'الوصف', ''], list)}</div>`;
 }
 
-/** HTML of the cards for student `s` (a students row) of institution `inst` ({ code, ownership }). */
+/** HTML of the cards for student `s` (a students row) of institution `inst` ({ code, ownership }). Tuition shows for every
+ *  institution: in public ones too, parallel and evening students pay instalments. */
 export async function fileCards(s, inst) {
-  const priv = inst?.ownership === 'private';
   const [{ data: tch }, { data: recs }, { data: feeRows }, { data: adv }] = await Promise.all([
-    teachers(inst.code), records(s.person_id), priv ? fees(s.person_id) : { data: [] }, advisorOf(s.person_id)]);
-  return `${advisorCard(adv, tch || [])}${recordsCard(recs || [])}${priv ? feesCard(feeRows || []) : ''}`;
+    teachers(inst.code), records(s.person_id), fees(s.person_id), advisorOf(s.person_id)]);
+  return `${advisorCard(adv, tch || [])}${recordsCard(recs || [])}${feesCard(feeRows || [])}`;
 }
 
 export function bindFile(s, inst) {

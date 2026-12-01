@@ -80,7 +80,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('student signs in with the 11-digit record number', !!(await page.$('#sidebar .nav-item')));
     await nav.go(page, 'الملف الشخصي');
     const prof = await text(page);
-    check('profile shows the record number, the national number and the records list', prof.includes('رقم السجل')
+    check('profile shows the university number (11), the personal number (18) and the records list', prof.includes('الرقم الجامعي (للدخول)')
       && prof.includes('الرقم الشخصي') && prof.includes('أرقامي في المؤسسة') && prof.includes('قبول جديد'));
     check('student: no browser errors', errs.length === 0, errs.join(' | '));
     await ctx.close();

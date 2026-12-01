@@ -85,7 +85,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await page.selectOption(`#se-${id}`, 'RESIGNED');
   await page.click(`[data-sevent="${id}"]`);   // first click asks for confirmation
   await after('/rpc/sis_staff_event', `[data-sevent="${id}"]`);
-  check('a resignation ends the service', (await text()).includes('انتهت الخدمة') && (await text()).includes('استقالة'));
+  check('a resignation ends the service', (await text()).includes('انتهت الخدمة') && (await text()).includes('استقالة'), (await text()).slice(0, 300));
   check('no browser errors', errs.length === 0, errs.join(' | '));
   await ctx.close();
 

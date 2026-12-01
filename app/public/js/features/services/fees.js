@@ -14,14 +14,15 @@ const row = (r) => `<tr><td class="id small">${esc(fmtDate(r.on_date))}</td><td>
   <td class="${sign[r.kind] < 0 ? 'ok' : ''}">${sign[r.kind] < 0 ? '−' : ''}${money(r.amount_iqd)}</td></tr>`;
 
 export async function view() {
-  if (state.me.institution?.ownership !== 'private') {
-    return '<div class="card"><p class="muted">مؤسستك حكومية؛ لا توجد أقساط دراسية.</p></div>';
-  }
   const { data, error } = await fees(state.me.person.id);
   if (error) return errText(error);
   const rows = data || [];
   const t = feeTotals(rows);
   const instalments = rows.filter((r) => r.kind === 'fee' && r.due_on && r.due_on >= today());
+  if (!rows.length) {
+    return `<div class="card"><h3>الأقساط الدراسية</h3><p class="muted">لا توجد أقساط مسجلة عليك.</p>
+      <p class="small muted">تُسجَّل الأقساط لطلبة الدراسة الموازية والمسائية، ولطلبة المؤسسات الأهلية.</p></div>`;
+  }
   return `<div class="grid">
       <div class="card stat"><div class="n">${money(t.charged)}</div><div class="l">مجموع الأقساط</div></div>
       <div class="card stat"><div class="n">${money(t.credited)}</div><div class="l">المسدد والتخفيضات</div></div>
