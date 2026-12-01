@@ -24,6 +24,13 @@ export async function changePassword(password) {
   return { error: null };
 }
 
+/** Everything about the signed-in account in one request (migration 0068): restriction, status, person, student and
+ *  teacher rows, roles, leadership, institution and security notice. */
+export async function bootstrap() {
+  const { data, error } = await rpc('my_bootstrap');
+  return error ? null : data;
+}
+
 export async function myRestriction() {
   const { data } = await rpc('my_restriction');
   return data?.[0] || null;

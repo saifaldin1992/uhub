@@ -1,7 +1,7 @@
 // Institution admin dashboard: counts, plan usage, subscription, things to act on, latest activity.
 import { summary } from '../../data/members.js';
 import { institutionLog } from '../../data/structure.js';
-import { subscriptionOf, planByCode } from '../../data/billing.js';
+import { subscriptionOf } from '../../data/billing.js';
 import { notices } from '../../data/platform.js';
 import { esc, onData } from '../../core/dom.js';
 import { actionName, SUB_STATUS } from '../../core/labels.js';
@@ -17,7 +17,7 @@ const usage = (n, max) => (max ? `<span dir="ltr">${esc(n)}<span class="small mu
 async function subscriptionCard(code) {
   const { data: sub } = await subscriptionOf(code);
   if (!sub) return '<div class="card notice"><b>لا يوجد اشتراك لمؤسستك.</b> تواصل مع إدارة المنصة.</div>';
-  const { data: plan } = await planByCode(sub.plan_code);
+  const plan = sub.plan;   // the plan comes with the subscription, in the same request
   const left = daysUntil(sub.ends_on);
   const warn = left !== null && left <= 14 ? `<b class="bad"> — ${left < 0 ? 'منتهي' : `ينتهي خلال ${left} يوم`}</b>` : '';
   return `<div class="card"><h3>اشتراك مؤسستك</h3>
@@ -36,15 +36,15 @@ function todo(s) {
 
 export async function view() {
   const code = adminOf()[0];
-  const [{ data: s, error }, sub, { data: log }, { data: platformNotices }] = await Promise.all([
-    summary(code), subscriptionCard(code), institutionLog(code), notices(3, 'title,body,created_at'),
+  const [{ data: s, error }, sub, { data: log }, { data: platformNotices }, advice] = await Promise.all([
+    summary(code), subscriptionCard(code), institutionLog(code, 8), notices(3, 'title,body,created_at'), mfaAdvice(),
   ]);
   if (error) return errText(error);
   const recent = (log || []).slice(0, 8).map((a) => `<tr><td class="id small">${esc(fmtDateTime(a.at))}</td>
     <td>${esc(actionName(a.action))}</td></tr>`);
   const fromPlatform = (platformNotices || []).map((n) => `<div class="card notice"><b>${esc(n.title)}</b>
     <p class="small pre">${esc(n.body)}</p><span class="small muted">${esc(fmtDate(n.created_at))}</span></div>`).join('');
-  return `${await mfaAdvice()}${todo(s)}<div class="grid">
+  return `${advice}${todo(s)}<div class="grid">
       ${stat(usage(s.students, s.max_students), 'الطلاب', 'students')}${stat(s.active_students, 'طلاب مستمرون', 'students')}
       ${stat(usage(s.teachers, s.max_teachers), 'المدرّسون', 'teachers')}${stat(s.courses, 'المقررات', 'instcourses')}
       ${stat(s.faculties, 'الكليات', 'faculties')}${stat(s.restricted, 'حسابات مقيّدة', 'students')}</div>

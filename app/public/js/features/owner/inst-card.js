@@ -1,6 +1,6 @@
 // Platform owner: the institution card handed to an institution — its number, link and details, printed or sent by WhatsApp.
 import { institutionCardData, institutionAdmins } from '../../data/platform.js';
-import { subscriptionOf, planByCode } from '../../data/billing.js';
+import { subscriptionOf } from '../../data/billing.js';
 import { $, esc } from '../../core/dom.js';
 import { TYPE_NAMES, GOV_NAMES, OWNERSHIP, SUB_STATUS } from '../../core/labels.js';
 import { STUDY_SYSTEMS } from '../../core/academic.js';
@@ -39,7 +39,7 @@ export async function view() {
   const [{ data: i, error }, { data: sub }, { data: admins }] = await Promise.all([
     institutionCardData(code), subscriptionOf(code), institutionAdmins(code)]);
   if (error || !i) return errText(error || { message: 'اختر مؤسسة من صفحة أرقام المؤسسات.' });
-  const { data: plan } = sub ? await planByCode(sub.plan_code) : { data: null };
+  const plan = sub?.plan || null;   // fetched with the subscription
   const rows = facts(i, sub, plan, admins || []);
   shareText = text(i, rows);
   document.getElementById('pageTitle').textContent = `بطاقة ${i.name}`;

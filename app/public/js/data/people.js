@@ -30,6 +30,9 @@ export async function personsById(ids, extra = '') {
 /** Returns { data } with the updated rows; an empty list means the change was not allowed. */
 export const updateContact = (personId, changes) => db.from('persons').update(changes).eq('id', personId).select();
 
+/** How many appeals wait for a decision (a count only). */
+export const pendingAppealsCount = async () => (await db.from('restriction_appeals')
+  .select('id', { count: 'exact', head: true }).eq('status', 'pending')).count || 0;
 export const appeals = () => db.from('restriction_appeals').select('*').order('created_at', { ascending: false });
 export const decideAppeal = (id, accept) => rpc('decide_appeal', { p_appeal: id, p_accept: accept });
 export const submitAppeal = (message) => rpc('submit_appeal', { p_message: message });

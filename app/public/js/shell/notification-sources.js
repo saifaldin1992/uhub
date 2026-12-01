@@ -2,7 +2,7 @@
 // Sticky items are tasks waiting for the person (they stay until done); the others are news since the last visit.
 import { notices, pendingRequestCount } from '../data/platform.js';
 import { announcements, pendingCorrectionsCount } from '../data/structure.js';
-import { appeals } from '../data/people.js';
+import { pendingAppealsCount } from '../data/people.js';
 import { recentGrades, assignmentsFor, myCourseIds, coursesById } from '../data/study.js';
 import { openRequestsCount, myRequests } from '../data/services.js';
 import { REQUEST_KINDS, REQUEST_STATUS } from '../core/labels.js';
@@ -19,15 +19,11 @@ async function ownerItems() {
 async function officeItems() {
   const code = officeInst();
   const out = [];
-  const corrections = await pendingCorrectionsCount(code);
+  const [corrections, requests, pending] = await Promise.all([pendingCorrectionsCount(code), openRequestsCount(code),
+    adminOf().length ? pendingAppealsCount() : 0]);   // together, not one after another
   if (corrections) out.push(task(`${corrections} طلب تصحيح حضور`, 'من المدرّسين، بانتظار قرارك.', 'corrections'));
-  const requests = await openRequestsCount(code);
   if (requests) out.push(task(`${requests} طلب طالب مفتوح`, 'كتب رسمية وطلبات بانتظار الإنجاز.', 'srequests'));
-  if (adminOf().length) {
-    const { data } = await appeals();
-    const pending = (data || []).filter((a) => a.status === 'pending').length;
-    if (pending) out.push(task(`${pending} اعتراض بانتظار قرارك`, 'من أشخاص مقيّدين في مؤسستك.', 'appeals'));
-  }
+  if (pending) out.push(task(`${pending} اعتراض بانتظار قرارك`, 'من أشخاص مقيّدين في مؤسستك.', 'appeals'));
   return out;
 }
 

@@ -1,7 +1,5 @@
 // Who is signed in, and which screen they land on.
-import { signOut, myRestriction, myAccountStatus, assurance } from '../data/auth.js';
-import { loadProfile } from '../data/people.js';
-import { myNotice } from '../data/security.js';
+import { signOut, bootstrap, assurance } from '../data/auth.js';
 import { $, main } from '../core/dom.js';
 import { state, isOwner } from '../core/state.js';
 import { memberOf } from '../core/membership.js';
@@ -24,17 +22,18 @@ function renderUnlinked() {
 
 export async function loadMe() {
   main.innerHTML = LOADING;
-  if ((await assurance()).needed) return renderMfaChallenge();   // two-step verification code still to enter
-  const restriction = await myRestriction();
+  // the two-step check and the account (one request, 0068) together; a pending code still stops here before anything shows
+  const [aal, b] = await Promise.all([assurance(), bootstrap()]);
+  if (aal.needed) return renderMfaChallenge();   // two-step verification code still to enter
+  const restriction = b?.restriction || null;
   if (restriction?.level === 'blocked') return renderBlocked(restriction);
+  if (!b?.status) return renderUnlinked();
+  const uid = b.status.uid.trim();
+  if (b.status.must_change_password) return renderForcedPassword(uid);
 
-  const status = await myAccountStatus();
-  if (!status) return renderUnlinked();
-  const uid = status.uid.trim();
-  if (status.must_change_password) return renderForcedPassword(uid);
-
-  state.me = { uid, restriction, ...(await loadProfile(uid)) };
-  state.securityNotice = (await myNotice()).data || null;   // a reset by the institution since the last sign-in
+  state.me = { uid, restriction, person: b.person, student: b.student, teacher: b.teacher, roles: b.roles || [],
+    leadership: b.leadership || [], institution: b.institution };
+  state.securityNotice = b.security_notice || null;   // a reset by the institution since the last sign-in
   setHomeInstitution(state.me.institution?.number);
   if (state.tenant && !isOwner() && !memberOf(state.me, state.tenant.code)) {   // signed in on another institution's link
     await signOut();

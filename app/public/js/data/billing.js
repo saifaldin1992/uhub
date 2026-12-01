@@ -9,8 +9,8 @@ export const upsertPlan = (p) => rpc('owner_upsert_plan', {
 });
 
 /* subscriptions */
-export const subscriptionOf = (code) =>
-  db.from('subscriptions').select('plan_code,status,starts_on,ends_on').eq('institution_code', code).maybeSingle();
+export const subscriptionOf = (code) => db.from('subscriptions')
+  .select('plan_code,status,starts_on,ends_on,plan:plans(name,max_students,max_teachers)').eq('institution_code', code).maybeSingle();
 export const setSubscription = (code, s) => rpc('owner_set_subscription', {
   p_code: code, p_plan: s.plan, p_status: s.status, p_starts: s.starts, p_ends: s.ends, p_notes: s.notes,
 });

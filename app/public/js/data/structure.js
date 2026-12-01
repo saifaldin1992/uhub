@@ -59,8 +59,8 @@ export const postAnnouncement = (code, title, body, audience) =>
 export const deleteAnnouncement = (id) => rpc('admin_delete_announcement', { p_id: id });
 
 /* institution activity log (the admin sees its own institution only) */
-export const institutionLog = (code) => db.from('audit_log').select('at,action,target,details')
-  .eq('institution_code', code).order('at', { ascending: false }).limit(150);
+export const institutionLog = (code, limit = 150) => db.from('audit_log').select('at,action,target,details')
+  .eq('institution_code', code).order('at', { ascending: false }).limit(limit);
 
 /* attendance corrections (the institution administration decides) */
 export const corrections = (code) => db.from('attendance_corrections').select('*')

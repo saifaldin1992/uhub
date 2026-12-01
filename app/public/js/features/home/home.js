@@ -1,5 +1,5 @@
 // Home: identity card, restriction notice, institution announcements, and platform notices.
-import { subscriptionOf, planByCode } from '../../data/billing.js';
+import { subscriptionOf } from '../../data/billing.js';
 import { notices, settings } from '../../data/platform.js';
 import { announcements } from '../../data/structure.js';
 import { esc } from '../../core/dom.js';
@@ -21,7 +21,7 @@ async function subscriptionCard() {
   if (!code) return '';
   const { data: sub } = await subscriptionOf(code);
   if (!sub) return '';
-  const { data: plan } = await planByCode(sub.plan_code);
+  const plan = sub.plan;   // fetched with the subscription
   const left = daysUntil(sub.ends_on);
   const warn = left !== null && left <= 14 ? `<b class="bad"> — ${left < 0 ? 'منتهي' : `ينتهي خلال ${left} يوم`}</b>` : '';
   const until = sub.ends_on ? ` إلى <span class="id">${esc(sub.ends_on)}</span>` : '';
