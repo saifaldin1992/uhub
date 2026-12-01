@@ -20,8 +20,8 @@ export async function view() {
   const code = officeInst();
   const [{ data: zs, error }, { data: ps }, { data: rs }, { data: gs }] = await Promise.all([zones(code), points(code), rules(code), grants(code)]);
   if (error) return errText(error);
-  const lifts = (zs || []).filter((z) => z.kind === 'elevator');
-  const floorsOf = (id) => (zs || []).filter((z) => z.parent_id === id && z.kind === 'floor');
+  const lifts = (zs || []).filter((z) => z.kind === 'elevator' && z.active !== false);
+  const floorsOf = (id) => (zs || []).filter((z) => z.parent_id === id && z.kind === 'floor' && z.active !== false);
   const liftIds = new Set(lifts.flatMap((l) => [l.id, ...floorsOf(l.id).map((f) => f.id)]));
   const name = Object.fromEntries((zs || []).map((z) => [z.id, z.name_ar]));
   const cards = lifts.map((l) => {

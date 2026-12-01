@@ -13,8 +13,10 @@ export function bindGrantActions() {
     if (!file) { $(`gm-${id}`).innerHTML = errText({ message: 'اختر ملف PDF أو صورة.' }); return; }
     done(id)(await attachGrantDoc(id, file));
   });
+  // the tab is opened during the click itself (browsers block tabs opened after waiting), then pointed at the private link
   onData('grantdoc', async (path) => {
+    const tab = window.open('about:blank', '_blank');
     const { data } = await grantDocLink(path);
-    if (data) window.open(data, '_blank', 'noopener');
+    if (tab && data) { tab.opener = null; tab.location.href = data; } else if (tab) tab.close();
   });
 }

@@ -140,6 +140,11 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await page.setInputFiles(`#gd-${grantId}`, { name: 'approval.pdf', mimeType: 'application/pdf', buffer: pdf });
   await rpc('access_grant_set_doc', () => page.click(`[data-grantattach="${grantId}"]`));
   check('a supporting document is attached (opened on demand only)', await row().locator('[data-grantdoc]').count() === 1);
+  // headless Chromium downloads a PDF instead of showing it, so the check is the request the new tab makes
+  const [tab] = await Promise.all([page.waitForEvent('popup'), row().locator('[data-grantdoc]').click()]);
+  const asked = await tab.waitForRequest(/\/object\/sign\/access-docs\//, { timeout: 20000 }).catch(() => null);
+  check('the document opens in a new tab by a short-lived private link', !!asked);
+  await tab.close().catch(() => {});
   await page.screenshot({ path: OUT + '/access-elevators.png', fullPage: true });
 
   // ---- events screen, cancel ----
