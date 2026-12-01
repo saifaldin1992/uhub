@@ -39,12 +39,15 @@ export const addExam = (x) => db.from('exams').insert(x).select();
 export const deleteExam = (id) => db.from('exams').delete().eq('id', id).select();
 
 /* enrollments */
-export const enrollments = (id) => db.from('enrollments').select('student_id,semester').eq('course_id', id);
-export const enroll = (studentId, courseId, semester) =>
-  db.from('enrollments').insert({ student_id: studentId, course_id: courseId, semester }).select();
+export const enrollments = (id) => db.from('enrollments').select('student_id,semester,section').eq('course_id', id);
+export const enroll = (studentId, courseId, semester, section = null) =>
+  db.from('enrollments').insert({ student_id: studentId, course_id: courseId, semester, section }).select();
 /** Enrolls many students at once; students already enrolled for the term are skipped. */
 export const enrollMany = (rows) => db.from('enrollments')
   .upsert(rows, { onConflict: 'student_id,course_id,semester', ignoreDuplicates: true }).select();
+/** The section of one enrolment (migration 0061): set per course; null for none. */
+export const setEnrollmentSection = (studentId, courseId, semester, section) => db.from('enrollments').update({ section })
+  .eq('student_id', studentId).eq('course_id', courseId).eq('semester', semester).select();
 export const unenroll = (studentId, courseId, semester) => db.from('enrollments').delete()
   .eq('student_id', studentId).eq('course_id', courseId).eq('semester', semester).select();
 

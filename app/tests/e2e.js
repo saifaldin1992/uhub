@@ -61,9 +61,13 @@ const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'} 
     await page.waitForSelector('#gradesMsg .ok, #gradesMsg .bad', { timeout: 15000 });
     check('teacher saves grade', (await page.textContent('#gradesMsg')).includes('تم حفظ'));
     // attendance on a day that has no record yet (attendance is append-only)
-    const day = new Date(Date.UTC(2025, 0, 1) + Math.floor(Math.random() * 300) * 86400000).toISOString().slice(0, 10);
-    await page.$eval('#attDate', (el, d) => { el.value = d; el.dispatchEvent(new Event('change')); }, day);
-    await page.waitForFunction((d) => document.querySelector('#attDate')?.value === d && document.querySelector('.seg'), day, { timeout: 15000 });
+    for (let i = 0; i < 6; i++) {   // a random day; another one if it already has a record
+      const day = new Date(Date.UTC(2025, 0, 1) + Math.floor(Math.random() * 300) * 86400000).toISOString().slice(0, 10);
+      await page.$eval('#attDate', (el, d) => { el.value = d; el.dispatchEvent(new Event('change')); }, day);
+      await page.waitForFunction((d) => document.querySelector('#attDate')?.value === d, day, { timeout: 15000 });
+      await page.waitForTimeout(800); await nav.loaded(page);
+      if (await page.$('.seg')) break;
+    }
     await page.click('.seg label:has-text("غائب")'); await page.click('#attSave');
     await page.waitForSelector('#attMsg .ok, #attMsg .bad', { timeout: 15000 });
     check('teacher records attendance', (await page.textContent('#attMsg')).includes('تم تسجيل') && (await text(page)).includes('غائب'));

@@ -1,7 +1,7 @@
 // Institution admin and registration office: one course — details and teacher, weekly timetable, exams, enrolled students.
 import * as st from '../../data/structure.js';
 import { teachers, students } from '../../data/members.js';
-import { $, onData, putWhenReady } from '../../core/dom.js';
+import { $, qsa, onData, putWhenReady } from '../../core/dom.js';
 import { state, officeInst } from '../../core/state.js';
 import { errText } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
@@ -61,8 +61,9 @@ function bindTimetable(id) {
 function bindBulk(id) {
   $('bAdd').onclick = async () => {
     const level = Number($('bLevel').value), section = $('bSection').value, sem = $('bSem').value.trim();
+    const courseSec = $('bCourseSec').value.trim();
     const rows = group.filter((s) => s.level === level && (!section || s.section === section))
-      .map((s) => ({ student_id: s.person_id, course_id: id, semester: sem }));
+      .map((s) => ({ student_id: s.person_id, course_id: id, semester: sem, section: courseSec || s.section?.trim().slice(0, 10) || null }));
     if (!rows.length) { report({ error: { message: 'لا يوجد طلاب مستمرون بهذه المرحلة والشعبة في كلية المقرر.' } }); return; }
     const { error } = await st.enrollMany(rows);
     if (error) { report({ error }); return; }
@@ -75,10 +76,19 @@ function bindEnrollments(id) {
   $('eAdd').onclick = async () => {
     const p = studentsByUid.get($('eUid').value.replace(/\s+/g, ''));
     if (!p) { report({ error: { message: 'لا يوجد طالب بهذا الرقم في مؤسستك.' } }); return; }
-    const res = await st.enroll(p.id, id, $('eSem').value.trim());
+    const own = group.find((s) => s.person_id === p.id)?.section?.trim().slice(0, 10);
+    const res = await st.enroll(p.id, id, $('eSem').value.trim(), $('eSec').value.trim() || own || null);
     if (res.error && /duplicate|unique/.test(res.error.message)) res.error = { message: 'الطالب مسجل في هذا المقرر لهذا الفصل.' };
     report(res);
   };
+  qsa('[data-esec]').forEach((el) => {
+    el.onchange = async () => {
+      const [sid, sem] = el.dataset.esec.split('|');
+      const { error } = await st.setEnrollmentSection(sid, id, sem, el.value.trim() || null);
+      if (!$('courseMsg')) return;   // the screen was left (the change fires on blur)
+      if (error) report({ error }); else $('courseMsg').innerHTML = '<span class="ok">حُفظت الشعبة.</span>';
+    };
+  });
   onData('unenroll', async (value) => {
     const [sid, sem] = value.split('|');
     report(await st.unenroll(sid, id, sem));

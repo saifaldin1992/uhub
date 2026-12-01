@@ -7,10 +7,11 @@ import { state } from '../../core/state.js';
 import { errText, today } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
 import { hhmm, whenText, upcomingExams } from '../student/parts.js';
-import { attendanceCard, gradesCard, gradeKey, correctionForm } from './course-parts.js';
+import { attendanceCard, gradesCard, gradeKey, correctionForm, sectionPicker, secKey } from './course-parts.js';
 import { extrasView, bindExtras } from './course-extras.js';
 
 let attDate = today();
+let section = '';      // the section of this course shown (migration 0061: sections are per course); '' = all
 let current = null;   // { course, enrollments, students }
 
 function header(c, o) {
@@ -26,7 +27,10 @@ export async function view() {
   const o = await teacherOverview(state.me.person.id);
   const course = o.courses.find((c) => c.id === id);
   if (!course) { current = null; return `${errText({ message: 'اختر مقرراً من مقرراتك.' })}<button id="backList">مقرراتي</button>`; }
-  const enrollments = o.enrollments.filter((e) => e.course_id === id);
+  const all = o.enrollments.filter((e) => e.course_id === id);
+  const sections = [...new Set(all.map(secKey))].sort((a, b) => a.localeCompare(b, 'ar'));
+  if (!sections.includes(section)) section = '';
+  const enrollments = section ? all.filter((e) => secKey(e) === section) : all;
   const ids = [...new Set(enrollments.map((e) => e.student_id))];
   const [people, { data: att }, { data: corr }] = await Promise.all([personsById(ids), attendanceOn(id, attDate), myCorrections(id)]);
   const pending = new Map((corr || []).filter((c) => c.status === 'pending').map((c) => [c.attendance_id, c.new_status]));
@@ -36,6 +40,7 @@ export async function view() {
   current = { course, enrollments, students };
   document.getElementById('pageTitle').textContent = course.name;
   return `${header(course, { meetings: o.meetings.filter((m) => m.course_id === id), exams: o.exams.filter((x) => x.course_id === id) })}
+    ${sectionPicker(sections, section, all)}
     ${attendanceCard(students, new Map((att || []).map((a) => [a.student_id, a])), attDate, perms.includes('attendance'), pending)}
     ${gradesCard(enrollments, people, grades, perms.includes('grades'))}
     ${await extrasView(id, students, perms)}`;
@@ -71,6 +76,7 @@ async function storeGrades(publishAll) {
 export function bind() {
   $('backList').onclick = () => navigate('courses');
   if (!current) return;
+  if ($('secPick')) $('secPick').onchange = () => { section = $('secPick').value; render(); };
   if ($('attDate')) $('attDate').onchange = () => { attDate = $('attDate').value || today(); render(); };
   if ($('attAll')) $('attAll').onclick = () => qsa('.seg input[value="present"]').forEach((el) => { el.checked = true; });
   if ($('attSave')) $('attSave').onclick = saveAttendance;

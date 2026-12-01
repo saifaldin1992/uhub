@@ -46,12 +46,23 @@ export function correctionForm(current) {
     <button class="mt-2" id="corrSend">إرسال الطلب</button></div>`;
 }
 
+/** The sections of this course (when there are several): the attendance sheet and the grade book follow the chosen one. */
+export const secKey = (e) => e.section || '-';   // '-' = enrolled without a section; '' (in the picker) = every section
+
+export function sectionPicker(sections, chosen, all) {
+  if (sections.length < 2) return '';
+  const n = (k) => all.filter((e) => secKey(e) === k).length;
+  const opts = [['', `كل الشعب (${all.length})`], ...sections.map((k) => [k, `${k === '-' ? 'بدون شعبة' : `الشعبة ${k}`} (${n(k)})`])];
+  return `<div class="card"><label for="secPick">الشعبة في هذه المادة</label><select id="secPick">${opts.map(([v, l]) =>
+    `<option value="${esc(v)}" ${v === chosen ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+}
+
 export function gradesCard(enrollments, people, grades, allowed) {
   if (!allowed) return '<div class="card"><h3>العلامات</h3><p class="muted">لا تملك صلاحية إدخال العلامات. راجع إدارة مؤسستك.</p></div>';
   const rows = enrollments.map((e) => {
     const k = gradeKey(e);
     const g = grades.get(k);
-    return `<tr><td>${person(people.get(e.student_id))}</td><td class="id">${esc(e.semester)}</td>
+    return `<tr><td>${person(people.get(e.student_id))}</td><td>${esc(e.section || '')}</td><td class="id">${esc(e.semester)}</td>
       <td><input type="number" min="0" max="100" step="0.5" class="w-s" data-score="${k}" value="${esc(g?.score ?? '')}"></td>
       <td>${rating(g?.score)}</td><td><input type="checkbox" data-pub="${k}" ${g?.published ? 'checked' : ''}></td></tr>`;
   });
@@ -60,7 +71,7 @@ export function gradesCard(enrollments, people, grades, allowed) {
   return `<div class="card"><h3>العلامات</h3>
     <p class="small muted">${avg === null ? 'لا علامات بعد' : `معدل الشعبة ${pct(avg)} · ${rating(avg)}`} · غير منشورة: ${unpublished}.
       الطالب يرى العلامة المنشورة فقط.</p>
-    ${table(['الطالب', 'الفصل', 'العلامة', 'التقدير', 'منشورة'], rows)}
+    ${table(['الطالب', 'الشعبة', 'الفصل', 'العلامة', 'التقدير', 'منشورة'], rows)}
     <div class="row mt-2"><button id="gradesSave">حفظ العلامات</button><button class="ghost" id="gradesPublish">حفظ ونشر الكل</button></div>
     <p id="gradesMsg" class="small"></p></div>`;
 }

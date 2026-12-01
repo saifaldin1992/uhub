@@ -48,17 +48,28 @@ function termField(terms, id = 'eSem') {
   return `<select id="${id}">${options(Object.fromEntries(terms.map((t) => [t.code, `${t.name} (${t.code})`])), current.code)}</select>`;
 }
 
+/** The enrolled students, by section of this course (migration 0061: the section is per course; the office changes it here). */
 export function enrollmentsCard(list, people, terms = []) {
   const termName = new Map(terms.map((t) => [t.code, t.name]));
-  const rows = list.map((e) => {
+  const sorted = [...list].sort((a, b) => (a.section || '').localeCompare(b.section || '', 'ar')
+    || (people.get(a.student_id)?.full_name || '').localeCompare(people.get(b.student_id)?.full_name || '', 'ar'));
+  const rows = sorted.map((e) => {
     const p = people.get(e.student_id);
     return `<tr><td>${esc(p?.full_name || '—')}<br><span class="small muted id">${fmtId(p?.uid)}</span></td>
+      <td><input class="w-s" maxlength="10" aria-label="الشعبة" data-esec="${e.student_id}|${esc(e.semester)}" value="${esc(e.section || '')}"></td>
       <td>${esc(termName.get(e.semester) || '')} <span class="id small muted">${esc(e.semester)}</span></td>
       <td><button class="ghost" data-unenroll="${e.student_id}|${esc(e.semester)}">إزالة</button></td></tr>`;
   });
-  return `<div class="card"><h3>الطلاب المسجلون (${list.length})</h3>${table(['الطالب', 'الفترة', ''], rows)}
+  const counts = {};
+  list.forEach((e) => { const k = e.section || 'بدون شعبة'; counts[k] = (counts[k] || 0) + 1; });
+  const summary = Object.entries(counts).sort(([a], [b]) => a.localeCompare(b, 'ar')).map(([k, n]) => `${esc(k)}: ${n}`).join(' · ');
+  return `<div class="card"><h3>الطلاب المسجلون (${list.length})</h3>
+    <p class="small muted">الشعبة تخص هذه المادة: قد يكون الطالب في شعبة هنا وفي غيرها بمادة أخرى. غيّرها في الحقل وتُحفظ مباشرة.
+      ${summary ? `<br>الشعب: ${summary}` : ''}</p>
+    ${table(['الطالب', 'الشعبة', 'الفترة', ''], rows)}
     <div class="grid form mt-2">
       <div><label for="eUid">الرقم الموحد للطالب</label><input id="eUid" inputmode="numeric" dir="ltr"></div>
+      <div><label for="eSec">الشعبة في هذه المادة</label><input id="eSec" maxlength="10" placeholder="شعبة الطالب نفسها"></div>
       <div><label for="eSem">الفترة الدراسية</label>${termField(terms)}</div></div>
     <button class="mt-2" id="eAdd">تسجيل الطالب</button></div>`;
 }
@@ -71,7 +82,8 @@ export function bulkCard(sections, terms) {
     <p class="small muted">يُسجَّل كل طالب مستمر في كلية المقرر بالمرحلة المختارة، ويُتجاوز من سُجّل سابقاً لنفس الفترة.</p>
     <div class="grid form">
       <div><label for="bLevel">المرحلة</label><select id="bLevel">${options(levels, '1')}</select></div>
-      <div><label for="bSection">الشعبة</label><select id="bSection">${options(sectionOpts, '')}</select></div>
+      <div><label for="bSection">الطلاب من شعبة</label><select id="bSection">${options(sectionOpts, '')}</select></div>
+      <div><label for="bCourseSec">شعبتهم في هذه المادة</label><input id="bCourseSec" maxlength="10" placeholder="شعبة كل طالب نفسها"></div>
       <div><label for="bSem">الفترة الدراسية</label>${termField(terms, 'bSem')}</div></div>
     <button class="mt-2" id="bAdd">تسجيل المجموعة</button></div>`;
 }

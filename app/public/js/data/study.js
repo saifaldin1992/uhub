@@ -43,7 +43,7 @@ export async function teachingData(personId) {
 /** Everything a student's screens need, loaded once: courses (with teacher names), timetable, exams,
  *  published grades and attendance. Row level security limits every table to the student's own rows. */
 export async function studentOverview(personId) {
-  const { data: enr } = await db.from('enrollments').select('course_id,semester').eq('student_id', personId);
+  const { data: enr } = await db.from('enrollments').select('course_id,semester,section').eq('student_id', personId);
   const ids = [...new Set((enr || []).map((e) => e.course_id))];
   const none = { data: [] };
   const [{ data: crs }, { data: meets }, { data: exs }, { data: grades }, { data: att }] = await Promise.all([
