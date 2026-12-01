@@ -34,9 +34,12 @@ export function leadScope() {
   const list = state.me?.leadership || [];
   const l = list[state.lead] || list[0];
   if (!l) return null;
-  const dean = l.role === 'dean';
-  return { role: l.role, inst: l.institution_code.trim(), fac: l.faculty_code.trim(), dept: dean ? null : l.department_id,
-    title: dean ? `عمادة ${l.faculty_name}` : `رئاسة قسم ${l.department_name}`, faculty: l.faculty_name, department: l.department_name };
+  const college = !l.department_id;   // a dean, or the presidency reading one college at a time
+  const head = { dean: 'عمادة', president: 'رئاسة الجامعة', vice_president_academic: 'المعاون العلمي', vice_president_admin: 'المعاون الإداري' };
+  return { role: l.role, inst: l.institution_code.trim(), fac: l.faculty_code.trim(), dept: college ? null : l.department_id,
+    title: college ? (head[l.role] && l.role !== 'dean' ? `${head[l.role]} — ${l.faculty_name}` : `عمادة ${l.faculty_name}`)
+      : `رئاسة قسم ${l.department_name}`,
+    faculty: l.faculty_name, department: l.department_name };
 }
 
 export const isOwner = () => (state.me?.roles || []).some((r) => r.role === 'platform_owner');
@@ -50,7 +53,8 @@ export function roleName() {
   if (auditorOf().length && !me?.teacher) return 'مدقق';
   if (cardsOf().length && !me?.teacher) return 'الهويات والبطاقات';
   if (securityOf().length && !me?.teacher) return 'أمن الحسابات';
-  if (leadScope()) return leadScope().dept ? 'رئيس قسم' : 'عميد كلية';
+  const posts = { president: 'رئيس الجامعة', vice_president_academic: 'معاون رئيس الجامعة', vice_president_admin: 'معاون رئيس الجامعة' };
+  if (leadScope()) return posts[leadScope().role] || (leadScope().dept ? 'رئيس قسم' : 'عميد كلية');
   if (me?.teacher) return 'مدرّس';
   if (me?.student) return 'طالب';
   return 'مستخدم';

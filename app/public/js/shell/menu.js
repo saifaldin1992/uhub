@@ -31,7 +31,9 @@ const TEACH = { id: 'teach', label: 'التدريس', icon: 'book', tone: 'green
   children: [['courses', 'مقرراتي'], ['schedule', 'الجدول'], ['exams', 'الامتحانات'], ['advisees', 'الإرشاد الأكاديمي']] };
 const TEACH_HIDDEN = [{ view: 'tcourse', label: 'المقرر', group: 'teach' }];
 // academic leadership (dean of a faculty, head of a department)
-const leadGroup = (s) => ({ id: 'lead', label: s.dept ? 'رئاسة القسم' : 'العمادة', icon: 'gauge', tone: 'orange',
+const PRESIDENCY = ['president', 'vice_president_academic', 'vice_president_admin'];
+const leadGroup = (s) => ({ id: 'lead', label: s.dept ? 'رئاسة القسم' : PRESIDENCY.includes(s.role) ? 'رئاسة الجامعة' : 'العمادة',
+  icon: 'gauge', tone: 'orange',
   children: [['leaddash', s.dept ? 'لوحة القسم' : 'لوحة الكلية'], ['leadstudents', 'الطلاب'], ['leadteachers', 'المدرّسون'],
     ['leadcourses', 'المقررات'], ['leadann', 'الإعلانات']] });
 const LEAD_HIDDEN = [{ view: 'leadstudent', label: 'السجل الأكاديمي', group: 'lead' }];

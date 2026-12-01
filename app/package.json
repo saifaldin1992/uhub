@@ -36,7 +36,8 @@
     "test:review": "node tests/e2e-review.js",
     "test:security": "node tests/e2e-security.js",
     "test:card-fees": "node tests/e2e-card-fees.js",
-    "test:fields": "node tests/e2e-fields.js"
+    "test:fields": "node tests/e2e-fields.js",
+    "test:presidency": "node tests/e2e-presidency.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",
