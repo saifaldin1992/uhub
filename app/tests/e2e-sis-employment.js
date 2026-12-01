@@ -47,7 +47,8 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await after('/rpc/sis_staff_change', `[data-schange="${id}"]`);
   let t = await text();
   check('T7 moving to another unit keeps the number; the transfer and order are in the history', t.includes('كلية الصيدلة')
-    && t.includes('نقل وظيفي داخلي') && t.includes(`ن/${RUN}`) && t.includes(emp.uid.slice(12, 17)));
+    && t.includes('نقل وظيفي داخلي') && t.includes(`ن/${RUN}`) && t.includes(emp.uid.slice(12, 17)),
+    ['كلية الصيدلة', 'نقل وظيفي داخلي', `ن/${RUN}`, emp.uid.slice(12, 17)].filter((w) => !t.includes(w)).join(' | '));
   await page.fill(`#cp-${id}`, 'مقرر القسم'); await after('/rpc/sis_staff_change', `[data-schange="${id}"]`);
   check('a new position is recorded as a position change, same number', (await text()).includes('تغيير منصب') && (await text()).includes('مقرر القسم'));
   await page.selectOption(`#se-${id}`, 'ON_LEAVE'); await after('/rpc/sis_staff_event', `[data-sevent="${id}"]`);
