@@ -67,7 +67,7 @@ export const INSTITUTION_ACTIONS = {
   'institution.ownership': 'تغيير نوع المؤسسة', 'account.password_reset': 'إعادة تعيين كلمة مرور حساب',
   'institution.activated': 'تفعيل رقم المؤسسة', 'person.name_en': 'تعديل الاسم بالإنجليزية',
   'person.mfa_reset': 'إعادة ضبط التحقق بخطوتين', 'fields.saved': 'حفظ حقل', 'fields.removed': 'إزالة حقل',
-  'fields.value': 'تعديل بيانات إضافية', 'safety.access_approved': 'موافقة على اطلاع',
+  'fields.value': 'تعديل بيانات إضافية', 'safety.access_approved': 'موافقة على اطلاع', 'lists.exported': 'عرض أو تصدير قائمة',
 };
 
 /** Arabic name of any audit event (falls back to the stored code). */

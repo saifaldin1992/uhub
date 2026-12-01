@@ -80,6 +80,7 @@ import * as accesselevators from '../features/access/elevators.js';
 import * as platformerrors from '../features/owner/errors.js';
 import * as accountsec from '../features/security/accounts.js';
 import * as fields from '../features/institution/fields.js';
+import * as lists from '../features/institution/lists.js';
 
 export const SCREENS = {
   home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
@@ -91,5 +92,5 @@ export const SCREENS = {
   myrequests, discipline, clearance, actions, advisor, fees, progress: mycourses, expected: grades, myassign, srequests, advisees,
   instnumbers, instcard, recnumbers, audit, employee, reports,
   cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings, mycard,
-  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators, platformerrors, accountsec, fields,
+  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators, platformerrors, accountsec, fields, lists,
 };

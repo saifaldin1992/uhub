@@ -42,12 +42,14 @@ const STAFF_HOME = { view: 'staffdash', label: 'الرئيسية', icon: 'home',
 const OFFICE = { id: 'office', label: 'الشؤون الإدارية', icon: 'people', tone: 'indigo',
   children: [['students', 'الطلاب'], ['instcourses', 'المقررات والجداول'], ['faculties', 'الكليات والأقسام'],
     ['studysys', 'الفترات الدراسية'], ['calendar', 'التقويم الأكاديمي'], ['srequests', 'طلبات الطلاب'],
-    ['corrections', 'تصحيح الحضور'], ['recnumbers', 'إدارة الأرقام'], ['fields', 'الحقول'], ['reports', 'الإحصائيات والتقارير']] };
+    ['corrections', 'تصحيح الحضور'], ['recnumbers', 'إدارة الأرقام'], ['fields', 'الحقول'], ['lists', 'القوائم والتصدير'],
+    ['reports', 'الإحصائيات والتقارير']] };
 // human resources and the auditor (information system roles, docs/sis/08)
 const HR = { id: 'hrgroup', label: 'الموارد البشرية', icon: 'people', tone: 'green',
-  children: [['recnumbers', 'إدارة الأرقام'], ['fields', 'الحقول'], ['reports', 'الإحصائيات والتقارير']] };
+  children: [['recnumbers', 'إدارة الأرقام'], ['fields', 'الحقول'], ['lists', 'القوائم والتصدير'], ['reports', 'الإحصائيات والتقارير']] };
 const AUDIT = { id: 'auditgroup', label: 'التدقيق', icon: 'list', tone: 'gray',
-  children: [['recnumbers', 'الأرقام الصادرة'], ['audit', 'سجل التدقيق'], ['reports', 'الإحصائيات والتقارير'], ['cardlog', 'سجل البطاقات']] };
+  children: [['recnumbers', 'الأرقام الصادرة'], ['lists', 'القوائم والتصدير'], ['audit', 'سجل التدقيق'],
+    ['reports', 'الإحصائيات والتقارير'], ['cardlog', 'سجل البطاقات']] };
 // identity cards (docs/cards): the card office; the admin also sets the numbering
 const cardsGroup = (admin) => ({ id: 'cardsgroup', label: 'الهويات والبطاقات', icon: 'person', tone: 'indigo',
   children: [['cards', 'لوحة البطاقات'], ['cardsearch', 'إصدار البطاقات'], ['cardlist', 'كل البطاقات'], ['cardlog', 'سجل البطاقات'],
@@ -69,7 +71,7 @@ const ADMIN_MENU = [
   { view: 'instdash', label: 'لوحة المؤسسة', icon: 'gauge', tone: 'blue' },
   { id: 'people', label: 'الأشخاص', icon: 'people', tone: 'indigo',
     children: [['students', 'الطلاب'], ['teachers', 'المدرّسون'], ['staff', 'الكادر الإداري'], ['import', 'استيراد من ملف'],
-      ['recnumbers', 'إدارة الأرقام'], ['fields', 'الحقول'], ['accountsec', 'أمن الحسابات']] },
+      ['recnumbers', 'إدارة الأرقام'], ['fields', 'الحقول'], ['lists', 'القوائم والتصدير'], ['accountsec', 'أمن الحسابات']] },
   { id: 'academic', label: 'الشؤون العلمية', icon: 'book', tone: 'green',
     children: [['faculties', 'الكليات والأقسام'], ['instcourses', 'المقررات والجداول'],
       ['studysys', 'النظام الدراسي والفترات'], ['calendar', 'التقويم الأكاديمي']] },

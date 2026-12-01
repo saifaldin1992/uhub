@@ -128,3 +128,10 @@ td .id, td.id { white-space: nowrap; }
 
 /* two-step verification QR code */
 .qr { display: block; width: 200px; height: 200px; margin: 8px 0; background: var(--card); border-radius: var(--radius-sm); }
+
+/* a printed list (القوائم والتصدير): many columns, so small type that wraps */
+@media print {
+  .print-list .table-wrap { overflow: visible; margin: 0; padding: 0; }
+  .print-list table { font-size: 8px; width: 100%; }
+  .print-list th, .print-list td { white-space: normal; padding: 2px 3px; }
+}
