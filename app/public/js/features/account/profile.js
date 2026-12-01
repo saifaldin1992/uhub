@@ -13,7 +13,7 @@ const PERSONAL_HINT = 'رقم داخلي في المنصة يتضمن رقم م�
 function rows(facultyName) {
   const { person: p, student: s, teacher: t } = state.me;
   return [
-    uniNo(p.uid) && [String(p.uid).trim().length === 18 ? 'رقم السجل (للدخول)' : 'الرقم الجامعي (للدخول)', `<span class="id">${uniNo(p.uid)}</span>`],
+    uniNo(p.uid) && [String(p.uid).trim().length === 18 ? 'الرقم الجامعي (للدخول)' : 'الرقم الجامعي (صيغة قديمة)', `<span class="id">${uniNo(p.uid)}</span>`],
     ['الرقم الشخصي', `<span class="id">${fmtNational(p.uid)}</span><br><span class="small muted">${PERSONAL_HINT}</span>`],
     state.me.institution && ['المؤسسة', `${esc(state.me.institution.name)} · <span class="id">${esc(state.me.institution.number || '')}</span>`],
     ['الاسم', esc(p.full_name)],
