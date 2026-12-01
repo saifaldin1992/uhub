@@ -3,8 +3,21 @@
 import { createClient } from '/vendor/supabase.js';
 import { cfg } from '../core/config.js';
 
+// The session lock is kept inside this page only. The library's default (a browser-wide lock) waits forever when an older
+// copy of the page, left open in the background (an app's built-in browser keeps it), still holds it: the platform then
+// stays on «جارٍ التحميل» without sending a single request.
+const queues = new Map();
+async function pageLock(name, _timeout, fn) {
+  const before = queues.get(name) || Promise.resolve();
+  let release;
+  const mine = new Promise((r) => { release = r; });
+  queues.set(name, before.then(() => mine));
+  await before;
+  try { return await fn(); } finally { release(); }
+}
+
 export const db = cfg.supabaseUrl
-  ? createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true } })
+  ? createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, lock: pageLock } })
   : null;
 
 export const isConfigured = () => Boolean(db);

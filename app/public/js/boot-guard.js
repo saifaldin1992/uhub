@@ -1,5 +1,5 @@
-// A plain (non-module) script that runs before the app. If the app has not started within 15 seconds — usually because the
-// browser mixed files of an older and a newer version after an update — it offers to reload with fresh files instead of
+// A plain (non-module) script that runs before the app. If the first screen is not drawn within 15 seconds — files of an
+// older and a newer version mixed after an update, or a sign-in that never answers — it offers to reload with fresh files instead of
 // leaving «جارٍ التحميل» on screen. It clears this site's cached files and service worker first.
 (function () {
   setTimeout(function () {

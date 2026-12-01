@@ -17,7 +17,6 @@ import { state } from './core/state.js';
 import { installErrorReporting } from './app/error-report.js';
 
 installErrorReporting();
-window.uhubStarted = true;   // the boot guard (boot-guard.js) stands down
 applyTheme();
 
 function wireShell() {
@@ -54,6 +53,7 @@ if (!isConfigured()) {
   else if (await hasSession()) await loadMe();
   else renderLogin();
 }
+window.uhubStarted = true;   // the first screen is drawn: the boot guard (boot-guard.js) stands down
 
 // installable app: register the service worker (ignored where the browser does not support it)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
