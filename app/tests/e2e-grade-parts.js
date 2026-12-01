@@ -44,8 +44,9 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await a.page.fill('[data-gtlabel="1"]', 'النهائي'); await a.page.fill('[data-gtmax="1"]', '50');
   await a.page.click('#gtSave'); await a.page.waitForTimeout(500);
   check('a template that does not total 100 is refused', (await text(a.page, '#gtMsg')).includes('100'));
-  await a.page.fill('[data-gtmax="1"]', '60'); await a.page.click('#gtSave'); await settle(a.page);
-  check('the template is saved (40 + 60)', (await text(a.page, '#gtMsg')).includes('حُفظ القالب') && !!(await a.page.$('#gtOff')));
+  await a.page.fill('[data-gtmax="1"]', '60'); await a.page.click('#gtSave');
+  await a.page.waitForFunction(() => (document.querySelector('#gtMsg')?.textContent || '').includes('حُفظ'), null, { timeout: 15000 }).catch(() => {});
+  check('the template is saved (40 + 60)', (await text(a.page, '#gtMsg')).includes('حُفظ القالب') && !!(await a.page.$('#gtOff')), await text(a.page, '#gtMsg'));
 
   // ---- the teacher ----
   const t = await open(TEACHER, PW.teacher);
