@@ -18,3 +18,12 @@ const toCamel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 /** Reads the value of the input `[data-<field>="<key>"]` inside main. */
 export const field = (name, key) => qs(`[data-${name}="${key}"]`);
+
+/** Puts `html` into element `id` once it is on the page (a refresh may still be drawing it): retries for up to 6 seconds. */
+export function putWhenReady(id, html, after = () => {}) {
+  const put = (n) => {
+    const el = document.getElementById(id);
+    if (el) { el.innerHTML = html; after(); } else if (n < 60) setTimeout(() => put(n + 1), 100);
+  };
+  put(0);
+}

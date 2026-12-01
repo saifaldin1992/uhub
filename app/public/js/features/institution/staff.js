@@ -3,7 +3,7 @@
 import { staffList, setStaffRole, teachers, createMember, changePosition } from '../../data/members.js';
 import { faculties } from '../../data/structure.js';
 import { navigate } from '../../app/router.js';
-import { $, esc, onData } from '../../core/dom.js';
+import { $, esc, onData, putWhenReady } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { adminOf } from '../../core/state.js';
 import { table, errText, options, fmtDate } from '../../core/ui.js';
@@ -65,7 +65,7 @@ export function bind() {
     if (error) { $('nsfMsg').innerHTML = errText(error); return; }
     const card = (showAccount(data, 'تم إنشاء حساب الموظف'), $('accountResult').innerHTML);
     await render();
-    $('accountResult').innerHTML = card;
+    putWhenReady('accountResult', card);
   };
   if ($('grantSave')) {
     $('grantSave').onclick = async () => {

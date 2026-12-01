@@ -11,11 +11,15 @@ import { SCREENS } from './registry.js';
 import { enhance } from '../core/enhance.js';
 import { noticeBanner, bindNotice } from './security-notice.js';
 
-// Only the latest render may draw: a slow screen that finishes after the person has already moved on is dropped.
+// A slow screen that finishes after the person has already moved to ANOTHER screen is dropped (it would cover the screen
+// they opened). Renders of the same screen draw as before, so code that awaits render() finds its page.
 let drawing = 0;
 
-export async function render() {
-  const mine = ++drawing;
+export function render() {
+  return draw(++drawing);
+}
+
+async function draw(mine) {
   const views = allViews();
   if (!views.some((v) => v.view === state.view)) state.view = views[0].view;
   const current = views.find((v) => v.view === state.view);
@@ -28,16 +32,18 @@ export async function render() {
   loadNotifications();
 
   const screen = SCREENS[state.view];
+  const view = state.view;
+  const param = state.param;
   main.innerHTML = LOADING;
   try {
     const html = await screen.view();
-    if (mine !== drawing) return;
+    if (mine !== drawing && (state.view !== view || state.param !== param)) return;
     main.innerHTML = noticeBanner() + html;
     screen.bind?.();
     bindNotice();
     enhance(main);
   } catch (e) {
-    if (mine === drawing) main.innerHTML = errText(e);
+    if (mine === drawing || state.view === view) main.innerHTML = errText(e);
   }
 }
 

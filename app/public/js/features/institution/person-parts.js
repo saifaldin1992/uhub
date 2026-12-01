@@ -1,7 +1,7 @@
 // Cards shared by the student and teacher pages: contact details, account, restriction, history.
 import { updatePerson, setRestriction, setCapability } from '../../data/members.js';
 import { securityCard, bindSecurity } from '../security/reset-parts.js';
-import { $, esc, field, onData } from '../../core/dom.js';
+import { $, esc, field, onData, putWhenReady } from '../../core/dom.js';
 import { fmtId, uniNo } from '../../core/ids.js';
 import { state } from '../../core/state.js';
 import { institutionLink } from '../../core/tenant.js';
@@ -10,19 +10,18 @@ import { table, errText, options, fmtDate, fmtDateTime } from '../../core/ui.js'
 import { render } from '../../app/router.js';
 
 const numberLabel = (uid) => {
-  if (String(uid).length === 18) return 'رقم السجل (للدخول)';
+  if (String(uid).length === 18) return 'الرقم الجامعي (للدخول)';
   return uniNo(uid) ? 'الرقم الجامعي' : 'الرقم الموحد';
 };
 
 /** Shows a new or reset temporary password once, at the top of the page. */
 export function showAccount(data, title) {
-  $('accountResult').innerHTML = `<div class="card notice"><h3>${esc(title)}</h3>
+  putWhenReady('accountResult', `<div class="card notice"><h3>${esc(title)}</h3>
     <p>${esc(data.full_name)} — ${numberLabel(data.uid)}: <b class="id">${fmtId(data.uid)}</b></p>
     ${state.me.institution?.number ? `<p class="small">رابط الدخول: <b class="id">${esc(institutionLink(state.me.institution))}</b></p>` : ''}
     ${data.temporary_password ? `<p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
     <p class="small bad">تظهر مرة واحدة فقط. سلّمها لصاحب الحساب بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.</p>`
-    : '<p class="small">لصاحب الرقم حساب دخول من قبل؛ يدخل بكلمة مروره الحالية وبأي رقم سجل نشط له.</p>'}</div>`;
-  window.scrollTo(0, 0);
+    : '<p class="small">لصاحب الرقم حساب دخول من قبل؛ يدخل بكلمة مروره الحالية وبأي رقم سجل نشط له.</p>'}</div>`, () => window.scrollTo(0, 0));
 }
 
 export function header(p, subtitle) {

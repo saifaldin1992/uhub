@@ -1,7 +1,7 @@
 // Event handlers of the institution details screen.
 import { updateInstitution, setInstitutionStatus, resetAdminPassword, revokeAdmin } from '../../../data/platform.js';
 import { setSubscription } from '../../../data/billing.js';
-import { $, esc, field, onData } from '../../../core/dom.js';
+import { $, esc, field, onData, putWhenReady } from '../../../core/dom.js';
 import { fmtId } from '../../../core/ids.js';
 import { errText } from '../../../core/ui.js';
 import { render, navigate } from '../../../app/router.js';
@@ -35,7 +35,7 @@ export function bindActions(code) {
     if (!created) return;
     const card = $('adminResult').innerHTML;   // keep the one-time password card while the page refreshes
     await render();
-    $('adminResult').innerHTML = card;
+    putWhenReady('adminResult', card);
   });
   onData('adreset', async (personId, btn) => {
     btn.disabled = true;

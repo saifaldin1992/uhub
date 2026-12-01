@@ -1,7 +1,7 @@
 // Institution admin and registration office: one course — details and teacher, weekly timetable, exams, enrolled students.
 import * as st from '../../data/structure.js';
 import { teachers, students } from '../../data/members.js';
-import { $, onData } from '../../core/dom.js';
+import { $, onData, putWhenReady } from '../../core/dom.js';
 import { state, officeInst } from '../../core/state.js';
 import { errText } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
@@ -67,7 +67,7 @@ function bindBulk(id) {
     const { error } = await st.enrollMany(rows);
     if (error) { report({ error }); return; }
     await render();
-    $('courseMsg').innerHTML = `<span class="ok">تم تسجيل المجموعة (${rows.length} طالب، ومن كان مسجلاً تُجووز).</span>`;
+    putWhenReady('courseMsg', `<span class="ok">تم تسجيل المجموعة (${rows.length} طالب، ومن كان مسجلاً تُجووز).</span>`);
   };
 }
 

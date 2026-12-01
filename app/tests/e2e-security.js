@@ -54,7 +54,7 @@ function totp(secret) {
       const row = a.page.locator('tr', { hasText: 'أمن الحسابات' }).first();
       if (await row.count()) { await row.locator('[data-staffoff]').click(); await row.locator('[data-staffoff]').click(); await a.page.waitForTimeout(1500); }
     }
-    const shown = (await text(a.page)).includes('أمن الحسابات');
+    const shown = (await a.page.locator('tr', { hasText: 'أمن الحسابات' }).count()) > 0;
     await a.ctx.close(); return shown;
   };
 
@@ -76,7 +76,8 @@ function totp(secret) {
   });
   // the challenge and the verification must come from the same address; through the test proxy they may not, so retry
   let verified = '';
-  for (let i = 0; i < 8 && verified !== 'ok'; i++) {
+  for (let i = 0; i < 20 && verified !== 'ok'; i++) {
+    if (i) await s.page.waitForTimeout(1500);
     verified = await s.page.evaluate(async (code) => {
       const { db } = await import('/js/data/client.js');
       const { error } = await db.auth.mfa.challengeAndVerify({ factorId: window.__f, code });

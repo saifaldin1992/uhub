@@ -1,7 +1,7 @@
 // Teacher: one course workspace — attendance sheet for a chosen day and the grade book.
 import { teacherOverview, attendanceOn, recordAttendanceMany, saveGrades, requestCorrection, myCorrections } from '../../data/study.js';
 import { personsById } from '../../data/people.js';
-import { $, esc, qs, qsa, onData } from '../../core/dom.js';
+import { $, esc, qs, qsa, onData, putWhenReady } from '../../core/dom.js';
 import { DAYS } from '../../core/labels.js';
 import { state } from '../../core/state.js';
 import { errText, today } from '../../core/ui.js';
@@ -47,7 +47,7 @@ async function saveAttendance() {
   if (!rows.length) return;
   const { error } = await recordAttendanceMany(rows);
   if (error) $('attMsg').innerHTML = errText({ message: 'لم يُسجَّل الحضور: لا تملك الصلاحية أو أن المؤسسة غير نشطة.' });
-  else { await render(); $('attMsg').innerHTML = `<span class="ok">تم تسجيل حضور ${rows.length} طالب.</span>`; }
+  else { await render(); putWhenReady('attMsg', `<span class="ok">تم تسجيل حضور ${rows.length} طالب.</span>`); }
 }
 
 async function storeGrades(publishAll) {
@@ -65,7 +65,7 @@ async function storeGrades(publishAll) {
   const { error } = await saveGrades(rows);
   if (error) { $('gradesMsg').innerHTML = errText({ message: 'لم تُحفظ: لا تملك صلاحية إدخال العلامات أو القيمة غير صحيحة.' }); return; }
   await render();
-  $('gradesMsg').innerHTML = `<span class="ok">تم حفظ ${rows.length} علامة${publishAll ? ' ونشرها' : ''}.</span>`;
+  putWhenReady('gradesMsg', `<span class="ok">تم حفظ ${rows.length} علامة${publishAll ? ' ونشرها' : ''}.</span>`);
 }
 
 export function bind() {
@@ -81,7 +81,7 @@ export function bind() {
       const { error } = await requestCorrection(Number(attId), $('corrStatus').value, $('corrReason').value);
       if (error) { $('attMsg').innerHTML = errText(error); return; }
       await render();
-      $('attMsg').innerHTML = '<span class="ok">أُرسل طلب التصحيح إلى إدارة المؤسسة.</span>';
+      putWhenReady('attMsg', '<span class="ok">أُرسل طلب التصحيح إلى إدارة المؤسسة.</span>');
     };
   });
   if ($('gradesSave')) $('gradesSave').onclick = () => storeGrades(false);
