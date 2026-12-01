@@ -10,6 +10,7 @@ import { table, errText, options, fmtDate } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 import { duplicateGate } from './duplicates.js';
+import { presidencyCard, bindPresidency } from './presidency.js';
 
 const ROLE_NAMES = { registrar: 'التسجيل وشؤون الطلبة', hr: 'الموارد البشرية', auditor: 'المدقق', card_officer: 'الهويات والبطاقات',
   security_officer: 'أمن الحسابات' };
@@ -47,12 +48,15 @@ export async function view() {
   if (error) return errText(error);
   const staffIds = new Set((data || []).map((s) => s.person_id));
   const opts = Object.fromEntries((tch || []).filter((t) => !staffIds.has(t.person_id)).map((t) => [t.person_id, t.person.full_name]));
-  return `<div id="accountResult"></div><p id="staffMsg" class="small"></p>
+  const everyone = { ...Object.fromEntries((tch || []).map((t) => [t.person_id, t.person.full_name])),
+    ...Object.fromEntries((data || []).map((s) => [s.person_id, s.full_name])) };
+  return `<div id="accountResult"></div><p id="staffMsg" class="small"></p>${await presidencyCard(code, everyone)}
     <div class="card"><h3>الكادر الإداري</h3>${table(['الموظف', 'الدور', 'منذ', ''], (data || []).map(row))}</div>
     ${createCard}${Object.keys(opts).length ? grantCard(opts) : ''}`;
 }
 
 export function bind() {
+  bindPresidency(adminOf()[0]);
   const code = adminOf()[0];
   const fail = (error) => { $('staffMsg').innerHTML = errText(error); window.scrollTo(0, 0); };
   $('nsfSave').onclick = async () => {

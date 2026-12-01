@@ -7,6 +7,7 @@ import { CAP_NAMES } from '../../core/labels.js';
 import { state } from '../../core/state.js';
 import { table, errText } from '../../core/ui.js';
 import { faculties } from '../../data/structure.js';
+import { personFieldsCard, bindPersonFields } from '../institution/person-fields.js';
 
 const PERSONAL_HINT = 'رقم داخلي في المنصة يتضمن رقم مؤسستك، يُستعمل للتعرف عليك ولمنع الدخول من غير مؤسستك. ليس رقماً حكومياً.';
 
@@ -28,7 +29,7 @@ export async function view() {
   const s = state.me.student;
   const fac = s ? ((await faculties(s.institution_code)).data || []).find((f) => f.code === s.faculty_code) : null;
   return `<div class="card"><h3>الملف الشخصي</h3>${table(['', ''], rows(fac?.name).map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`))}</div>
-    ${await recordsCard(state.me.person.id)}
+    ${await recordsCard(state.me.person.id)}${state.me.person.institution_code ? await personFieldsCard(state.me.person.id) : ''}
     <div class="card"><h3>بيانات التواصل</h3>
       <label for="em">البريد الإلكتروني</label><input id="em" value="${esc(p.email)}">
       <label for="ph">رقم الهاتف</label><input id="ph" value="${esc(p.phone)}">
@@ -36,6 +37,7 @@ export async function view() {
 }
 
 export function bind() {
+  bindPersonFields();
   $('saveContact').onclick = async () => {
     const changes = { email: $('em').value.trim() || null, phone: $('ph').value.trim() || null };
     const { data, error } = await updateContact(state.me.person.id, changes);

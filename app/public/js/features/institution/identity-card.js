@@ -8,6 +8,7 @@ import { errText, fmtDate } from '../../core/ui.js';
 import { RECORD_CATEGORY, RECORD_STATUS } from '../../core/labels.js';
 import { fmtId } from '../../core/ids.js';
 import { render, navigate } from '../../app/router.js';
+import { personFieldsCard, bindPersonFields } from './person-fields.js';
 
 let pid = null;
 
@@ -27,7 +28,7 @@ export async function identityCard(personId) {
   return `<div class="card"><h3>الهوية: الصورة والاسم بالإنجليزية</h3><div class="row">${img}<div class="grow">
       <p class="small muted">${photo ? `الصورة الحالية منذ ${esc(fmtDate(photo.at))}. الصور السابقة محفوظة في السجل.`
         : 'لا توجد صورة معتمدة بعد؛ البطاقة الجامعية تحتاجها.'}</p>${edit}
-      <p id="idMsg" class="small"></p></div></div></div>${linksCard(links || [])}`;
+      <p id="idMsg" class="small"></p></div></div></div>${linksCard(links || [])}${await personFieldsCard(personId)}`;
 }
 
 /** The person's other numbers (separate accounts) in the institution: for the offices only, never shown to the holder. */
@@ -38,6 +39,7 @@ const linksCard = (links) => (links.length ? `<div class="card"><h3>أرقام �
     .join('')}</ul></div>` : '');
 
 export function bindIdentity() {
+  bindPersonFields();
   document.querySelectorAll('[data-openlink]').forEach((b) => {
     b.onclick = () => navigate(b.dataset.cat === '1' ? 'student' : 'employee', b.dataset.openlink);
   });

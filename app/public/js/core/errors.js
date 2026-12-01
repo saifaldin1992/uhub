@@ -52,6 +52,13 @@ const KNOWN = [
   [/could not reset two-step verification|could not read two-step verification/, 'تعذّرت إعادة ضبط التحقق بخطوتين. أعد المحاولة.'],
   [/enter the payment receipt number/, 'اكتب رقم وصل دفع الغرامة (للموظفين).'],
   [/a fee is zero or more/, 'الغرامة صفر أو أكثر.'],
+  [/a choice list needs at least two choices/, 'قائمة الاختيار تحتاج خيارين على الأقل.'],
+  [/the field holds values: its type cannot change/, 'الحقل فيه بيانات: لا يتغير نوعه.'],
+  [/a system field cannot be removed/, 'حقل النظام لا يُزال: أخفِه بدلاً من ذلك.'],
+  [/the field expects a number/, 'الحقل يقبل رقماً فقط.'], [/the field expects a date/, 'الحقل يقبل تاريخاً فقط.'],
+  [/the field expects an e-mail address/, 'اكتب بريداً إلكترونياً صحيحاً.'], [/the field expects a phone number/, 'اكتب رقم هاتف صحيحاً.'],
+  [/choose one of the listed values/, 'اختر من القائمة.'],
+  [/choose a member of the teaching or administrative staff/, 'اختر من الكادر التدريسي أو الإداري.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 
