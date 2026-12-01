@@ -1,7 +1,7 @@
 // Institution admin (docs/cards C2, C4): how the institution numbers its cards — an optional prefix, the first number and
 // the number of digits — and whether a record may hold two open cards. After the first card the prefix and the digits are
 // fixed and the next number can only move forward; numbers are never reused.
-import { settings, saveSettings } from '../../data/cards.js';
+import { settings, saveSettings, saveFees } from '../../data/cards.js';
 import { $, esc } from '../../core/dom.js';
 import { officeInst, adminOf } from '../../core/state.js';
 import { errText } from '../../core/ui.js';
@@ -28,7 +28,14 @@ export async function view() {
         <input id="csDigits" type="number" min="1" max="10" value="${esc(s.digits)}" ${used ? 'disabled' : ''}></div></div>
     <label class="row mt-2"><input type="checkbox" id="csTwo" ${s.allow_two_active ? 'checked' : ''}> السماح ببطاقتين مفتوحتين للسجل نفسه</label>
     <p class="small">مثال الرقم التالي: <b class="id" dir="ltr" id="csSample">${esc(sample(s.prefix, next, s.digits))}</b></p>
-    <button id="csSave">حفظ</button><p id="csMsg" class="small"></p></div>`;
+    <button id="csSave">حفظ</button><p id="csMsg" class="small"></p></div>
+  <div class="card"><h3>غرامات البطاقة</h3>
+    <p class="small muted">أول بطاقة لكل رقم مجانية. الغرامة على بدل الفاقد أو التالف، وعلى تغيير الصورة بطلب صاحبها (0 = مجاناً).
+      غرامة الطالب تُضاف إلى سجله المالي، والموظف يقدّم رقم وصل الدفع.</p>
+    <div class="grid form"><div><label for="cfReplace">بدل فاقد أو تالف (د.ع)</label>
+      <input id="cfReplace" type="number" min="0" step="250" value="${esc(s.replace_fee_iqd ?? 0)}"></div>
+      <div><label for="cfPhoto">تغيير الصورة (د.ع)</label><input id="cfPhoto" type="number" min="0" step="250" value="${esc(s.photo_fee_iqd ?? 0)}"></div></div>
+    <button id="cfSave">حفظ الغرامات</button><p id="cfMsg" class="small"></p></div>`;
 }
 
 export function bind() {
@@ -39,5 +46,9 @@ export function bind() {
     const { error } = await saveSettings(officeInst(), { prefix: $('csPrefix').value.trim(), start: Number($('csStart').value),
       digits: Number($('csDigits').value), allowTwo: $('csTwo').checked });
     if (error) $('csMsg').innerHTML = errText(error); else render();
+  };
+  $('cfSave').onclick = async () => {
+    const { error } = await saveFees(officeInst(), Number($('cfReplace').value) || 0, Number($('cfPhoto').value) || 0);
+    if (error) $('cfMsg').innerHTML = errText(error); else render();
   };
 }

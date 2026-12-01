@@ -11,7 +11,10 @@ export const card = (id) => db.from('cards').select('*').eq('id', id).maybeSingl
 export const cardEvents = (cardIds) => db.from('card_events').select('*').in('card_id', cardIds).order('at', { ascending: false });
 export const issueCard = (recordId, kinds) => rpc('card_issue', { p_record: recordId, p_kinds: kinds });
 export const setStatus = (id, status, reason) => rpc('card_set_status', { p_card: id, p_status: status, p_reason: reason || null });
-export const replaceCard = (id, reason, renew) => rpc('card_replace', { p_card: id, p_reason: reason, p_renew: Boolean(renew) });
+/** Replace (cause: lost, damaged, photo — with the institution's fee — or other) or renew a card (decision 12). */
+export const replaceCard = (id, reason, renew, cause, receipt) => rpc('card_replace', { p_card: id, p_reason: reason,
+  p_renew: Boolean(renew), p_cause: cause || null, p_receipt: receipt || null });
+export const saveFees = (code, replace, photo) => rpc('card_fees_save', { p_inst: code, p_replace: replace, p_photo: photo });
 export const settings = (code) => db.from('card_settings').select('*').eq('institution_code', code).maybeSingle();
 export const saveSettings = (code, s) => rpc('card_settings_save', { p_inst: code, p_prefix: s.prefix, p_start: s.start,
   p_digits: s.digits, p_allow_two: s.allowTwo });

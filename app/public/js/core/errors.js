@@ -50,6 +50,8 @@ const KNOWN = [
   [/only the institution admin can reset this account/, 'هذا الحساب يعيده مسؤول المؤسسة فقط.'],
   [/only the admin or a security officer/, 'هذا الإجراء لمسؤول المؤسسة أو لموظف أمن الحسابات فقط.'],
   [/could not reset two-step verification|could not read two-step verification/, 'تعذّرت إعادة ضبط التحقق بخطوتين. أعد المحاولة.'],
+  [/enter the payment receipt number/, 'اكتب رقم وصل دفع الغرامة (للموظفين).'],
+  [/a fee is zero or more/, 'الغرامة صفر أو أكثر.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 

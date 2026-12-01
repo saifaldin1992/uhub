@@ -34,7 +34,8 @@
     "test:mobile": "node tests/e2e-mobile.js",
     "test:card-officer": "node tests/e2e-card-officer.js",
     "test:review": "node tests/e2e-review.js",
-    "test:security": "node tests/e2e-security.js"
+    "test:security": "node tests/e2e-security.js",
+    "test:card-fees": "node tests/e2e-card-fees.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.49.4",

@@ -26,6 +26,14 @@ const ACTIONS = {
   expired: [['renew', 'تجديد']],
 };
 
+const CAUSES = { lost: 'بدل فاقد (بغرامة)', damaged: 'بدل تالف (بغرامة)', photo: 'تغيير الصورة بطلب صاحبها (بغرامة)',
+  other: 'سبب من المؤسسة (مجاناً)' };
+const replaceable = (c) => (ACTIONS[c.status] || []).some(([to]) => to === 'replace');
+// the replacement cause decides the fee (decision 12); a student's fee goes to their financial record, staff give a receipt
+const causePart = (c) => `<div class="row mt-1"><select id="cause-${c.id}">${Object.entries(CAUSES).map(([k, l]) =>
+  `<option value="${k}" ${c.status === 'lost' && k === 'lost' ? 'selected' : ''}>${l}</option>`).join('')}</select>
+  <input id="rcpt-${c.id}" maxlength="60" placeholder="رقم وصل الدفع (للموظفين)"></div>`;
+
 /** NFC chip of an open card: the bound chip (last 4 characters only) or a field to bind one; and renewing the QR code. */
 function chipPart(c, chip) {
   if (!['pending', 'active'].includes(c.status)) return '';
@@ -46,7 +54,7 @@ export function cardRow(c, chip = null, sync = null) {
       · صدرت ${esc(fmtDate(c.issued_on))}${c.expires_on ? ` · تنتهي ${esc(fmtDate(c.expires_on))}` : ''}</span></div>
       <span class="pill ${CARD_TONE[c.status]}">${CARD_STATUS[c.status]}</span></div>
     ${acts ? `<div class="mt-2"><input id="why-${c.id}" maxlength="300" placeholder="السبب (للإيقاف والفقدان والإلغاء والاستبدال وفك الشريحة وتجديد الرمز)">
-      ${acts}</div>` : ''}
+      ${replaceable(c) ? causePart(c) : ''}${acts}</div>` : ''}
     ${sync && sync.total ? `<p class="small ${sync.reached < sync.total ? 'warn' : 'muted'}">آخر تغيير على هذه البطاقة وصل إلى
       ${sync.reached} من ${sync.total} أجهزة${sync.reached < sync.total ? ' — الباقي لم يطبقه بعد' : ''}.</p>` : ''}
     ${chipPart(c, chip)}

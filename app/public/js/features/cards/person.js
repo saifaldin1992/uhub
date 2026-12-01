@@ -54,7 +54,8 @@ export function bind() {
     const to = btn.dataset.to;
     const why = $(`why-${id}`).value.trim();
     if (to === 'cancelled' && !btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'تأكيد الإلغاء النهائي'; return; }
-    const res = to === 'replace' || to === 'renew' ? await replaceCard(id, why, to === 'renew') : await setStatus(id, to, why);
+    const res = to === 'replace' || to === 'renew'
+      ? await replaceCard(id, why, to === 'renew', $(`cause-${id}`)?.value, $(`rcpt-${id}`)?.value.trim()) : await setStatus(id, to, why);
     if (res.error) $(`cmsg-${id}`).innerHTML = errText(res.error); else render();
   });
   onData('cardprint', (id) => navigate('cardprint', id));
