@@ -3,6 +3,7 @@
 //   credit hours:      GPA out of 4 and earned credits, grouped by term.
 // Row level security returns only published grades, and none while the institution has paused "view grades".
 import { studentGrades, coursesById } from '../../data/study.js';
+import { myGradeParts } from '../../data/grades.js';
 import { esc } from '../../core/dom.js';
 import { state } from '../../core/state.js';
 import { table, errText, printButton } from '../../core/ui.js';
@@ -33,7 +34,8 @@ function averageTiles(rows, latest, system) {
 
 function termCard(label, rows, system) {
   const credit = system === 'credit';
-  const body = rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.credits)}</td>
+  const body = rows.map((r) => `<tr><td>${esc(r.name)}${r.parts ? `<br><span class="small muted">${esc(r.parts)}</span>` : ''}</td>
+    <td>${esc(r.credits)}</td>
     <td><b class="${passed(r.score) ? '' : 'bad'}">${esc(r.score ?? '—')}</b></td>
     <td>${rating(r.score)}${credit && r.score !== null ? ` · ${gradePoints(r.score)}` : ''}</td></tr>`);
   const heads = ['المقرر', 'الوحدات', 'العلامة', credit ? 'التقدير · النقاط' : 'التقدير'];
@@ -47,8 +49,9 @@ export async function view() {
   const [{ data, error }, { system, termName }] = await Promise.all([studentGrades(state.me.person.id), studySystem()]);
   if (error) return errText(error);
   if (!data?.length) return '<div class="card"><p class="muted">لا توجد علامات منشورة بعد.</p></div>';
-  const courses = await coursesById([...new Set(data.map((g) => g.course_id))]);
-  const rows = data.map((g) => ({ ...g, name: courses.get(g.course_id)?.name || '—', credits: courses.get(g.course_id)?.credits ?? 1 }));
+  const [courses, parts] = await Promise.all([coursesById([...new Set(data.map((g) => g.course_id))]), myGradeParts(state.me.person.id)]);
+  const rows = data.map((g) => ({ ...g, name: courses.get(g.course_id)?.name || '—', credits: courses.get(g.course_id)?.credits ?? 1,
+    parts: parts.get(`${g.course_id}|${g.semester}`) }));
   const periods = [...new Set(rows.map((r) => r.semester))].sort().reverse();
   const bands = system === 'credit'
     ? 'النقاط: امتياز 4، جيد جداً 3، جيد 2، متوسط 1.5، مقبول 1، راسب 0، موزونة بالوحدات.'

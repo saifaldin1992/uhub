@@ -9,6 +9,8 @@ import { render, navigate } from '../../app/router.js';
 import { hhmm, whenText, upcomingExams } from '../student/parts.js';
 import { attendanceCard, gradesCard, gradeKey, correctionForm, sectionPicker, secKey } from './course-parts.js';
 import { extrasView, bindExtras } from './course-extras.js';
+import { sheetCard, bindSheet } from './grade-sheet.js';
+import { gradeTemplate, gradeParts } from '../../data/grades.js';
 
 let attDate = today();
 let section = '';      // the section of this course shown (migration 0061: sections are per course); '' = all
@@ -32,7 +34,8 @@ export async function view() {
   if (!sections.includes(section)) section = '';
   const enrollments = section ? all.filter((e) => secKey(e) === section) : all;
   const ids = [...new Set(enrollments.map((e) => e.student_id))];
-  const [people, { data: att }, { data: corr }] = await Promise.all([personsById(ids), attendanceOn(id, attDate), myCorrections(id)]);
+  const [people, { data: att }, { data: corr }, { data: comps }, { data: gp }] = await Promise.all([personsById(ids), attendanceOn(id, attDate),
+    myCorrections(id), gradeTemplate(course.institution_code), gradeParts(id)]);
   const pending = new Map((corr || []).filter((c) => c.status === 'pending').map((c) => [c.attendance_id, c.new_status]));
   const students = ids.map((sid) => ({ id: sid, p: people.get(sid) })).sort((a, b) => (a.p?.full_name || '').localeCompare(b.p?.full_name || '', 'ar'));
   const grades = new Map(o.grades.filter((g) => g.course_id === id).map((g) => [gradeKey(g), g]));
@@ -42,7 +45,10 @@ export async function view() {
   return `${header(course, { meetings: o.meetings.filter((m) => m.course_id === id), exams: o.exams.filter((x) => x.course_id === id) })}
     ${sectionPicker(sections, section, all)}
     ${attendanceCard(students, new Map((att || []).map((a) => [a.student_id, a])), attDate, perms.includes('attendance'), pending)}
-    ${gradesCard(enrollments, people, grades, perms.includes('grades'))}
+    ${comps?.length && perms.includes('grades') ? sheetCard({ course, list: enrollments, people, grades, section,
+    comps: comps.map((c) => ({ id: c.id, label: c.label, max: Number(c.max_score) })),
+    parts: new Map((gp || []).map((p) => [`${p.student_id}|${p.semester}|${p.component_id}`, Number(p.score)])) })
+    : gradesCard(enrollments, people, grades, perms.includes('grades'))}
     ${await extrasView(id, students, perms)}`;
 }
 
@@ -92,5 +98,6 @@ export function bind() {
   });
   if ($('gradesSave')) $('gradesSave').onclick = () => storeGrades(false);
   if ($('gradesPublish')) $('gradesPublish').onclick = () => storeGrades(true);
+  bindSheet();
   bindExtras(current.course.id);
 }

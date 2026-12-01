@@ -59,6 +59,11 @@ const KNOWN = [
   [/the field expects an e-mail address/, 'اكتب بريداً إلكترونياً صحيحاً.'], [/the field expects a phone number/, 'اكتب رقم هاتف صحيحاً.'],
   [/choose one of the listed values/, 'اختر من القائمة.'],
   [/choose a member of the teaching or administrative staff/, 'اختر من الكادر التدريسي أو الإداري.'],
+  [/the components must total 100/, 'يجب أن يكون مجموع المكوّنات 100.'],
+  [/the template needs one to eight components/, 'القالب من مكوّن واحد إلى ثمانية.'],
+  [/a score already entered is above the new maximum/, 'توجد درجة مُدخلة أعلى من الحد الجديد لهذا المكوّن.'],
+  [/a score is outside its component's range/, 'درجة خارج حدود مكوّنها.'], [/unknown grade component/, 'مكوّن غير موجود في قالب المؤسسة.'],
+  [/the student is not enrolled in this course/, 'الطالب غير مسجل في هذه المادة.'],
   [/plan limit/, 'بلغت المؤسسة حد خطتها. تواصل مع إدارة المنصة لترقية الخطة.'],
 ];
 
