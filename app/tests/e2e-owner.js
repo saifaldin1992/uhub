@@ -6,7 +6,7 @@ const nav = require('./nav');
 const PW = require(require('path').resolve(process.argv[2]));
 const OUT = process.argv[3] || '.';
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
-const NEW_CODE = String(900 + Math.floor(Math.random() * 100)); // fresh code from a range kept for this test
+let NEW_CODE; // a free code from the range 900-999 kept for this test (chosen after reading the list of institutions)
 const results = [];
 const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
 
@@ -40,6 +40,9 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
     // create an institution (opens its details page)
     await tab(page, 'كل المؤسسات');
+    const used = await page.$$eval('[data-open]', (els) => els.map((e) => e.dataset.open));
+    const free = Array.from({ length: 100 }, (_, i) => String(900 + i)).filter((c) => !used.includes(c));
+    NEW_CODE = free[Math.floor(Math.random() * free.length)];
     await page.fill('#niCode', NEW_CODE); await page.fill('#niName', `مؤسسة اختبار ${NEW_CODE}`);
     await page.selectOption('#niGov', '02'); await page.selectOption('#niType', 'institute');
     const [r1] = await Promise.all([page.waitForResponse((r) => r.url().includes('/rpc/create_institution')), page.click('#niSave')]);
