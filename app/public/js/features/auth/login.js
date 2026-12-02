@@ -46,7 +46,8 @@ async function submit(e) {
 
 /** What a failed sign-in tells the person: wrong details, too many attempts (0071), or the server not answering. */
 function signInError(message = '') {
-  if (/too many|rate limit/i.test(message)) return 'محاولات دخول كثيرة. انتظر ربع ساعة ثم حاول مجدداً.';
+  if (/too many/i.test(message)) return 'محاولات دخول كثيرة. انتظر ربع ساعة ثم حاول مجدداً.';
+  if (/busy|rate limit/i.test(message)) return 'الخادم مشغول بكثرة الدخول الآن. حاول مجدداً بعد دقيقة.';
   if (/invalid|credentials/i.test(message)) return 'بيانات الدخول غير صحيحة.';
   return 'تعذّر الاتصال بالخادم الآن. تحقق من الإنترنت وحاول مجدداً بعد قليل.';
 }

@@ -71,6 +71,9 @@ Deno.serve(async (req) => {
 
   const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
   const { data: signed, error } = await anon.auth.signInWithPassword({ email: user.user.email, password });
+  // Supabase Auth's own per-address limit (every sign-in comes from this function's address): the server is busy, the password
+  // was not judged — say so, and do not count it as a wrong password
+  if (error?.status === 429 || error?.code === "over_request_rate_limit") return json({ error: "busy, try again" }, 503, origin);
   if (error || !signed.session) return fail();
   return json({ access_token: signed.session.access_token, refresh_token: signed.session.refresh_token }, 200, origin);
 });

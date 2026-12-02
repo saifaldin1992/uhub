@@ -45,8 +45,8 @@ const MIX = [
 const pick = () => { let r = Math.random(); for (const m of MIX) { if ((r -= m[1]) <= 0) return m; } return MIX[0]; };
 const pct = (a, p) => (a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0);
 
-async function step(users, tokens) {
-  const times = []; let errors = 0; let done = 0; const end = Date.now() + SECONDS * 1000; const codes = {};
+async function step(users, tokens, seconds = SECONDS) {
+  const times = []; let errors = 0; let done = 0; const end = Date.now() + seconds * 1000; const codes = {};
   const user = async () => {
     while (Date.now() < end && !(done > 50 && errors / done > 0.2)) {
       const [who, , call] = pick(); const t0 = performance.now();
@@ -66,4 +66,10 @@ async function step(users, tokens) {
 }
 
 const tokens = Object.fromEntries(await Promise.all(Object.keys(ACCOUNTS).map(async (w) => [w, await signIn(w)])));
-for (const users of STEPS) console.log(JSON.stringify(await step(users, tokens)));
+if (process.env.EACH) {   // each kind of request alone, 10 users for 10 seconds: which one limits the rest
+  for (const m of MIX) {
+    const only = MIX.splice(0, MIX.length, [m[0], 1, m[2]]);
+    console.log(m[2].toString().slice(10, 70), JSON.stringify(await step(10, tokens, 10)));
+    MIX.splice(0, MIX.length, ...only);
+  }
+} else for (const users of STEPS) console.log(JSON.stringify(await step(users, tokens)));
