@@ -78,7 +78,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const back = await text(page);
     check('admin moves the teacher back to administration (same number)', rb.status() < 300 && back.includes(`موظف للنقل ${RUN}`)
       && back.replace(/\s/g, '').includes((emp.uid || '###').slice(7)));
-    await nav.go(page, 'المدرّسون'); await page.fill('#tSearch', '101000120262000018'); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
+    await nav.go(page, 'المدرّسون'); await page.fill('#tSearch', '101000120262000018'); await nav.loaded(page); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
     check('a teacher with courses cannot be moved before reassigning them', await page.isDisabled('#toStaff'));
     await nav.go(page, 'سجل المؤسسة');
     check('position changes are in the institution log', (await text(page)).includes('staff.position_changed') || (await text(page)).includes('تغيير الموقع الوظيفي'));

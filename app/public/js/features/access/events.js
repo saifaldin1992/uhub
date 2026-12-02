@@ -5,11 +5,11 @@ import { searchEvents, points } from '../../data/access.js';
 import { $, esc } from '../../core/dom.js';
 import { officeInst } from '../../core/state.js';
 import { DENY_REASONS } from '../../core/labels.js';
-import { table, errText, options, fmtDateTime } from '../../core/ui.js';
+import { table, errText, options, fmtDateTime, localDay } from '../../core/ui.js';
 import { downloadXlsx } from '../../core/xlsx.js';
 import { render } from '../../app/router.js';
 
-const ago = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const ago = (n) => localDay(-n);
 let f = { result: '', text: '', from: ago(7), to: ago(0) };
 let shown = [];
 const DIR = { in: 'دخول', out: 'خروج', unknown: 'تمرير' };

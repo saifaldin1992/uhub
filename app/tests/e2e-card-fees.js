@@ -59,7 +59,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await rpc('card_set_status', () => page.click(`[data-cardact="${cardId}"][data-to="active"]`));
 
   const feesOf = () => page.evaluate(async (pid) => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const { data } = await db.from('student_fees').select('amount_iqd,description').eq('student_id', pid);
     return data || [];
   }, acc.person_id);

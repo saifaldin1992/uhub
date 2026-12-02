@@ -55,6 +55,7 @@ if (!isConfigured()) {
   else if (await hasSession()) await loadMe();
   else renderLogin();
 }
+if (cfg.env !== 'production') (await import('./app/test-hooks.js')).install();   // the tests' handle (never on production)
 window.uhubStarted = true;   // the first screen is drawn: the boot guard (boot-guard.js) stands down
 
 // installable app: register the service worker (ignored where the browser does not support it)

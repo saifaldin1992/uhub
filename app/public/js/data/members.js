@@ -17,6 +17,22 @@ export const students = async (code) =>
 export const teachers = async (code) =>
   keepVisible(await fetchAll(() => db.from('teachers').select(WITH_PERSON).eq('institution_code', code).order('person_id')));
 
+// a search typed by a person, made safe for the server's filter syntax (commas, brackets and wildcards would change its meaning)
+const clean = (t) => String(t || '').replace(/[,()*%\\:"']/g, ' ').trim().slice(0, 60);
+
+/** One page of an institution's students or teachers (`kind`: 'students' | 'teachers'), searched and filtered on the server,
+ *  ordered by name. f: { text, faculty, status, restriction }. Returns { data, count, error } (count: all the matches). */
+export async function membersPage(kind, code, f = {}, from = 0, size = 100) {
+  let q = db.from(kind).select(`*, person:persons!person_id!inner(${PERSON_COLS})`, { count: 'exact' }).eq('institution_code', code);
+  if (f.faculty) q = q.eq('faculty_code', f.faculty);
+  if (f.status) q = q.eq('status', f.status);
+  if (f.restriction) q = q.eq('person.restriction', f.restriction);
+  const text = clean(f.text);
+  if (text) q = q.or(`full_name.ilike.*${text}*,uid.like.*${text.replace(/\s+/g, '')}*`, { referencedTable: 'person' });
+  const { data, error, count } = await q.order('person(full_name)').order('person_id').range(from, from + size - 1);
+  return { data: error ? [] : data || [], count: count || 0, error };
+}
+
 /** One member with restriction history and capability denials. `kind` is 'students' or 'teachers'. */
 export async function member(kind, personId) {
   const { data: row, error } = await db.from(kind).select(WITH_PERSON).eq('person_id', personId).maybeSingle();

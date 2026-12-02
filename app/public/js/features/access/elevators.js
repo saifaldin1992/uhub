@@ -7,14 +7,14 @@ import { people } from '../../data/cards.js';
 import { $, esc } from '../../core/dom.js';
 import { officeInst } from '../../core/state.js';
 import { GRANT_REASONS, RECORD_CATEGORY } from '../../core/labels.js';
-import { table, errText, options, today } from '../../core/ui.js';
+import { table, errText, options, today, localDay } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 import { grantRow } from './grant-parts.js';
 import { bindGrantActions } from './grant-actions.js';
 
 let found = [];
 let lift = '';
-const plusDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const plusDays = (n) => localDay(n);
 
 export async function view() {
   const code = officeInst();

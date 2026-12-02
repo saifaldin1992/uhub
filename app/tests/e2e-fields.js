@@ -67,7 +67,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('a sensitive student field is added', (await row(a.page, nid).textContent()).includes('حساس'));
 
   // ---- the office fills the student's values ----
-  await a.page.evaluate(async (id) => (await import('/js/app/router.js')).navigate('student', id), STUDENT_ID);
+  await a.page.evaluate(async (id) => window.appTest.navigate('student', id), STUDENT_ID);
   await a.page.waitForSelector('#pfSave', { timeout: 25000 }); await settle(a.page);
   const ids = await a.page.$$eval('[id^="pf-"]', (els) => els.map((e) => [e.id, e.closest('div').textContent.trim().slice(0, 40)]));
   const idOf = (label) => (ids.find(([, l]) => l.includes(label)) || [])[0];

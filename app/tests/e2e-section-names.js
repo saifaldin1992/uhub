@@ -22,7 +22,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   const text = async (sel = 'main') => (await page.textContent(sel)).replace(/\s+/g, ' ');
   const pills = async () => page.$$eval('main .pill', (p) => p.map((x) => x.textContent.replace('×', '').trim()));
   const openCourse = async () => {
-    await page.evaluate(async (id) => (await import('/js/app/router.js')).navigate('course', id), COURSE);
+    await page.evaluate(async (id) => window.appTest.navigate('course', id), COURSE);
     await page.waitForSelector('#eAdd', { timeout: 25000 }); await nav.loaded(page);
   };
   const emptyList = async () => {
@@ -50,7 +50,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await row.selectOption('ب'); await page.waitForTimeout(1500);
   check('a student\'s section in the course is chosen from the list', (await text('#courseMsg')).includes('حُفظت الشعبة'));
   const refused = await page.evaluate(async ([sid, cid]) => {
-    const st = await import('/js/data/structure.js');
+    const st = window.appTest.structure;
     const { data } = await st.enrollments(cid);
     const e = data.find((x) => x.student_id === sid);
     const r = await st.setEnrollmentSection(sid, cid, e.semester, 'ز');
@@ -59,7 +59,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('a section outside the list is refused by the database', refused.includes('list of sections'), refused);
   await row.selectOption(''); await page.waitForTimeout(1200);
 
-  await page.evaluate(async (id) => (await import('/js/app/router.js')).navigate('student', id), STUDENT_ID);
+  await page.evaluate(async (id) => window.appTest.navigate('student', id), STUDENT_ID);
   await page.waitForSelector('#stSection', { timeout: 25000 }); await nav.loaded(page);
   check('the student\'s class section is a choice too', (await page.$eval('#stSection', (e) => e.tagName)) === 'SELECT');
 

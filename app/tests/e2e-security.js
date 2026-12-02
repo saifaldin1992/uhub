@@ -70,7 +70,7 @@ function totp(secret) {
   let pw = 'Sec-' + crypto.randomBytes(6).toString('hex') + 'Q7';
   let s = await open(acc.uid.slice(7), acc.temporary_password, `/${SLUG}`); await setPassword(s.page, pw); await ready(s.page);
   const secret = await s.page.evaluate(async () => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const { data } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'phone' });
     window.__f = data.id; return data.totp.secret;
   });
@@ -79,7 +79,7 @@ function totp(secret) {
   for (let i = 0; i < 20 && verified !== 'ok'; i++) {
     if (i) await s.page.waitForTimeout(1500);
     verified = await s.page.evaluate(async (code) => {
-      const { db } = await import('/js/data/client.js');
+      const { db } = window.appTest;
       const { error } = await db.auth.mfa.challengeAndVerify({ factorId: window.__f, code });
       return error ? error.message : 'ok';
     }, totp(secret));
@@ -110,7 +110,7 @@ function totp(secret) {
   await o.page.fill('#secFind', 'مسؤول الجامعة'); await o.page.click('#secGo'); await nav.loaded(o.page);
   check('the admin\'s account is reset only by the admin', (await text(o.page)).includes('يعيده مسؤول المؤسسة فقط'));
   const adminId = await o.page.evaluate(async () => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const { data } = await db.rpc('security_people', { p_inst: '022', p_query: 'مسؤول الجامعة' });
     const r = await db.functions.invoke('institution-accounts', { body: { action: 'reset', institution_code: '022',
       person_id: data?.[0]?.person_id, reason: 'test', identity_checked: true } });

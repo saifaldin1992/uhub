@@ -38,7 +38,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const acc = await r.json();
     await settle();
     await nav.go(page, 'إدارة الأرقام'); await nav.go(page, 'الطلاب');   // reload the list
-    await page.fill('#sSearch', name); await page.waitForTimeout(300);
+    await page.fill('#sSearch', name); await nav.loaded(page);
     await page.click(`[data-openstudent="${acc.person_id}"]`); await nav.loaded(page);
     return acc;
   }
@@ -98,7 +98,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
   // ---- the database refuses what the rules forbid ----
   const refused = await page.evaluate(async ({ person }) => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const { data: me } = await db.from('persons').select('link_group').eq('id', person).single();
     const { data: ids } = await db.from('persons').select('id').eq('link_group', me.link_group);
     const { data: recs } = await db.from('person_records').select('id,status').in('person_id', ids.map((x) => x.id)).order('issued_at');

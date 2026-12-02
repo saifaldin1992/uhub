@@ -1,19 +1,20 @@
-// Institution admin and registration office: students — search, filters, and creating student accounts.
-import { students, createMember } from '../../data/members.js';
+// Institution admin and registration office: students — search, filters, and creating student accounts. The list is searched
+// and paged on the server (core/paged.js): a university of 40,000 students loads 100 at a time.
+import { membersPage, createMember } from '../../data/members.js';
 import { faculties, sectionSettings } from '../../data/structure.js';
 import { sectionField } from './section-field.js';
-import { enhance } from '../../core/enhance.js';
+import { pagedList } from '../../core/paged.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { STUDENT_STATUS, LEVELS, SHIFTS, DEGREES, CHANNELS } from '../../core/labels.js';
 import { officeInst, isAdmin } from '../../core/state.js';
-import { table, errText, options, moreButton, PAGE_SIZE } from '../../core/ui.js';
+import { errText, options } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 import { duplicateGate, resetGate } from './duplicates.js';
 
-let rows = [];
-let limit = PAGE_SIZE;
+let all = 0;
+let first = null;   // the first page, asked for together with the screen's other data
 let facNames = {};
 const ALL = { '': 'الكل' };
 
@@ -47,37 +48,29 @@ function row(s) {
     <td><button class="ghost" data-openstudent="${s.person_id}">الملف</button></td></tr>`;
 }
 
-function matches(s) {
-  const q = $('sSearch').value.trim();
-  return (!q || s.person.full_name.includes(q) || s.person.uid.includes(q.replace(/\s+/g, '')))
-    && (!$('sFac').value || s.faculty_code === $('sFac').value)
-    && (!$('sStatus').value || s.status === $('sStatus').value)
-    && (!$('sLevel').value || s.person.restriction === $('sLevel').value);
-}
+const filter = () => ({ text: $('sSearch').value, faculty: $('sFac').value, status: $('sStatus').value, restriction: $('sLevel').value });
 
-function draw() {
-  const shown = rows.filter(matches);
-  $('sList').innerHTML = table(['الطالب', 'الكلية', 'المرحلة', 'الحالة', ''], shown.slice(0, limit).map(row)) + moreButton(limit, shown.length);
-  enhance($('sList'));
-  if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
-  $('sCount').textContent = `${shown.length} من ${rows.length}`;
-  onData('openstudent', (id) => navigate('student', id));
+function list() {
+  pagedList({
+    first, box: 'sList', heads: ['الطالب', 'الكلية', 'المرحلة', 'الحالة', ''], row, inputs: ['sSearch', 'sFac', 'sStatus', 'sLevel'],
+    load: (from, size) => membersPage('students', officeInst(), filter(), from, size),
+    drawn: (rows, count) => { $('sCount').textContent = `${count} من ${all}`; onData('openstudent', (id) => navigate('student', id)); },
+  });
 }
 
 export async function view() {
   const code = officeInst();
-  const [{ data, error }, { data: facs }, secs] = await Promise.all([students(code), faculties(code), sectionSettings(code)]);
-  if (error) return errText(error);
-  rows = data.sort((a, b) => a.person.full_name.localeCompare(b.person.full_name, 'ar'));
+  first = membersPage('students', code, {});
+  const [page, { data: facs }, secs] = await Promise.all([first, faculties(code), sectionSettings(code)]);
+  if (page.error) return errText(page.error);
+  all = page.count;   // the first page has no filter: its count is every student
   facNames = Object.fromEntries((facs || []).map((f) => [f.code, `${f.code} — ${f.name}`]));
   return `<div id="accountResult"></div><div class="card"><div class="row"><h3>الطلاب</h3><span class="small muted" id="sCount"></span></div>
     ${filters()}<div id="sList" class="mt-2"></div></div>${isAdmin() ? addForm(secs.names) : ''}`;
 }
 
 export function bind() {
-  limit = PAGE_SIZE;
-  draw();
-  ['sSearch', 'sFac', 'sStatus', 'sLevel'].forEach((id) => { $(id).oninput = () => { limit = PAGE_SIZE; draw(); }; });
+  list();
   if (!isAdmin()) return;   // only the university admin creates accounts
   $('nsSave').onclick = async () => {
     $('nsSave').disabled = true;

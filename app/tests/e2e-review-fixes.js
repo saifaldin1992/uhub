@@ -19,7 +19,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   // a visitor first: the API with the public key only
   await page.goto(BASE); await page.waitForSelector('#uid');
   const anon = await page.evaluate(async () => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const read = async (t) => { const { data, error } = await db.from(t).select('*').limit(1); return error ? 'refused' : String(data.length); };
     return { persons: await read('persons'), fees: await read('student_fees'), tenant: await read('tenant_tables'),
       types: await read('institution_types') };
@@ -30,13 +30,13 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
   await page.fill('#uid', ADMIN); await page.fill('#pw', PW.admin); await page.click('#loginForm button[type=submit]');
   await page.waitForSelector('#sidebar .nav-item', { state: 'attached', timeout: 25000 }); await nav.loaded(page);
-  await page.evaluate(async (id) => (await import('/js/app/router.js')).navigate('student', id), STUDENT_ID);
+  await page.evaluate(async (id) => window.appTest.navigate('student', id), STUDENT_ID);
   await page.waitForSelector('#feeAdd', { timeout: 25000 }); await nav.loaded(page);
   check('the student file has no delete button for entries or fees', !(await page.$('[data-recdel], [data-feedel]'))
     && (await page.textContent('main')).includes('القيود المالية لا تُحذف'));
 
   const direct = await page.evaluate(async (sid) => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const fee = await db.from('student_fees').select('id').eq('student_id', sid).limit(1);
     const rec = await db.from('student_records').select('id').eq('student_id', sid).neq('category', 'advisor_note').limit(1);
     const delFee = fee.data?.[0] ? await db.from('student_fees').delete().eq('id', fee.data[0].id).select() : { skipped: true };
@@ -47,7 +47,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('the database refuses deleting a fee entry, even asked directly', direct.fee === 'refused', direct.fee);
   check('the database refuses deleting a file entry, even asked directly', direct.rec === 'refused', direct.rec);
 
-  await page.evaluate(async (id) => (await import('/js/app/router.js')).navigate('course', id), COURSE);
+  await page.evaluate(async (id) => window.appTest.navigate('course', id), COURSE);
   await page.waitForSelector('#eAdd', { timeout: 25000 }); await nav.loaded(page);
   await page.click(`[data-unenroll^="${STUDENT_ID}|"]`); await page.waitForTimeout(1500);
   check('a student with a grade is not removed from the course', (await page.textContent('#courseMsg')).includes('للطالب درجة')

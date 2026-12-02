@@ -31,7 +31,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   const settle = async (p) => { await p.waitForTimeout(1200); await nav.loaded(p); };
   const text = async (p, sel = 'main') => (await p.textContent(sel)).replace(/\s+/g, ' ');
   const tcourse = async (p) => {
-    await p.evaluate(async (id) => (await import('/js/app/router.js')).navigate('tcourse', id), COURSE);
+    await p.evaluate(async (id) => window.appTest.navigate('tcourse', id), COURSE);
     await p.waitForSelector('#attDate, #gsSave, #gradesSave', { timeout: 25000 }); await settle(p);
   };
 

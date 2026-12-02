@@ -61,7 +61,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await nav.go(t.page, 'أحداث الدخول');
   check('the card officer reads entry events (searched by dates)', !!(await t.page.$('#evFrom')) && !(await t.page.$('main p.bad')));
   const refused = await t.page.evaluate(async () => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const calls = [
       db.rpc('card_settings_save', { p_inst: '022', p_prefix: 'X-', p_start: 1, p_digits: 6, p_allow_two: false }),
       db.rpc('access_zone_save', { p_inst: '022', p_parent: null, p_kind: 'area', p_code: 'COFF', p_name: 'x' }),

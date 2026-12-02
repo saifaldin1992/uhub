@@ -1,18 +1,18 @@
-// Institution admin: teachers — search, and creating teacher accounts.
-import { teachers, createMember } from '../../data/members.js';
+// Institution admin: teachers — search, and creating teacher accounts. The list is searched and paged on the server.
+import { membersPage, createMember } from '../../data/members.js';
 import { faculties } from '../../data/structure.js';
-import { enhance } from '../../core/enhance.js';
+import { pagedList } from '../../core/paged.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { fmtId } from '../../core/ids.js';
 import { LEVELS, TEACHER_PERMS } from '../../core/labels.js';
 import { adminOf } from '../../core/state.js';
-import { table, errText, options, moreButton, PAGE_SIZE } from '../../core/ui.js';
+import { errText, options } from '../../core/ui.js';
 import { navigate } from '../../app/router.js';
 import { showAccount } from './person-parts.js';
 import { duplicateGate, resetGate } from './duplicates.js';
 
-let rows = [];
-let limit = PAGE_SIZE;
+let all = 0;
+let first = null;   // the first page, asked for together with the screen's other data
 let facNames = {};
 
 const addForm = () => `<div class="card"><h3>إضافة مدرّس</h3>
@@ -33,21 +33,20 @@ function row(t) {
     <td><button class="ghost" data-openteacher="${t.person_id}">الملف</button></td></tr>`;
 }
 
-function draw() {
-  const q = $('tSearch').value.trim();
-  const shown = rows.filter((t) => !q || t.person.full_name.includes(q) || t.person.uid.includes(q.replace(/\s+/g, '')));
-  $('tList').innerHTML = table(['المدرّس', 'الكلية', 'الصلاحيات', ''], shown.slice(0, limit).map(row)) + moreButton(limit, shown.length);
-  enhance($('tList'));
-  if ($('showMore')) $('showMore').onclick = () => { limit += PAGE_SIZE; draw(); };
-  $('tCount').textContent = `${shown.length} من ${rows.length}`;
-  onData('openteacher', (id) => navigate('teacher', id));
+function list() {
+  pagedList({
+    first, box: 'tList', heads: ['المدرّس', 'الكلية', 'الصلاحيات', ''], row, inputs: ['tSearch'],
+    load: (from, size) => membersPage('teachers', adminOf()[0], { text: $('tSearch').value }, from, size),
+    drawn: (rows, count) => { $('tCount').textContent = `${count} من ${all}`; onData('openteacher', (id) => navigate('teacher', id)); },
+  });
 }
 
 export async function view() {
   const code = adminOf()[0];
-  const [{ data, error }, { data: facs }] = await Promise.all([teachers(code), faculties(code)]);
-  if (error) return errText(error);
-  rows = data.sort((a, b) => a.person.full_name.localeCompare(b.person.full_name, 'ar'));
+  first = membersPage('teachers', code, {});
+  const [page, { data: facs }] = await Promise.all([first, faculties(code)]);
+  if (page.error) return errText(page.error);
+  all = page.count;   // the first page has no filter: its count is every teacher
   facNames = Object.fromEntries((facs || []).map((f) => [f.code, `${f.code} — ${f.name}`]));
   return `<div id="accountResult"></div><div class="card"><div class="row"><h3>المدرّسون</h3><span class="small muted" id="tCount"></span></div>
     <label for="tSearch">بحث بالاسم أو الرقم</label><input id="tSearch" type="search">
@@ -55,9 +54,7 @@ export async function view() {
 }
 
 export function bind() {
-  limit = PAGE_SIZE;
-  draw();
-  $('tSearch').oninput = () => { limit = PAGE_SIZE; draw(); };
+  list();
   $('ntSave').onclick = async () => {
     $('ntSave').disabled = true;
     if (!(await duplicateGate(adminOf()[0], $('ntName').value, $('ntSave'), 'ntMsg', $('ntSave').textContent))) {

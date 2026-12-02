@@ -5,7 +5,7 @@ import { institutionList, listOptions } from '../../data/lists.js';
 import { fieldsList } from '../../data/fields.js';
 import { $, esc, onData } from '../../core/dom.js';
 import { officeInst } from '../../core/state.js';
-import { errText, table, printButton, fmtDate } from '../../core/ui.js';
+import { errText, table, printButton, fmtDate, localDay } from '../../core/ui.js';
 import { RECORD_CATEGORY } from '../../core/labels.js';
 import { downloadXlsx } from '../../core/xlsx.js';
 import { downloadCsv } from '../../core/csv.js';
@@ -23,7 +23,7 @@ let kinds = {};
 const shownFields = (all, c) => all.filter((f) => f.active && f.visible && ['common', SECTION_OF[c]].includes(f.section))
   .sort((a, b) => (a.section === 'common' ? 0 : 1) - (b.section === 'common' ? 0 : 1) || a.position - b.position);
 const texts = () => result.rows.map((r) => r.map((v, i) => cellText(result.columns[i].key, v, kinds)));
-const fileName = (ext) => `${RECORD_CATEGORY[cat].replace(/[\\/ ]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.${ext}`;
+const fileName = (ext) => `${RECORD_CATEGORY[cat].replace(/[\\/ ]+/g, '-')}-${localDay()}.${ext}`;
 
 function resultCard() {
   if (!result) return '<p class="muted small">اختر المرشحات والأعمدة ثم «عرض القائمة».</p>';

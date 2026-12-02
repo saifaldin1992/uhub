@@ -4,15 +4,19 @@ import { db, rpc } from './client.js';
 /** Used share of each (issue year, category) sequence of an institution. */
 export const capacity = (code) => rpc('numbering_capacity', { p_inst: code });
 
-/** Issued record numbers of an institution, newest first; `q` filters by number or name (client side, 300 at most). */
+/** Numbers issued by the institution, newest first (the latest 300). A search is answered by the server over ALL the numbers:
+ *  digits search the number, anything else the person's name. */
 export async function issuedRecords(code, q = '') {
-  const { data, error } = await db.from('person_records')
-    .select(`id,person_id,record_number,full_number,category,status,issue_reason,cancel_reason,issued_at,previous_record_id,
-      person:persons!person_id(full_name)`)
-    .eq('institution_code', code).order('issued_at', { ascending: false }).limit(300);
-  const needle = q.replace(/\s/g, '');
-  const rows = (data || []).filter((r) => !needle || String(r.full_number).includes(needle) || (r.person?.full_name || '').includes(q.trim()));
-  return { data: rows, error };
+  const digits = q.replace(/\s/g, '');
+  const name = q.replace(/[,()*%\\:"']/g, ' ').trim().slice(0, 60);
+  const person = name && !/^\d+$/.test(digits) ? 'person:persons!person_id!inner(full_name)' : 'person:persons!person_id(full_name)';
+  let query = db.from('person_records')
+    .select(`id,person_id,record_number,full_number,category,status,issue_reason,cancel_reason,issued_at,previous_record_id,${person}`)
+    .eq('institution_code', code);
+  if (/^\d+$/.test(digits)) query = query.like('full_number', `%${digits}%`);
+  else if (name) query = query.ilike('person.full_name', `%${name}%`);
+  const { data, error } = await query.order('issued_at', { ascending: false }).limit(300);
+  return { data: data || [], error };
 }
 
 export const cancelRecord = (id, reason) => rpc('cancel_record_number', { p_record: id, p_reason: reason });

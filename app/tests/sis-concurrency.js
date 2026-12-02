@@ -23,7 +23,7 @@ const TEST_PERSON = '8ea854fc-0437-4d5f-a8d5-456728f2a1ec';   // «شخص اخت
     pages.push(page);
   }
   const fire = (page) => page.evaluate(async ({ person, calls }) => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     const one = () => db.rpc('issue_record_number', { p_inst: '022', p_person: person, p_category: 4, p_reason: 'CONTRACT_EXTERNAL' });
     const res = await Promise.all(Array.from({ length: calls }, one));
     return res.map((r) => (r.error ? { error: r.error.message } : r.data[0]));
@@ -44,7 +44,7 @@ const TEST_PERSON = '8ea854fc-0437-4d5f-a8d5-456728f2a1ec';   // «شخص اخت
   ].map(([name, ok, extra]) => `${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
   // clean up: the test numbers are cancelled (never deleted, never reused)
   const cancelled = await pages[0].evaluate(async (ids) => {
-    const { db } = await import('/js/data/client.js');
+    const { db } = window.appTest;
     let n = 0;
     for (const id of ids) if (!(await db.rpc('cancel_record_number', { p_record: id, p_reason: 'ISSUED_IN_ERROR' })).error) n++;
     return n;

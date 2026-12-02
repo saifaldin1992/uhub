@@ -1,11 +1,11 @@
 // Platform owner: all payments, revenue summary, record and void payments.
 import { overview } from '../../data/platform.js';
 import { payments } from '../../data/billing.js';
-import { errText } from '../../core/ui.js';
+import { errText, localDay } from '../../core/ui.js';
 import { paymentForm, bindPaymentForm, paymentsTable, bindVoid, totalPaid, money } from './payment-parts.js';
 
 const stat = (n, l) => `<div class="card stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const daysAgo = (n) => localDay(-n);
 
 export async function view() {
   const [{ data: inst, error }, { data: rows, error: payErr }] = await Promise.all([overview(), payments()]);

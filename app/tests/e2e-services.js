@@ -31,7 +31,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     return { ctx, page, errs };
   }
   const studentPage = async (page) => {
-    await nav.go(page, 'الطلاب'); await page.fill('#sSearch', STUDENT); await page.waitForTimeout(300);
+    await nav.go(page, 'الطلاب'); await page.fill('#sSearch', STUDENT); await nav.loaded(page);
     await page.click(`[data-openstudent="${STUDENT_ID}"]`); await nav.loaded(page);
   };
 

@@ -43,7 +43,10 @@ const two = (n) => String(n).padStart(2, '0');
 const ymd = (t) => `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
 export const fmtDate = (d) => (d ? ymd(new Date(String(d).length === 10 ? `${d}T00:00` : d)) : '—');
 export const fmtDateTime = (d) => (d ? `${ymd(new Date(d))} ${two(new Date(d).getHours())}:${two(new Date(d).getMinutes())}` : '—');
-export const today = () => new Date().toISOString().slice(0, 10);
+/** A date on the person's own calendar (local time), `days` from today: toISOString() would give the UTC date, which in Baghdad
+ *  is still yesterday until 03:00. */
+export const localDay = (days = 0) => ymd(new Date(Date.now() + days * 864e5));
+export const today = () => localDay();
 
 /** Whole days from today until the given date (negative when it has passed). */
 export function daysUntil(date) {

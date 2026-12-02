@@ -28,7 +28,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     return { ctx, page, errs };
   };
   const go = async (p, view, id, sel) => {
-    await p.evaluate(async ([v, i]) => (await import('/js/app/router.js')).navigate(v, i), [view, id]);
+    await p.evaluate(async ([v, i]) => window.appTest.navigate(v, i), [view, id]);
     await p.waitForSelector(sel, { timeout: 25000 }); await p.waitForTimeout(500); await nav.loaded(p);
   };
   const text = async (p) => (await p.textContent('main')).replace(/\s+/g, ' ');

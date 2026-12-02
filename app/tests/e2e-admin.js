@@ -60,7 +60,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
     // search and open the student's file
     await nav.go(page, 'الطلاب');
-    await page.fill('#sSearch', newStudent.uid || 'x');
+    await page.fill('#sSearch', newStudent.uid || 'x'); await nav.loaded(page);
     check('search finds the new student by number', (await page.$$('#sList [data-openstudent]')).length === 1);
     await page.click('#sList [data-openstudent]'); await nav.loaded(page);
     check('student file opens with study data and record', (await text(page)).includes('البيانات الدراسية') && (await text(page)).includes('الحضور والغياب'));
@@ -87,7 +87,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const teacher = await rt.json().catch(() => ({}));
     check('admin creates a teacher account (staff number)', rt.status() === 200 && /^1010001\d{4}2\d{6}$/.test(teacher.uid || ''), `HTTP ${rt.status()}`);
     await nav.go(page, 'المدرّسون');
-    await page.fill('#tSearch', teacher.uid || 'x'); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
+    await page.fill('#tSearch', teacher.uid || 'x'); await nav.loaded(page); await page.click('#tList [data-openteacher]'); await nav.loaded(page);
     await page.check('[data-perm="exams"]');
     const rperm = await act(page, '/rest/v1/teachers', '#permSave');
     check('admin raises a teacher permission', rperm.status() < 300 && (await page.isChecked('[data-perm="exams"]')));

@@ -49,7 +49,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('admin adds a department and appoints its head', rh.status() < 300 && !!deptId);
     await page.screenshot({ path: OUT + '/admin-faculty.png', fullPage: true });
 
-    await nav.go(page, 'الطلاب'); await page.fill('#sSearch', STUDENT); await page.click('#sList [data-openstudent]'); await nav.loaded(page);
+    await nav.go(page, 'الطلاب'); await page.fill('#sSearch', STUDENT); await nav.loaded(page); await page.click('#sList [data-openstudent]'); await nav.loaded(page);
     await page.selectOption('#stDept', deptId);
     const rs = await act(page, '/rest/v1/students', '#stSave');
     check('admin puts the student in the department', rs.status() < 300 && (await page.inputValue('#stDept')) === deptId);
@@ -106,7 +106,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   { const { ctx, page } = await login(ADMIN, PW.admin);
     await nav.go(page, 'المقررات والجداول'); await page.fill('#cSearch', 'CS201'); await page.click('#cList [data-opencourse]'); await nav.loaded(page);
     await page.selectOption('#ciDept', ''); await act(page, '/rest/v1/courses', '#ciSave');
-    await nav.go(page, 'الطلاب'); await page.fill('#sSearch', STUDENT); await page.click('#sList [data-openstudent]'); await nav.loaded(page);
+    await nav.go(page, 'الطلاب'); await page.fill('#sSearch', STUDENT); await nav.loaded(page); await page.click('#sList [data-openstudent]'); await nav.loaded(page);
     await page.selectOption('#stDept', ''); await act(page, '/rest/v1/students', '#stSave');
     await openFaculty(page);
     await page.selectOption('#deanPick', ''); await act(page, '/rpc/admin_set_leader', '#deanSave');
