@@ -40,8 +40,15 @@ async function submit(e) {
   const link = t ? (t.slug || String(t.number).trim()) : uid.slice(0, 7);
   const { error } = uid.length === 18 ? await signInWithRecord(link, uid, $('pw').value) : await signIn(uid, $('pw').value);
   e.submitter.disabled = false;
-  if (error) { $('loginMsg').textContent = 'بيانات الدخول غير صحيحة.'; return; }
+  if (error) { $('loginMsg').textContent = signInError(error.message); return; }
   await loadMe();
+}
+
+/** What a failed sign-in tells the person: wrong details, too many attempts (0071), or the server not answering. */
+function signInError(message = '') {
+  if (/too many|rate limit/i.test(message)) return 'محاولات دخول كثيرة. انتظر ربع ساعة ثم حاول مجدداً.';
+  if (/invalid|credentials/i.test(message)) return 'بيانات الدخول غير صحيحة.';
+  return 'تعذّر الاتصال بالخادم الآن. تحقق من الإنترنت وحاول مجدداً بعد قليل.';
 }
 
 /** Maintenance message and support contact set by the platform owner. */

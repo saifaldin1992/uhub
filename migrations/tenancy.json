@@ -221,6 +221,9 @@
  "section_settings": {
   "scope": "institution"
  },
+ "sign_in_failures": {
+  "scope": "central"
+ },
  "student_advisors": {
   "scope": "via",
   "column": "student_id",

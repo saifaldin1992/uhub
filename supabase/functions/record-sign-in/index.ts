@@ -3,6 +3,9 @@
 //                                      number = the 11-digit record number (or the full 18 digits)
 // Finds the active record, its person and login, checks the password with Supabase Auth and returns the session.
 // Every failure gives the same answer, so nobody can learn whether a number exists.
+// Guessing is slowed down (migration 0071): after 10 failures for one number, or 100 from one address, in a 15-minute window,
+// that number or address is refused until the window ends («too many attempts»). Any valid-looking number is counted, existing
+// or not, so this answer tells nothing either.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [
@@ -49,16 +52,25 @@ Deno.serve(async (req) => {
   const full = digits.length === 11 ? instNumber + digits : digits;
   if (!full.startsWith(instNumber) || !dammValid(full)) return refuse();
 
+  // the person's address as Cloudflare (in front of the server) reports it; the number limit does not depend on it
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || null;
+  const { data: allowed } = await admin.rpc("sign_in_allowed", { p_number: full, p_ip: ip });
+  if (allowed === false) {
+    await new Promise((r) => setTimeout(r, 400));
+    return json({ error: "too many attempts" }, 429, origin);
+  }
+  const fail = async () => { await admin.rpc("sign_in_failed", { p_number: full, p_ip: ip }); return refuse(); };
+
   const { data: rec } = await admin.from("person_records").select("person_id")
     .eq("full_number", full).in("status", ["active", "suspended"]).maybeSingle();
-  if (!rec) return refuse();
+  if (!rec) return fail();
   const { data: person } = await admin.from("persons").select("auth_user_id, is_active").eq("id", rec.person_id).maybeSingle();
-  if (!person?.auth_user_id || !person.is_active) return refuse();
+  if (!person?.auth_user_id || !person.is_active) return fail();
   const { data: user } = await admin.auth.admin.getUserById(person.auth_user_id);
-  if (!user?.user?.email) return refuse();
+  if (!user?.user?.email) return fail();
 
   const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
   const { data: signed, error } = await anon.auth.signInWithPassword({ email: user.user.email, password });
-  if (error || !signed.session) return refuse();
+  if (error || !signed.session) return fail();
   return json({ access_token: signed.session.access_token, refresh_token: signed.session.refresh_token }, 200, origin);
 });
