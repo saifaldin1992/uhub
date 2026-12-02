@@ -3,9 +3,10 @@
 //                                      number = the 11-digit record number (or the full 18 digits)
 // Finds the active record, its person and login, checks the password with Supabase Auth and returns the session.
 // Every failure gives the same answer, so nobody can learn whether a number exists.
-// Guessing is slowed down (migration 0071): after 10 failures for one number, or 100 from one address, in a 15-minute window,
-// that number or address is refused until the window ends («too many attempts»). Any valid-looking number is counted, existing
-// or not, so this answer tells nothing either.
+// Guessing is slowed down (migrations 0071, 0073), in 15-minute windows: 10 failures for one number from one address, 50 for one
+// number from all addresses, 100 from one address; then «too many attempts» until the window ends. Counting per address means
+// someone who knows a student's number locks out only themselves. Any valid-looking number is counted, existing or not, so this
+// answer tells nothing either.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [

@@ -5,6 +5,7 @@
 // requests are cached; data from the database is never cached here.
 const CACHE = 'app-shell-v2';
 const BUILT = /^\/(js\/(main-|s\/)[A-Z0-9]{8}\.js|css\/app-[A-Z0-9]{8}\.css)$/;
+const KEEP_BUILT = 450;   // about three versions of the built files; older copies are removed from the device
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
@@ -12,8 +13,17 @@ self.addEventListener('activate', (event) => {
     .then(() => self.clients.claim()));
 });
 
+// every new version brings new built files: once more than KEEP_BUILT are kept, the oldest go (the cache keeps the order they came)
+async function prune(cache) {
+  const built = (await cache.keys()).filter((r) => BUILT.test(new URL(r.url).pathname));
+  await Promise.all(built.slice(0, Math.max(0, built.length - KEEP_BUILT)).map((r) => cache.delete(r)));
+}
+
 const save = (request, res) => {
-  if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(request, copy)); }
+  if (res.ok) {
+    const copy = res.clone();
+    caches.open(CACHE).then(async (c) => { await c.put(request, copy); if (BUILT.test(new URL(request.url).pathname)) await prune(c); });
+  }
   return res;
 };
 

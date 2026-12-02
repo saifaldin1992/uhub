@@ -40,7 +40,8 @@ export const auditLog = () => db.from('audit_log').select('at,action,target,deta
 
 /* platform settings (readable by everyone, including visitors) */
 export async function settings() {
-  const { data } = await db.from('platform_settings').select('*').maybeSingle();
+  const { data } = await db.from('platform_settings')   // named columns: visitors may not read updated_by (0074)
+    .select('id,join_requests_open,support_email,support_phone,maintenance_message,expiry_grace_days,updated_at').maybeSingle();
   return data || { join_requests_open: true };
 }
 export const updateSettings = (s) => rpc('owner_update_settings', {
