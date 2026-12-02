@@ -14,7 +14,7 @@ const esbuild = require('esbuild');
 const APP = path.resolve(__dirname, '..');
 const SRC = path.join(APP, 'public');
 const OUT = path.join(APP, 'dist');
-const CSS = ['tokens', 'base', 'shell', 'components', 'cards', 'idcard', 'loading'];
+const CSS = ['tokens', 'base', 'shell', 'components', 'cards', 'idcard', 'loading', 'credential'];
 
 // the source imports the prebuilt libraries by their address (/vendor/...); the bundle takes them from public/vendor
 const vendor = {

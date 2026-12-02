@@ -8,6 +8,7 @@ import { errText, fmtDate } from '../../../core/ui.js';
 import { paymentForm, paymentsTable } from '../payment-parts.js';
 import * as s from './sections.js';
 import { bindActions } from './actions.js';
+import { rememberInstitution } from '../create-admin.js';
 
 export async function view() {
   const code = state.param;
@@ -19,6 +20,7 @@ export async function view() {
   const i = (all || []).find((r) => r.code === code);
   if (!i) return errText({ message: `المؤسسة ${esc(code)} غير موجودة.` });
   document.getElementById('pageTitle').textContent = i.name;
+  rememberInstitution(i.code, i.name);   // the admin's sign-in card shows the institution's name
   return `<div id="adminResult"></div>${adminList?.length ? '' : s.nextStep(i)}${s.header(i)}${s.stats(i, pays || [])}
     <p id="instMsg" class="small"></p>
     ${s.details(i)}${envCard(env)}${s.status(i)}${s.subscription(i, planRows || [])}${s.admins(i, adminList || [])}

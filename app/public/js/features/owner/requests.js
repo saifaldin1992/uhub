@@ -4,7 +4,7 @@ import { $, esc, field, onData } from '../../core/dom.js';
 import { GOV_NAMES, TYPE_NAMES } from '../../core/labels.js';
 import { table, errText, fmtDate } from '../../core/ui.js';
 import { render, navigate } from '../../app/router.js';
-import { createInstitutionAdmin } from './create-admin.js';
+import { createInstitutionAdmin, rememberInstitution } from './create-admin.js';
 
 const STATE = {
   pending: '<span class="pill">بانتظار القرار</span>',
@@ -28,6 +28,7 @@ const pendingActions = (r, code) => `<label class="small">رمز المؤسسة<
   <button class="ghost mt-1" data-reject="${r.id}">رفض</button>`;
 
 function approvedActions(r, admins) {
+  rememberInstitution(r.institution_code, r.institution_name);   // the admin's sign-in card shows the institution's name
   const head = `<span class="small">رمز المؤسسة: <b class="id">${esc(r.institution_code)}</b></span><br>`;
   if ((admins.get(r.institution_code) || 0) > 0) return `${head}<span class="small ok">تم إنشاء حساب المسؤول</span>`;
   return `${head}<input class="mt-1" data-rqadname="${r.id}" value="${esc(r.contact_name)}">

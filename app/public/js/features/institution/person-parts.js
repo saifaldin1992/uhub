@@ -5,7 +5,8 @@ import { $, esc, field, onData, putWhenReady } from '../../core/dom.js';
 import { fmtId, uniNo } from '../../core/ids.js';
 import { state } from '../../core/state.js';
 import { institutionLink } from '../../core/tenant.js';
-import { LEVELS } from '../../core/labels.js';
+import { LEVELS, RECORD_CATEGORY } from '../../core/labels.js';
+import { credentialCard, bindCredentialCard } from '../../core/credential-card.js';
 import { table, errText, options, fmtDate, fmtDateTime } from '../../core/ui.js';
 import { render } from '../../app/router.js';
 
@@ -16,12 +17,16 @@ const numberLabel = (uid) => {
 
 /** Shows a new or reset temporary password once, at the top of the page. */
 export function showAccount(data, title) {
-  putWhenReady('accountResult', `<div class="card notice"><h3>${esc(title)}</h3>
-    <p>${esc(data.full_name)} — ${numberLabel(data.uid)}: <b class="id">${fmtId(data.uid)}</b></p>
-    ${state.me.institution?.number ? `<p class="small">رابط الدخول: <b class="id">${esc(institutionLink(state.me.institution))}</b></p>` : ''}
-    ${data.temporary_password ? `<p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
-    <p class="small bad">تظهر مرة واحدة فقط. سلّمها لصاحب الحساب بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.</p>`
-    : '<p class="small">لصاحب الرقم حساب دخول من قبل؛ يدخل بكلمة مروره الحالية وبأي رقم سجل نشط له.</p>'}</div>`, () => window.scrollTo(0, 0));
+  const inst = state.me.institution;
+  const uid = String(data.uid || '').trim();
+  putWhenReady('accountResult', credentialCard({
+    title, institution: inst?.name, name: data.full_name, uid, numberLabel: numberLabel(uid),
+    role: uid.length === 18 ? RECORD_CATEGORY[uid[11]] : '',
+    link: inst?.number ? institutionLink(inst) : '', password: data.temporary_password,
+    note: data.temporary_password
+      ? 'تظهر كلمة المرور مرة واحدة فقط. سلّمها لصاحب الحساب بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.'
+      : 'لصاحب الرقم حساب دخول من قبل؛ يدخل بكلمة مروره الحالية وبأي رقم سجل نشط له.',
+  }), () => { bindCredentialCard($('accountResult')); window.scrollTo(0, 0); });
 }
 
 export function header(p, subtitle) {
