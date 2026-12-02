@@ -1,5 +1,5 @@
 # uhub web app on Cloudflare Workers (static assets + small worker).
-# Deploy:  npx wrangler deploy --env staging      |  npx wrangler deploy --env production
+# Deploy:  npm run build && npx wrangler deploy --env staging   (production: --env production)
 # The Supabase URL and publishable key are PUBLIC by design; data is protected by RLS in the database.
 name = "uhub"
 account_id = "1e43f3665b0fc9e6f844a83e0a565fe9"   # Cloudflare account ID (not a secret)
@@ -7,7 +7,7 @@ main = "src/worker.js"
 compatibility_date = "2025-06-01"
 
 [assets]
-directory = "./public"
+directory = "./dist"          # built from public/ by `npm run build` (scripts/build.js)
 binding = "ASSETS"
 run_worker_first = true
 

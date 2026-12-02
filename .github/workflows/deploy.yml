@@ -70,6 +70,8 @@ jobs:
         run: node tests/unit-numbering.js
       - run: npm ci
       - run: npm run build:vendor
+      - name: Build (bundle, minify, content-named files)
+        run: npm run build
       - name: Validate (dry run)
         run: npx wrangler deploy --env "$TARGET" --dry-run
       - name: Deploy
@@ -87,7 +89,7 @@ jobs:
           done
           # read the whole response first: `curl | grep -q` can fail under pipefail when grep exits early
           PAGE=$(curl -fsS "$URL/") || { echo "::error::The app page did not load at $URL"; exit 1; }
-          grep -q 'src="/js/main.js"' <<<"$PAGE" || { echo "::error::Unexpected app page at $URL"; exit 1; }
+          grep -qE 'src="/js/main-[A-Z0-9]{8}\.js"' <<<"$PAGE" || { echo "::error::Unexpected app page at $URL"; exit 1; }
           BRAND=$(curl -fsS "$URL/brand/brand.json") || { echo "::error::brand/brand.json is missing at $URL"; exit 1; }
           grep -q '"name"' <<<"$BRAND" || { echo "::error::brand/brand.json has no name"; exit 1; }
           echo "page OK"

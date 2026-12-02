@@ -1,98 +1,90 @@
-// Every screen that can appear in the side menu. Each module exports view() → HTML and an optional bind().
-import * as home from '../features/home/home.js';
-import * as schedule from '../features/study/schedule.js';
-import * as exams from '../features/study/exams.js';
-import * as grades from '../features/study/grades.js';
-import * as courses from '../features/teaching/courses.js';
-import * as appeals from '../features/admin/appeals.js';
-import * as owner from '../features/owner/dashboard.js';
-import * as institutions from '../features/owner/institutions.js';
-import * as requests from '../features/owner/requests.js';
-import * as subscriptions from '../features/owner/subscriptions.js';
-import * as plans from '../features/owner/plans.js';
-import * as notices from '../features/owner/notices.js';
-import * as platformlog from '../features/owner/platform-log.js';
-import * as institution from '../features/owner/institution/page.js';
-import * as payments from '../features/owner/payments.js';
-import * as settings from '../features/owner/settings.js';
-import * as instdash from '../features/institution/dashboard.js';
-import * as students from '../features/institution/students.js';
-import * as student from '../features/institution/student.js';
-import * as teachers from '../features/institution/teachers.js';
-import * as teacher from '../features/institution/teacher.js';
-import * as faculties from '../features/institution/faculties.js';
-import * as instcourses from '../features/institution/courses.js';
-import * as course from '../features/institution/course.js';
-import * as announcements from '../features/institution/announcements.js';
-import * as instlog from '../features/institution/log.js';
-import * as mydash from '../features/student/dashboard.js';
-import * as mycourses from '../features/student/my-courses.js';
-import * as myattendance from '../features/student/attendance.js';
-import * as tdash from '../features/teaching/dashboard.js';
-import * as tcourse from '../features/teaching/course.js';
-import * as staffdash from '../features/staff/dashboard.js';
-import * as staff from '../features/institution/staff.js';
-import * as faculty from '../features/institution/faculty.js';
-import * as studysys from '../features/institution/study-system.js';
-import * as importScreen from '../features/institution/import.js';
-import * as corrections from '../features/institution/corrections.js';
-import * as calendar from '../features/institution/calendar.js';
-import * as leaddash from '../features/leader/dashboard.js';
-import * as leadstudents from '../features/leader/students.js';
-import * as leadstudent from '../features/leader/student.js';
-import * as leadteachers from '../features/leader/teachers.js';
-import * as leadcourses from '../features/leader/courses.js';
-import * as leadann from '../features/leader/announcements.js';
-import * as invoice from '../features/owner/invoice.js';
-import * as mfa from '../features/account/mfa.js';
-import * as profile from '../features/account/profile.js';
-import * as password from '../features/account/password.js';
-import * as appearance from '../features/account/appearance.js';
-import * as myrequests from '../features/services/requests.js';
-import * as discipline from '../features/services/discipline.js';
-import * as clearance from '../features/services/clearance.js';
-import * as actions from '../features/services/actions.js';
-import * as advisor from '../features/services/advisor.js';
-import * as fees from '../features/services/fees.js';
-import * as myassign from '../features/student/assignments.js';
-import * as srequests from '../features/institution/requests-inbox.js';
-import * as advisees from '../features/teaching/advisees.js';
-import * as instnumbers from '../features/owner/numbers.js';
-import * as instcard from '../features/owner/inst-card.js';
-import * as recnumbers from '../features/institution/numbers.js';
-import * as audit from '../features/institution/audit.js';
-import * as employee from '../features/institution/employee.js';
-import * as reports from '../features/institution/reports.js';
-import * as cards from '../features/cards/dashboard.js';
-import * as cardsearch from '../features/cards/search.js';
-import * as cardperson from '../features/cards/person.js';
-import * as cardprint from '../features/cards/print.js';
-import * as cardlist from '../features/cards/list.js';
-import * as cardlog from '../features/cards/log.js';
-import * as cardsettings from '../features/cards/settings.js';
-import * as mycard from '../features/account/mycard.js';
-import * as accesszones from '../features/access/zones.js';
-import * as accesspolicies from '../features/access/policies.js';
-import * as accessgrants from '../features/access/grants.js';
-import * as accessdevices from '../features/access/devices.js';
-import * as accessevents from '../features/access/events.js';
-import * as accesselevators from '../features/access/elevators.js';
-import * as platformerrors from '../features/owner/errors.js';
-import * as accountsec from '../features/security/accounts.js';
-import * as fields from '../features/institution/fields.js';
-import * as lists from '../features/institution/lists.js';
-import * as gradetpl from '../features/institution/grade-template.js';
-import * as sections from '../features/institution/sections.js';
-
+// Every screen that can appear in the side menu, loaded only when it is first opened (the build makes each its own file).
+// Each module exports view() → HTML and an optional bind().
 export const SCREENS = {
-  home, mydash, mycourses, myattendance, schedule, exams, grades, courses, tdash, tcourse,
-  staffdash, staff, faculty, studysys, corrections, calendar, import: importScreen, appeals,
-  leaddash, leadstudents, leadstudent, leadteachers, leadcourses, leadann,
-  instdash, students, student, teachers, teacher, faculties, instcourses, course, announcements, instlog,
-  owner, institutions, institution, requests, subscriptions, payments, plans, notices, platformlog, settings,
-  invoice, profile, password, mfa, appearance,
-  myrequests, discipline, clearance, actions, advisor, fees, progress: mycourses, expected: grades, myassign, srequests, advisees,
-  instnumbers, instcard, recnumbers, audit, employee, reports,
-  cards, cardsearch, cardperson, cardprint, cardlist, cardlog, cardsettings, mycard,
-  accesszones, accesspolicies, accessgrants, accessdevices, accessevents, accesselevators, platformerrors, accountsec, fields, lists, gradetpl, sections,
+  home: () => import('../features/home/home.js'),
+  mydash: () => import('../features/student/dashboard.js'),
+  mycourses: () => import('../features/student/my-courses.js'),
+  myattendance: () => import('../features/student/attendance.js'),
+  schedule: () => import('../features/study/schedule.js'),
+  exams: () => import('../features/study/exams.js'),
+  grades: () => import('../features/study/grades.js'),
+  courses: () => import('../features/teaching/courses.js'),
+  tdash: () => import('../features/teaching/dashboard.js'),
+  tcourse: () => import('../features/teaching/course.js'),
+  staffdash: () => import('../features/staff/dashboard.js'),
+  staff: () => import('../features/institution/staff.js'),
+  faculty: () => import('../features/institution/faculty.js'),
+  studysys: () => import('../features/institution/study-system.js'),
+  corrections: () => import('../features/institution/corrections.js'),
+  calendar: () => import('../features/institution/calendar.js'),
+  import: () => import('../features/institution/import.js'),
+  appeals: () => import('../features/admin/appeals.js'),
+  leaddash: () => import('../features/leader/dashboard.js'),
+  leadstudents: () => import('../features/leader/students.js'),
+  leadstudent: () => import('../features/leader/student.js'),
+  leadteachers: () => import('../features/leader/teachers.js'),
+  leadcourses: () => import('../features/leader/courses.js'),
+  leadann: () => import('../features/leader/announcements.js'),
+  instdash: () => import('../features/institution/dashboard.js'),
+  students: () => import('../features/institution/students.js'),
+  student: () => import('../features/institution/student.js'),
+  teachers: () => import('../features/institution/teachers.js'),
+  teacher: () => import('../features/institution/teacher.js'),
+  faculties: () => import('../features/institution/faculties.js'),
+  instcourses: () => import('../features/institution/courses.js'),
+  course: () => import('../features/institution/course.js'),
+  announcements: () => import('../features/institution/announcements.js'),
+  instlog: () => import('../features/institution/log.js'),
+  owner: () => import('../features/owner/dashboard.js'),
+  institutions: () => import('../features/owner/institutions.js'),
+  institution: () => import('../features/owner/institution/page.js'),
+  requests: () => import('../features/owner/requests.js'),
+  subscriptions: () => import('../features/owner/subscriptions.js'),
+  payments: () => import('../features/owner/payments.js'),
+  plans: () => import('../features/owner/plans.js'),
+  notices: () => import('../features/owner/notices.js'),
+  platformlog: () => import('../features/owner/platform-log.js'),
+  settings: () => import('../features/owner/settings.js'),
+  invoice: () => import('../features/owner/invoice.js'),
+  profile: () => import('../features/account/profile.js'),
+  password: () => import('../features/account/password.js'),
+  mfa: () => import('../features/account/mfa.js'),
+  appearance: () => import('../features/account/appearance.js'),
+  myrequests: () => import('../features/services/requests.js'),
+  discipline: () => import('../features/services/discipline.js'),
+  clearance: () => import('../features/services/clearance.js'),
+  actions: () => import('../features/services/actions.js'),
+  advisor: () => import('../features/services/advisor.js'),
+  fees: () => import('../features/services/fees.js'),
+  progress: () => import('../features/student/my-courses.js'),
+  expected: () => import('../features/study/grades.js'),
+  myassign: () => import('../features/student/assignments.js'),
+  srequests: () => import('../features/institution/requests-inbox.js'),
+  advisees: () => import('../features/teaching/advisees.js'),
+  instnumbers: () => import('../features/owner/numbers.js'),
+  instcard: () => import('../features/owner/inst-card.js'),
+  recnumbers: () => import('../features/institution/numbers.js'),
+  audit: () => import('../features/institution/audit.js'),
+  employee: () => import('../features/institution/employee.js'),
+  reports: () => import('../features/institution/reports.js'),
+  cards: () => import('../features/cards/dashboard.js'),
+  cardsearch: () => import('../features/cards/search.js'),
+  cardperson: () => import('../features/cards/person.js'),
+  cardprint: () => import('../features/cards/print.js'),
+  cardlist: () => import('../features/cards/list.js'),
+  cardlog: () => import('../features/cards/log.js'),
+  cardsettings: () => import('../features/cards/settings.js'),
+  mycard: () => import('../features/account/mycard.js'),
+  accesszones: () => import('../features/access/zones.js'),
+  accesspolicies: () => import('../features/access/policies.js'),
+  accessgrants: () => import('../features/access/grants.js'),
+  accessdevices: () => import('../features/access/devices.js'),
+  accessevents: () => import('../features/access/events.js'),
+  accesselevators: () => import('../features/access/elevators.js'),
+  platformerrors: () => import('../features/owner/errors.js'),
+  accountsec: () => import('../features/security/accounts.js'),
+  fields: () => import('../features/institution/fields.js'),
+  lists: () => import('../features/institution/lists.js'),
+  gradetpl: () => import('../features/institution/grade-template.js'),
+  sections: () => import('../features/institution/sections.js'),
 };

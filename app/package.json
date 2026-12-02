@@ -2,7 +2,8 @@
   "name": "uhub-app",
   "private": true,
   "scripts": {
-    "dev": "wrangler dev --env staging",
+    "build": "node scripts/build.js",
+    "dev": "node scripts/build.js && wrangler dev --env staging",
     "deploy:staging": "wrangler deploy --env staging",
     "deploy:production": "wrangler deploy --env production",
     "build:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --platform=browser --minify --outfile=public/vendor/supabase.js && esbuild src/vendor-qr.js --bundle --format=esm --platform=browser --minify --outfile=public/vendor/qrcode.js",

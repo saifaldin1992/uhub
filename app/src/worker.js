@@ -17,9 +17,14 @@ const SECURITY_HEADERS = (env) => ({
   ].join('; '),
 });
 
-function withHeaders(res, env) {
+// Built files are named after their content (scripts/build.js): a new version gets new names, so a browser may keep each one
+// for a year without asking again. Everything else (the page, the brand, the service worker) is checked on every visit.
+const BUILT = /^\/(js\/(main-|s\/)[A-Z0-9]{8}\.js|css\/app-[A-Z0-9]{8}\.css)$/;
+
+function withHeaders(res, env, path = '') {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS(env))) out.headers.set(k, v);
+  if (res.ok && BUILT.test(path)) out.headers.set('cache-control', 'public, max-age=31536000, immutable');
   return out;
 }
 
@@ -41,6 +46,6 @@ export default {
     if (/^\/[a-z0-9][a-z0-9-]{2,29}\/?$/.test(url.pathname)) {
       return withHeaders(await env.ASSETS.fetch(new Request(new URL('/', url), request)), env);
     }
-    return withHeaders(await env.ASSETS.fetch(request), env);
+    return withHeaders(await env.ASSETS.fetch(request), env, url.pathname);
   },
 };

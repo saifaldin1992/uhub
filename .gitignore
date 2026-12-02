@@ -6,3 +6,4 @@ out/
 initial-passwords.csv
 .wrangler/
 backups/
+dist/

@@ -26,6 +26,21 @@ function keep(key, html) {
   if (kept.size > 20) kept.delete(kept.keys().next().value);
 }
 
+// A screen's file failed to load: usually a newer version was published while the page was open (its files have new names).
+// Reload once to get the new version; a second failure in a row is shown as an error.
+const once = { get: () => { try { return sessionStorage.getItem('screenReload'); } catch { return '1'; } },
+  set: (v) => { try { if (v) sessionStorage.setItem('screenReload', '1'); else sessionStorage.removeItem('screenReload'); } catch { /* no storage */ } } };
+async function loadScreen(view) {
+  try {
+    const mod = await SCREENS[view]();
+    once.set(false);
+    return mod;
+  } catch (e) {
+    if (!once.get()) { once.set(true); location.reload(); }
+    throw e;
+  }
+}
+
 export function render() {
   return draw(++drawing);
 }
@@ -42,13 +57,13 @@ async function draw(mine) {
   document.title = pageTitle(current.label);
   loadNotifications();
 
-  const screen = SCREENS[state.view];
   const view = state.view;
   const param = state.param;
   const key = keyOf(view, param);
   const before = kept.get(key);
   main.innerHTML = before ? `<div class="stale" inert>${before}</div>${STALE_MARK}` : LOADING;
   try {
+    const screen = await loadScreen(view);
     const html = await screen.view();
     if (mine !== drawing && (state.view !== view || state.param !== param)) return;
     keep(key, html);
