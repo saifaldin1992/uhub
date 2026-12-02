@@ -7,8 +7,6 @@ import { brand } from './brand.js';
 
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/>'
   + '<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
-const CHIP = '<svg class="cred-chip" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="28" rx="6"/>'
-  + '<path d="M1 11h12M1 19h12M27 11h12M27 19h12M13 1v28M27 1v28"/></svg>';
 
 const field = (label, value, shown, id = '', kind = '') => `<div class="cred-field">
   <span class="cred-label">${esc(label)}</span>
@@ -28,7 +26,7 @@ export function credentialCard(o) {
   return `<div class="card cred notice" role="region" aria-label="${esc(o.title)}">
   <h3 class="cred-title">${esc(o.title)}</h3>
   <div class="cred-face">
-    <div class="cred-top"><b class="cred-inst">${esc(o.institution || '')}</b>${CHIP}</div>
+    <div class="cred-top"><b class="cred-inst">${esc(o.institution || '')}</b><span class="cred-kind">بطاقة الدخول</span></div>
     <div class="cred-number" dir="ltr">${esc(fmtId(uid))}</div>
     <div class="cred-bottom"><div><small>${esc(o.role || 'صاحب الحساب')}</small><b>${esc(o.name)}</b></div>
       <span class="cred-brand">${esc(brand.name || '')}</span></div>
