@@ -2,7 +2,7 @@
 import { main } from '../core/dom.js';
 import { state } from '../core/state.js';
 import { pageTitle } from '../core/brand.js';
-import { LOADING, errText } from '../core/ui.js';
+import { LOADING, STALE_MARK, errText } from '../core/ui.js';
 import { allViews } from '../shell/menu.js';
 import { setShell, isDesktop, closeDrawer } from '../shell/drawer.js';
 import { renderSidebar } from '../shell/sidebar.js';
@@ -14,6 +14,17 @@ import { noticeBanner, bindNotice } from './security-notice.js';
 // A slow screen that finishes after the person has already moved to ANOTHER screen is dropped (it would cover the screen
 // they opened). Renders of the same screen draw as before, so code that awaits render() finds its page.
 let drawing = 0;
+
+// Returning to a screen shows its previous copy at once (dimmed, not clickable) while the fresh copy loads. Only the page the
+// screen drew from its data is kept, never what appeared after an action (a temporary password, a message); in this page's memory
+// only (nothing is written to the device), per account, at most 20 screens, and forgotten at sign-out.
+const kept = new Map();
+const keyOf = (view, param) => `${state.me?.uid || ''}|${view}|${param ?? ''}`;
+export const forgetScreens = () => kept.clear();
+function keep(key, html) {
+  kept.delete(key); kept.set(key, html);
+  if (kept.size > 20) kept.delete(kept.keys().next().value);
+}
 
 export function render() {
   return draw(++drawing);
@@ -34,16 +45,19 @@ async function draw(mine) {
   const screen = SCREENS[state.view];
   const view = state.view;
   const param = state.param;
-  main.innerHTML = LOADING;
+  const key = keyOf(view, param);
+  const before = kept.get(key);
+  main.innerHTML = before ? `<div class="stale" inert>${before}</div>${STALE_MARK}` : LOADING;
   try {
     const html = await screen.view();
     if (mine !== drawing && (state.view !== view || state.param !== param)) return;
+    keep(key, html);
     main.innerHTML = noticeBanner() + html;
     screen.bind?.();
     bindNotice();
     enhance(main);
   } catch (e) {
-    if (mine === drawing || state.view === view) main.innerHTML = errText(e);
+    if (mine === drawing || state.view === view) { kept.delete(key); main.innerHTML = errText(e); }
   }
 }
 

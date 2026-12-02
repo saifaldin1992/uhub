@@ -15,8 +15,10 @@ import { linkFromPath } from './core/tenant.js';
 import { institutionByLink } from './data/tenant.js';
 import { state } from './core/state.js';
 import { installErrorReporting } from './app/error-report.js';
+import { installBusy } from './shell/busy.js';
 
 installErrorReporting();
+installBusy();
 applyTheme();
 
 function wireShell() {

@@ -2,6 +2,7 @@
 // Moving to another backend means rewriting the files in js/data/ only; screens never import this file.
 import { createClient } from '/vendor/supabase.js';
 import { cfg } from '../core/config.js';
+import { netFetch } from './net.js';
 
 // The session lock is kept inside this page only. The library's default (a browser-wide lock) waits forever when an older
 // copy of the page, left open in the background (an app's built-in browser keeps it), still holds it: the platform then
@@ -17,7 +18,7 @@ async function pageLock(name, _timeout, fn) {
 }
 
 export const db = cfg.supabaseUrl
-  ? createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, lock: pageLock } })
+  ? createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, lock: pageLock }, global: { fetch: netFetch } })
   : null;
 
 export const isConfigured = () => Boolean(db);

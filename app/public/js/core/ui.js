@@ -5,7 +5,14 @@ import { arabicError } from './errors.js';
 
 export const printButton = (label = 'طباعة') => `<button class="ghost no-print" data-print>${label}</button>`;
 
-export const LOADING = '<p class="muted">جارٍ التحميل…</p>';
+/** The shape of a page while its data loads (grey lines). The hidden words are read by screen readers (and the tests). */
+export const LOADING = `<div class="skeleton" aria-busy="true"><span class="sr-only">جارٍ التحميل…</span><div class="sk-line title"></div>
+  <div class="sk-row"><div class="sk-line"></div><div class="sk-line"></div><div class="sk-line"></div><div class="sk-line"></div></div>
+  <div class="sk-card"><div class="sk-line"></div><div class="sk-line w80"></div><div class="sk-line w60"></div><div class="sk-line w80"></div></div>
+  <div class="sk-card"><div class="sk-line w60"></div><div class="sk-line"></div></div></div>`;
+
+/** Marks a previous copy of a screen shown while its fresh copy loads (the tests wait for these words to go). */
+export const STALE_MARK = '<span class="sr-only" aria-live="polite">جارٍ التحميل…</span>';
 
 export const errText = (e) => `<p class="bad small">${esc(arabicError(e?.message) || 'حدث خطأ')}</p>`;
 export const okText = (msg) => `<span class="ok">${esc(msg)}</span>`;

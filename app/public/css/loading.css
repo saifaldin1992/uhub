@@ -1,0 +1,34 @@
+/* Waiting states: a skeleton of the page while a screen loads, a thin bar at the top while the server is slow,
+   the previous copy of a screen (dimmed, not clickable) while its fresh copy loads, and a note while a request is retried. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.skeleton { display: grid; gap: var(--space-3); }
+.sk-card { background: var(--card); border-radius: var(--radius); padding: var(--space-3); display: grid; gap: var(--space-2); }
+.sk-line { height: 14px; border-radius: 7px; width: 100%; background: var(--fill); animation: sk-pulse 1.4s ease-in-out infinite; }
+.sk-line.title { height: 22px; width: 40%; }
+.sk-line.w80 { width: 80%; }
+.sk-line.w60 { width: 60%; }
+.sk-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.sk-row .sk-line { height: 56px; border-radius: var(--radius-sm); }
+@keyframes sk-pulse { 50% { opacity: 0.45; } }
+
+.stale { opacity: 0.55; transition: opacity 0.2s var(--ease); pointer-events: none; user-select: none; }
+
+#busyBar {
+  position: fixed; inset-inline: 0; top: 0; height: 3px; z-index: 1000; pointer-events: none;
+  background: var(--tint); transform-origin: right; transform: scaleX(0); opacity: 0;
+  transition: transform 8s cubic-bezier(0.1, 0.6, 0.2, 1), opacity 0.3s;
+}
+#busyBar.on { transform: scaleX(0.9); opacity: 1; }
+#busyBar.done { transform: scaleX(1); opacity: 0; transition: transform 0.2s, opacity 0.4s 0.2s; }
+
+#netNote {
+  position: fixed; inset-inline: var(--space-3); bottom: var(--space-3); z-index: 1000; margin-inline: auto; max-width: 420px;
+  background: var(--card); color: var(--label); box-shadow: var(--shadow-pop); border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3); font-size: 0.9rem; text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-line { animation: none; }
+  #busyBar, #busyBar.done { transition: opacity 0.3s; }
+}

@@ -6,7 +6,7 @@ import { memberOf } from '../core/membership.js';
 import { setHomeInstitution } from '../core/ids.js';
 import { LOADING } from '../core/ui.js';
 import { setShell } from '../shell/drawer.js';
-import { render } from './router.js';
+import { render, forgetScreens } from './router.js';
 import { renderLogin } from '../features/auth/login.js';
 import { renderForcedPassword } from '../features/auth/forced-password.js';
 import { renderBlocked } from '../features/auth/blocked.js';
@@ -47,6 +47,7 @@ export async function loadMe() {
 
 export async function logout() {
   await signOut();
+  forgetScreens();
   state.me = null;
   state.view = 'home';
   renderLogin();
