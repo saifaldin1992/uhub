@@ -10,12 +10,11 @@ import { bindPaymentForm, bindVoid } from '../payment-parts.js';
 
 const report = ({ error }) => { if (error) $('instMsg').innerHTML = errText(error); else render(); };
 
-function showPassword(data) {
-  $('adminResult').innerHTML = `<div class="card notice"><h3>كلمة مرور مؤقتة جديدة</h3>
+function showPassword(data) {   // shown once: put on the page even if it is being drawn again
+  putWhenReady('adminResult', `<div class="card notice"><h3>كلمة مرور مؤقتة جديدة</h3>
     <p>${esc(data.full_name)} — <b class="id">${fmtId(data.uid)}</b></p>
     <p>كلمة المرور المؤقتة: <b class="id" id="tmpPw">${esc(data.temporary_password)}</b></p>
-    <p class="small bad">تظهر مرة واحدة فقط. سلّمها للمسؤول بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.</p></div>`;
-  window.scrollTo(0, 0);
+    <p class="small bad">تظهر مرة واحدة فقط. سلّمها للمسؤول بطريقة آمنة، وسيُطلب منه تغييرها عند الدخول.</p></div>`, () => window.scrollTo(0, 0));
 }
 
 export function bindActions(code) {
@@ -33,9 +32,8 @@ export function bindActions(code) {
   onData('adcreate', async (c, btn) => {
     const created = await createInstitutionAdmin(c, field('adname', c).value.trim(), btn, $('instMsg'));
     if (!created) return;
-    const card = $('adminResult').innerHTML;   // keep the one-time password card while the page refreshes
     await render();
-    putWhenReady('adminResult', card);
+    putWhenReady('adminResult', created.card);   // keep the one-time password card after the page refreshes
   });
   onData('adreset', async (personId, btn) => {
     btn.disabled = true;

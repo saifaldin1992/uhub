@@ -3,6 +3,7 @@
 //  - bundles and minifies the JavaScript from js/main.js; each screen becomes its own small file, loaded when it is opened;
 //  - joins the style sheets into one minified file (the brand's theme.css stays its own file, in brand/);
 //  - names every built file after its content (main-XXXXXXXX.js), so browsers may keep it for a year: a new version has new names;
+//  - writes source maps (.map, not linked from the files) to trace errors reported from the built files to the source;
 //  - copies everything else (brand, images, the service worker, the start-up guard) unchanged.
 // Usage: node scripts/build.js   (npm run build)
 const fs = require('fs');
@@ -44,6 +45,7 @@ async function main() {
     entryPoints: { main: path.join(SRC, 'js', 'main.js') }, bundle: true, splitting: true, format: 'esm', platform: 'browser',
     target: 'es2022', minify: true, outdir: path.join(OUT, 'js'), entryNames: '[name]-[hash]', chunkNames: 's/[hash]',
     plugins: [vendor], metafile: true, legalComments: 'none', absWorkingDir: APP,
+    sourcemap: 'external',   // .map files beside the built ones: an error reported as s/XXXX.js:17:306 can be traced to its source file
   });
   const mainFile = Object.keys(js.metafile.outputs).find((f) => /\/main-[A-Z0-9]+\.js$/.test(f)).replace(/^dist\//, '');
 
