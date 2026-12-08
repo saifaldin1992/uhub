@@ -3,6 +3,9 @@
  "academic_enrollments": {
   "scope": "institution"
  },
+ "academic_rules": {
+  "scope": "institution"
+ },
  "academic_terms": {
   "scope": "institution"
  },
@@ -68,6 +71,9 @@
   "scope": "institution"
  },
  "cards": {
+  "scope": "institution"
+ },
+ "carried_courses": {
   "scope": "institution"
  },
  "class_meetings": {
@@ -181,6 +187,9 @@
  "programs": {
   "scope": "institution"
  },
+ "promotion_log": {
+  "scope": "institution"
+ },
  "record_categories": {
   "scope": "central"
  },
@@ -191,6 +200,9 @@
   "scope": "central"
  },
  "record_status_events": {
+  "scope": "institution"
+ },
+ "resit_grades": {
   "scope": "institution"
  },
  "restriction_appeals": {
@@ -205,6 +217,9 @@
   "note": "university-scoped roles; the platform owner's role is central"
  },
  "roles": {
+  "scope": "central"
+ },
+ "round_three_windows": {
   "scope": "central"
  },
  "safety_access_log": {

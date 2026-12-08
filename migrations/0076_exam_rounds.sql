@@ -19,7 +19,6 @@ create table if not exists academic_rules (
 alter table academic_rules enable row level security;
 revoke all on academic_rules from anon;
 revoke truncate, references, trigger on academic_rules from authenticated;
-drop policy if exists academic_rules_read on academic_rules;
 create policy academic_rules_read on academic_rules for select using (institution_code in (select my_member_insts()));
 
 create or replace function academic_rules_save(p_inst char, p_cap numeric, p_max_carry int) returns void
@@ -58,7 +57,6 @@ create index if not exists resit_grades_course on resit_grades (course_id, semes
 alter table resit_grades enable row level security;
 revoke all on resit_grades from anon;
 revoke truncate, references, trigger on resit_grades from authenticated;
-drop policy if exists resit_grades_read on resit_grades;
 create policy resit_grades_read on resit_grades for select using (
   (student_id = (select current_person_id()) and published and (select has_capability('view_grades')))
   or course_id in (select my_taught_courses())
@@ -77,7 +75,6 @@ create unique index if not exists round_three_one_open on round_three_windows ((
 alter table round_three_windows enable row level security;
 revoke all on round_three_windows from anon;
 revoke truncate, references, trigger on round_three_windows from authenticated;
-drop policy if exists round_three_read on round_three_windows;
 create policy round_three_read on round_three_windows for select to authenticated using (true);
 
 create or replace function round_three_is_open() returns boolean language sql stable security definer set search_path = public as
@@ -218,12 +215,9 @@ create index if not exists promotion_log_inst on promotion_log (institution_code
 alter table promotion_log enable row level security;
 revoke all on promotion_log from anon;
 revoke truncate, references, trigger on promotion_log from authenticated;
-drop policy if exists promotion_log_read on promotion_log;
 create policy promotion_log_read on promotion_log for select using (
   person_id = (select current_person_id()) or institution_code in (select my_role_insts('{university_admin,registrar,auditor}')));
-drop trigger if exists promotion_log_no_update on promotion_log;
 create trigger promotion_log_no_update before update on promotion_log for each row execute function forbid_update();
-drop trigger if exists promotion_log_no_delete on promotion_log;
 create trigger promotion_log_no_delete before delete on promotion_log for each row execute function forbid_delete();
 
 create table if not exists carried_courses (
@@ -239,10 +233,8 @@ create table if not exists carried_courses (
 alter table carried_courses enable row level security;
 revoke all on carried_courses from anon;
 revoke truncate, references, trigger on carried_courses from authenticated;
-drop policy if exists carried_courses_read on carried_courses;
 create policy carried_courses_read on carried_courses for select using (
   student_id = (select current_person_id()) or institution_code in (select my_role_insts('{university_admin,registrar,auditor}')));
-drop trigger if exists carried_courses_no_delete on carried_courses;
 create trigger carried_courses_no_delete before delete on carried_courses for each row execute function forbid_delete();
 
 /** A carried subject still open: not passed in any later sitting of the same course. */
@@ -307,6 +299,9 @@ begin
       skipped := skipped || jsonb_build_object('person_id', v.person_id, 'reason', 'last_stage'); continue; end if;
     if exists (select 1 from promotion_log l where l.person_id = v.person_id and l.from_stage = p_stage and l.semesters = p_semesters) then
       skipped := skipped || jsonb_build_object('person_id', v.person_id, 'reason', 'already'); continue; end if;
+    -- the formal stage (academic_enrollments) follows the stage the office sees (students.level), then the event moves it
+    if (select ae.stage from academic_enrollments ae where ae.record_id = v.record_id and ae.valid_to is null) is distinct from p_stage then
+      perform sis_reenroll(v.record_id, null, null, p_stage, null, null); end if;
     perform sis_student_event(v.record_id, case when v.result = 'repeat' then 'FAILED' else 'PASSED' end,
       case v.result when 'promoted' then 'ترحيل: ناجح' when 'carry' then 'ترحيل مع تحميل ' || v.failed || ' مادة'
         else 'راسب: يعيد ' || v.failed || ' مادة' end, p_decision_number, p_decision_date);
@@ -328,6 +323,26 @@ begin
     jsonb_build_object('applied', applied, 'skipped', jsonb_array_length(skipped), 'semesters', p_semesters), p_inst);
   return jsonb_build_object('applied', applied, 'skipped', skipped);
 end $$;
+
+-- ---------- one stage, not two: an edit of the stage in the student's file reaches the formal record ----------
+-- Found while trying this migration: editing the stage in the student's file changed students.level only; the formal record
+-- (academic_enrollments, kept by the information system) kept the old stage (36 of 436 students on staging). From now on a new
+-- stage in the file opens the matching formal enrollment (history kept, as sis_reenroll does). The events of the information
+-- system already set both (sis_student_event), so the trigger then finds them equal and does nothing.
+create or replace function sync_student_stage() returns trigger language plpgsql security definer set search_path = public as $$
+declare rec uuid;
+begin
+  if new.level is not distinct from old.level or new.level is null then return new; end if;
+  select pr.id into rec from person_records pr where pr.person_id = new.person_id and pr.institution_code = new.institution_code
+    and pr.category = 1 and pr.status = 'active' order by pr.issued_at desc limit 1;
+  if rec is not null and (select ae.stage from academic_enrollments ae where ae.record_id = rec and ae.valid_to is null)
+       is distinct from new.level then
+    perform sis_reenroll(rec, null, null, new.level::smallint, null, null);
+  end if;
+  return new;
+end $$;
+revoke execute on function sync_student_stage() from public, anon, authenticated;
+create trigger students_stage_sync after update of level on students for each row execute function sync_student_stage();
 
 -- ---------- grants ----------
 revoke execute on function academic_rules_save(char, numeric, int), round_three_is_open(), round_three_open(text), round_three_close(),
