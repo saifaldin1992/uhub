@@ -11,6 +11,7 @@ const TEACHER = '101000120262000018';
 const STUDENT = '101000120261002012';
 const RUN = Date.now().toString(36);
 const soon = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+const COURSE = 'f5e83e52-8de5-4923-8d05-b63c531fc019';   // «هياكل البيانات»: taught by the test teacher, the test student enrolled
 const results = [];
 const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
 
@@ -48,7 +49,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   // the teacher adds an assignment and a course announcement, and publishes a grade
   { const { ctx, page, errs } = await login(TEACHER, PW.teacher);
     check('teacher home shows the calendar event', (await text(page)).includes(`امتحانات ${RUN}`));
-    await nav.go(page, 'مقرراتي'); await page.click('[data-opentcourse]'); await nav.loaded(page);
+    await nav.go(page, 'مقرراتي'); await page.click(`[data-opentcourse="${COURSE}"]`); await nav.loaded(page);   // the student's course
     check('the workspace shows the attendance summary for the whole period', (await text(page)).includes('سجل الحضور طوال الفترة'));
     await page.fill('#asTitle', `واجب ${RUN}`); await page.fill('#asDesc', 'حل التمارين 1-5');
     await page.$eval('#asDue', (el, v) => { el.value = v; }, `${soon(2)}T12:00`);
@@ -81,7 +82,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
   // clean up
   { const { ctx, page } = await login(TEACHER, PW.teacher);
-    await nav.go(page, 'مقرراتي'); await page.click('[data-opentcourse]'); await nav.loaded(page);
+    await nav.go(page, 'مقرراتي'); await page.click(`[data-opentcourse="${COURSE}"]`); await nav.loaded(page);   // the student's course
     await act(page, '/rest/v1/assignments', `tr:has-text("واجب ${RUN}") [data-asdel]`);
     await act(page, '/rpc/teacher_delete_course_announcement', `tr:has-text("إعلان المقرر ${RUN}") [data-cadel]`);
     await ctx.close(); }

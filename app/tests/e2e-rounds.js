@@ -128,6 +128,10 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
   check('the third round lists C only', third.length === 1 && third[0] === C, `${third.length} listed`);
   await nav.go(o.page, 'إعدادات المنصة'); await o.page.click('#r3Close'); await o.page.click('#r3Close'); await settle(o.page);
   check('the owner closes the third round', (await text(o.page)).includes('مغلق'));
+  // tidy up: the test teacher stops teaching the new subjects (nothing is deleted), so other tests find only their own courses
+  const freed = await db(a.page, async (ids) => (await window.appTest.db.from('courses').update({ teacher_id: null }).in('id', ids)
+    .select('id')).data?.length, setup.courses);
+  check('the new subjects are released from the test teacher', freed === 4, String(freed));
   check('no browser errors', !a.errs.length && !t.errs.length && !o.errs.length, [...a.errs, ...t.errs, ...o.errs].join(' | '));
 
   await browser.close();
