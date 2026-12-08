@@ -1,5 +1,14 @@
 // Arabic wording for server error messages the user may meet (the server speaks English; unknown messages pass through).
 const KNOWN = [
+  // exam rounds and promotion (migration 0076)
+  [/round score cap must be between/, 'الحد الأعلى لدرجة الدور بين 50 و100.'],
+  [/carried subjects must be between/, 'عدد مواد التحميل بين 0 و10.'],
+  [/third round is already open/, 'الدور الثالث مفتوح فعلاً.'],
+  [/third round is not open/, 'الدور الثالث غير مفتوح. يفتحه مالك المنصة بقرار وزاري.'],
+  [/does not sit this round/, 'هذا الطالب لا يدخل هذا الدور: نجح في الدور السابق أو كان غائباً بلا عذر.'],
+  [/a score must be between 0 and 100/, 'الدرجة بين 0 و100.'],
+  [/choose the semesters of the year/, 'اختر فصول السنة الدراسية.'],
+  [/last stage was reached/, 'الطالب في المرحلة الأخيرة: يُسجَّل تخرجه من ملفه.'],
   [/activate the institution number first/, 'فعّل رقم المؤسسة أولاً من صفحة «أرقام المؤسسات وروابطها».'],
   [/institution number is already fixed/, 'رقم المؤسسة ثابت بعد التفعيل ولا يمكن تغييره.'],
   [/number must be: type/, 'رقم المؤسسة 7 أرقام: النوع (1–5) ثم المحافظة (01–19) ثم التسلسل (0001–9999).'],

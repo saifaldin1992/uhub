@@ -11,6 +11,7 @@ import { attendanceCard, gradesCard, gradeKey, correctionForm, sectionPicker, se
 import { extrasView, bindExtras } from './course-extras.js';
 import { sheetCard, bindSheet } from './grade-sheet.js';
 import { gradeTemplate, gradeParts } from '../../data/grades.js';
+import { roundsView, bindRounds } from './rounds.js';
 
 let attDate = today();
 let section = '';      // the section of this course shown (migration 0061: sections are per course); '' = all
@@ -49,6 +50,7 @@ export async function view() {
     comps: comps.map((c) => ({ id: c.id, label: c.label, max: Number(c.max_score) })),
     parts: new Map((gp || []).map((p) => [`${p.student_id}|${p.semester}|${p.component_id}`, Number(p.score)])) })
     : gradesCard(enrollments, people, grades, perms.includes('grades'))}
+    ${await roundsView(course, enrollments, people, grades, perms)}
     ${await extrasView(id, students, perms)}`;
 }
 
@@ -99,5 +101,6 @@ export function bind() {
   if ($('gradesSave')) $('gradesSave').onclick = () => storeGrades(false);
   if ($('gradesPublish')) $('gradesPublish').onclick = () => storeGrades(true);
   bindSheet();
+  bindRounds();
   bindExtras(current.course.id);
 }

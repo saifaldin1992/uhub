@@ -4,10 +4,11 @@ import { applySubscriptionPolicy } from '../../data/billing.js';
 import { $, esc } from '../../core/dom.js';
 import { errText } from '../../core/ui.js';
 import { render } from '../../app/router.js';
+import { roundThreeCard, bindRoundThree } from './round-three.js';
 
 export async function view() {
-  const s = await settings();
-  return `<div class="card"><h3>طلبات الانضمام</h3>
+  const [s, round3] = await Promise.all([settings(), roundThreeCard()]);
+  return `${round3}<div class="card"><h3>طلبات الانضمام</h3>
       <label class="row"><span>استقبال طلبات فتح الحساب من المؤسسات</span>
         <input type="checkbox" id="stJoin" ${s.join_requests_open ? 'checked' : ''}></label>
       <p class="small muted">عند الإيقاف يظهر للزوار أن التسجيل مغلق مؤقتاً، وترفض قاعدة البيانات أي طلب جديد.</p></div>
@@ -28,6 +29,7 @@ export async function view() {
 }
 
 export function bind() {
+  bindRoundThree();
   $('stSave').onclick = async () => {
     const grace = $('stGrace').value.trim();
     const { error } = await updateSettings({

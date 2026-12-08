@@ -80,6 +80,7 @@
 | `0074_settings_columns.sql` | المراجعة الكاملة: الزائر لا يقرأ من غيّر إعدادات المنصة (`updated_by`). **يُطبَّق على الإنتاج بعد نشر التطبيق** الذي يقرأ أعمدة محددة | ✅ | ✅ |
 | `0075_register_sign_in_failures.sql` | تسجيل جدول عدّاد محاولات الدخول (0071) في `tenant_tables` كباقي الجداول (مركزي) | ✅ | ✅ |
 | `0076_exam_rounds.sql` | الأدوار الامتحانية (الثاني، والثالث بقرار وزاري) والترحيل بين المراحل بقواعد المالك (`docs/sis/rounds-promotion.md`)؛ ومعه: تعديل المرحلة في ملف الطالب يصل إلى سجله الرسمي (كان 36 من 436 غير متطابق على staging) | ✅ | ⏳ |
+| `0077_rounds_read_grants.sql` | قراءة جداول 0076 للمستخدمين المسجّلين ضمن قواعد الصفوف (نُسيت صلاحية القراءة الصريحة) | ✅ | ⏳ |
 
 ## القواعد
 1. **لا يُعدَّل ملف بعد تطبيقه.** أي تغيير جديد = ملف جديد برقم أعلى.
@@ -92,7 +93,7 @@
    5. تطبيق نفس الترحيل على `uhub-production`.
    6. نشر التطبيق إلى إنتاج Cloudflare بنقل الفرع `production` إلى نفس الـ commit المجرَّب: `git push origin <sha>:production`.
 4. **كل جدول جديد** يُفعَّل عليه أمان الصفوف، ويُضاف إلى `tenancy.json`، ويُسحب منه ما تمنحه Supabase تلقائياً:
-   `revoke all on <table> from anon;` و`revoke truncate, references, trigger on <table> from authenticated;` (انظر 0064).
+   `revoke all on <table> from anon;` و`revoke truncate, references, trigger on <table> from authenticated;` (انظر 0064)، ثم `grant select on <table> to authenticated;` إن كان التطبيق يقرؤه (القراءة تبقى محكومة بقواعد الصفوف؛ نُسي في 0076 فأُصلح بـ0077).
    ولا يُستعمل `revoke ... on all tables` لأنه يسحب أيضاً الصلاحيات الممنوحة على أعمدة (درس 0065).
 5. **الرجوع:** التطبيق يُعاد لنسخته السابقة من لوحة Cloudflare (Deployments ← Rollback). قاعدة البيانات تُستعاد من النسخة الاحتياطية، لذلك الخطوة 4 إلزامية.
 

@@ -30,6 +30,7 @@ export const AUDIT_ACTIONS = {
   'institution.updated': 'تعديل بيانات مؤسسة',
   'platform.plan_changed': 'تعديل خطة',
   'platform.notice_posted': 'نشر إشعار',
+  'platform.round3_opened': 'فتح الدور الثالث', 'platform.round3_closed': 'إغلاق الدور الثالث',
   'institution.request_approved': 'قبول طلب انضمام',
   'institution.request_rejected': 'رفض طلب انضمام',
   'institution.created': 'إنشاء مؤسسة',
@@ -55,6 +56,7 @@ export const AUDIENCES = { all: 'الجميع', students: 'الطلاب', teache
 
 /** Institution-level events shown in the institution log. */
 export const INSTITUTION_ACTIONS = {
+  'academic.rules_saved': 'حفظ القواعد الدراسية', 'promotion.applied': 'تطبيق قرارات الترحيل',
   'person.created': 'إنشاء حساب', 'person.password_reset': 'إعادة تعيين كلمة مرور', 'person.updated': 'تعديل بيانات شخص',
   'person.restriction_changed': 'تغيير تقييد', 'person.capability_changed': 'تغيير صلاحية خدمة',
   'teacher.permissions_changed': 'تغيير صلاحيات مدرّس', 'student.profile_viewed': 'اطلاع على ملف طالب',

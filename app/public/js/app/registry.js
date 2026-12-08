@@ -87,4 +87,6 @@ export const SCREENS = {
   lists: () => import('../features/institution/lists.js'),
   gradetpl: () => import('../features/institution/grade-template.js'),
   sections: () => import('../features/institution/sections.js'),
+  acadrules: () => import('../features/institution/academic-rules.js'),
+  promotion: () => import('../features/institution/promotion.js'),
 };
