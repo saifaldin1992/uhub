@@ -1,0 +1,64 @@
+# Watches production and staging every 10 minutes (no secrets needed): the app page and its built script, the worker's health,
+# the database answering a visitor read, and the sign-in server function answering. When a check fails it opens an issue labelled
+# «uptime» (GitHub notifies the repository owner), or comments on the one already open; when everything answers again it closes it.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check both environments
+        id: check
+        shell: bash
+        run: |
+          set +e
+          fails=""
+          check() {   # name, command
+            if ! out=$(eval "$2" 2>&1); then fails="$fails\n- $1: ${out:0:200}"; fi
+          }
+          for env in staging production; do
+            app="https://uhub-$env.uhubwaw.workers.dev"
+            # the Supabase address and the publishable (public) key of this environment, from wrangler.toml
+            block=$(awk -v e="[env.$env.vars]" '$0==e{f=1;next} /^\[/{f=0} f' app/wrangler.toml)
+            db=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' <<<"$block" | head -1)
+            key=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' <<<"$block" | head -1)
+            check "$env: the app page" "curl -fsS --max-time 20 $app/ | grep -qE 'src=\"/js/main-[A-Z0-9]{8}\.js\"' || { echo 'page without its script'; false; }"
+            check "$env: worker health" "curl -fsS --max-time 20 $app/api/health | grep -q '\"env\":\"$env\"' || { echo 'wrong or no health answer'; false; }"
+            check "$env: database read" "curl -fsS --max-time 20 -H 'apikey: $key' '$db/rest/v1/governorates?select=code&limit=1' | grep -q code"
+            # the sign-in function answers a wrong sign-in with 401 (it is alive); anything else is a failure
+            check "$env: sign-in function" "code=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H 'content-type: application/json' -H 'apikey: $key' -H 'authorization: Bearer $key' -d '{}' $db/functions/v1/record-sign-in); [ \"\$code\" = 401 ] || { echo \"HTTP \$code\"; false; }"
+          done
+          if [ -n "$fails" ]; then printf 'failed=1\n' >> "$GITHUB_OUTPUT"; printf '%b' "$fails" > fails.txt; cat fails.txt; else printf 'failed=0\n' >> "$GITHUB_OUTPUT"; echo "all good"; fi
+      - name: Open or update the alert
+        if: steps.check.outputs.failed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create uptime --color B60205 --description "Platform availability alert" 2>/dev/null || true
+          body=$(printf 'تعذّر الوصول إلى جزء من المنصة (%s UTC):\n%s\n\n[سجل الفحص](%s)' "$(date -u +'%Y-%m-%d %H:%M')" "$(cat fails.txt)" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          open=$(gh issue list --label uptime --state open --json number -q '.[0].number')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "تنبيه: المنصة لا تستجيب" --label uptime --body "$body"; fi
+          exit 1
+      - name: Close the alert when everything answers
+        if: steps.check.outputs.failed == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --label uptime --state open --json number -q '.[].number'); do
+            gh issue close "$n" --comment "عادت المنصة تستجيب ($(date -u +'%Y-%m-%d %H:%M') UTC)."
+          done
